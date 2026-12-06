@@ -114,7 +114,10 @@ const {
   getPendingCoupleRequestReceived,
   getPendingCoupleRequestSent,
   clearCouplePartner,
+  generateMcpToken,
+  revokeMcpToken,
 } = require("../db");
+const db = require("../db");
 const { requireUser, requireUserJson } = require("../auth");
 const { hashPassword, verifyPassword } = require("../passwords");
 const { pushToUser } = require("./messages");
@@ -589,9 +592,21 @@ function buildFavoritesRouter(config) {
   });
 
   router.get("/parametres", requireUser, (req, res) => {
-    const notice = req.query.reset ? "Contenu réinitialisé : notes, commentaires et favoris supprimés." : null;
+    const notice = req.query.reset ? "Contenu réinitialisé : notes, commentaires et favoris supprimés."
+                 : req.query.mcp   ? "Clé MCP générée."
+                 : req.query.mcprev ? "Clé MCP révoquée." : null;
     const error = req.query.err ? decodeURIComponent(req.query.err) : null;
     res.render("profil-parametres", { config, roleHue: roleHue(req.user), notesCounts: notesCounts(req.user), notice, error });
+  });
+
+  router.post("/parametres/mcp-token/generate", requireUser, (req, res) => {
+    db.generateMcpToken(req.user.id);
+    res.redirect("/favoris/parametres?mcp=1");
+  });
+
+  router.post("/parametres/mcp-token/revoke", requireUser, (req, res) => {
+    db.revokeMcpToken(req.user.id);
+    res.redirect("/favoris/parametres?mcprev=1");
   });
 
   router.get("/identite", requireUser, (req, res) => {

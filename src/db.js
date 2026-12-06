@@ -7573,6 +7573,23 @@ function setAccueilBlocks(userId, blocks) {
   db.prepare("UPDATE users SET accueil_blocks=? WHERE id=?").run(JSON.stringify(blocks), userId);
 }
 
+// Token MCP personnel (connexion Grok/Claude par utilisateur)
+try { db.exec("ALTER TABLE users ADD COLUMN mcp_token TEXT"); } catch (_) {}
+try { db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_mcp_token ON users(mcp_token) WHERE mcp_token IS NOT NULL"); } catch (_) {}
+
+function generateMcpToken(userId) {
+  const token = require("crypto").randomBytes(32).toString("hex");
+  db.prepare("UPDATE users SET mcp_token=? WHERE id=?").run(token, userId);
+  return token;
+}
+function getUserByMcpToken(token) {
+  if (!token) return null;
+  return db.prepare("SELECT * FROM users WHERE mcp_token=?").get(token) || null;
+}
+function revokeMcpToken(userId) {
+  db.prepare("UPDATE users SET mcp_token=NULL WHERE id=?").run(userId);
+}
+
 module.exports = {
   db,
   setUserAccountStatus,
@@ -8034,6 +8051,9 @@ module.exports = {
   getExchangesSent,
   getAccueilBlocks,
   setAccueilBlocks,
+  generateMcpToken,
+  getUserByMcpToken,
+  revokeMcpToken,
 };
 
 // ── Nouvelles ──────────────────────────────────────────────────────────────

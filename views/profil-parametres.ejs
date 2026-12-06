@@ -165,9 +165,33 @@
         </div>
       </div>
 
-      <div class="profil-user-id-row">
-        <span class="profil-user-id-label" data-fr="Identifiant interne" data-en="Internal ID">Identifiant interne</span>
-        <code class="profil-user-id-value"><%= currentUser.id %></code>
+      <div class="profil-mcp-section">
+        <div class="profil-mcp-header">
+          <span class="profil-user-id-label" data-fr="Connexion IA (MCP)" data-en="AI connection (MCP)">Connexion IA (MCP)</span>
+          <span class="profil-user-id-label" style="opacity:.45;text-transform:none;letter-spacing:0;font-size:.7rem" data-fr="ID&nbsp;:&nbsp;<%= currentUser.id %>" data-en="ID&nbsp;:&nbsp;<%= currentUser.id %>">ID&nbsp;:&nbsp;<%= currentUser.id %></span>
+        </div>
+        <% if (currentUser.mcp_token) { %>
+          <div class="profil-mcp-token-row">
+            <code class="profil-mcp-token-value" id="mcp-token-display">••••••••••••••••••••••••••••••••</code>
+            <button type="button" class="profil-mcp-btn profil-mcp-btn--reveal" id="mcp-token-reveal" data-token="<%= currentUser.mcp_token %>">Afficher</button>
+          </div>
+          <div class="profil-mcp-hint" data-fr="En-tête Grok : X-User-Token  •  Valeur : Bearer [clé]" data-en="Grok header: X-User-Token  •  Value: Bearer [key]">
+            En-tête Grok&nbsp;: <code>X-User-Token</code> &nbsp;•&nbsp; Valeur&nbsp;: <code>Bearer [clé]</code>
+          </div>
+          <div class="profil-mcp-actions">
+            <form method="POST" action="/favoris/parametres/mcp-token/generate">
+              <button type="submit" class="profil-mcp-btn">Regénérer</button>
+            </form>
+            <form method="POST" action="/favoris/parametres/mcp-token/revoke">
+              <button type="submit" class="profil-mcp-btn profil-mcp-btn--danger">Révoquer</button>
+            </form>
+          </div>
+        <% } else { %>
+          <p class="profil-mcp-empty" data-fr="Aucune clé générée." data-en="No key generated.">Aucune clé générée.</p>
+          <form method="POST" action="/favoris/parametres/mcp-token/generate">
+            <button type="submit" class="profil-mcp-btn">Générer une clé MCP</button>
+          </form>
+        <% } %>
       </div>
 
       <div class="profil-danger-zone">
@@ -311,6 +335,18 @@
     });
   }
 })();
+
+  // ── Révèle / masque le token MCP ─────────────────────────────────────────
+  var mcpRevealBtn = document.getElementById('mcp-token-reveal');
+  if (mcpRevealBtn) {
+    var mcpDisplay = document.getElementById('mcp-token-display');
+    var revealed = false;
+    mcpRevealBtn.addEventListener('click', function() {
+      revealed = !revealed;
+      mcpDisplay.textContent = revealed ? mcpRevealBtn.dataset.token : '••••••••••••••••••••••••••••••••';
+      mcpRevealBtn.textContent = revealed ? 'Masquer' : 'Afficher';
+    });
+  }
 </script>
 
 <%- include('partials/foot') %>

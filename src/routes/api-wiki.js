@@ -65,12 +65,14 @@ const MCP_TOOLS = [
   },
   {
     name: "wiki_page",
-    description: "Get the full Markdown content of a wiki page by its slug.",
+    description: "Get the Markdown content of a wiki page. Long pages are paginated — check 'truncated' and use 'offset' to fetch the next chunk.",
     inputSchema: {
       type: "object",
       required: ["slug"],
       properties: {
-        slug: { type: "string", description: "Page slug or numeric id" },
+        slug:      { type: "string",  description: "Page slug or numeric id" },
+        offset:    { type: "integer", description: "Character offset to start reading from (default 0)", default: 0 },
+        max_chars: { type: "integer", description: "Max characters to return (default 6000, max 12000)", default: 6000 },
       },
     },
   },
@@ -141,11 +143,25 @@ function toolSearch(args) {
 function toolPage(args) {
   const page = db.getWikiPageBySlug(args.slug) || db.getWikiPage(Number(args.slug) || 0);
   if (!page) return { isError: true, content: [{ type: "text", text: "Page not found" }] };
+
+  const full      = page.content || "";
+  const offset    = Math.max(0, Number(args.offset)    || 0);
+  const maxChars  = Math.min(12000, Math.max(500, Number(args.max_chars) || 6000));
+  const chunk     = full.slice(offset, offset + maxChars);
+  const truncated = offset + maxChars < full.length;
+
   return { content: [{ type: "text", text: JSON.stringify({
-    slug: page.slug || String(page.id), title: page.title,
-    category: page.category, tags: page.tags || [], maturity: page.maturity || 0,
-    excerpt: cleanText(page.content).slice(0, 300),
-    content: page.content || "",
+    slug:        page.slug || String(page.id),
+    title:       page.title,
+    category:    page.category,
+    tags:        page.tags || [],
+    maturity:    page.maturity || 0,
+    excerpt:     cleanText(full).slice(0, 300),
+    content:     chunk,
+    offset,
+    total_chars: full.length,
+    truncated,
+    next_offset: truncated ? offset + maxChars : null,
   }, null, 2) }] };
 }
 
@@ -197,53 +213,52 @@ function toolRelated(args) {
   return { content: [{ type: "text", text: JSON.stringify({ related: scored, total: scored.length }, null, 2) }] };
 }
 
-function toolUserActivity(args) {
-  const userId = process.env.WIKI_USER_ID ? Number(process.env.WIKI_USER_ID) : null;
-  if (!userId) return { isError: true, content: [{ type: "text", text: "WIKI_USER_ID not configured" }] };
+function toolUserActivity(args, ctx) {
+  const userToken = ctx && ctx.userToken;
+  const user = userToken ? db.getUserByMcpToken(userToken) : null;
+  if (!user) return { isError: true, content: [{ type: "text", text: "No user token — add X-User-Token header with your personal MCP key" }] };
 
   const type  = String(args.type || "all");
   const limit = Math.min(50, Math.max(1, Number(args.limit) || 20));
 
   let where = "(cr.rating > 0 OR cr.flame = 1 OR cr.interested = 1)";
-  if (type === "rated")     where = "cr.rating > 0";
-  if (type === "flame")     where = "cr.flame = 1";
+  if (type === "rated")      where = "cr.rating > 0";
+  if (type === "flame")      where = "cr.flame = 1";
   if (type === "interested") where = "cr.interested = 1";
-  if (type === "practiced") where = "cr.practiced = 1";
+  if (type === "practiced")  where = "cr.practiced = 1";
 
-  const rows = db.db
-    ? db.db.prepare(`
-        SELECT cr.item_id, cr.rating, cr.flame, cr.interested, cr.updated_at,
-               wp.title, wp.slug, wp.category, wp.tags
-        FROM content_reactions cr
-        JOIN wiki_pages wp ON wp.id = cr.item_id
-        WHERE cr.user_id = ? AND cr.item_type = 'wiki' AND ${where}
-        ORDER BY cr.updated_at DESC LIMIT ?
-      `).all(userId, limit)
-    : [];
+  const rows = db.db.prepare(`
+    SELECT cr.item_id, cr.rating, cr.flame, cr.interested, cr.updated_at,
+           wp.title, wp.slug, wp.category, wp.tags
+    FROM content_reactions cr
+    JOIN wiki_pages wp ON wp.id = cr.item_id
+    WHERE cr.user_id = ? AND cr.item_type = 'wiki' AND ${where}
+    ORDER BY cr.updated_at DESC LIMIT ?
+  `).all(user.id, limit);
 
   const results = rows.map(r => ({
-    slug:      r.slug || String(r.item_id),
-    title:     r.title,
-    category:  r.category,
-    tags:      (() => { try { return JSON.parse(r.tags || "[]"); } catch { return []; } })(),
-    rating:    r.rating || 0,
-    flame:     !!r.flame,
+    slug:       r.slug || String(r.item_id),
+    title:      r.title,
+    category:   r.category,
+    tags:       (() => { try { return JSON.parse(r.tags || "[]"); } catch { return []; } })(),
+    rating:     r.rating || 0,
+    flame:      !!r.flame,
     interested: !!r.interested,
-    updatedAt: r.updated_at,
+    updatedAt:  r.updated_at,
   }));
 
-  return { content: [{ type: "text", text: JSON.stringify({ results, total: results.length, userId }, null, 2) }] };
+  return { content: [{ type: "text", text: JSON.stringify({ results, total: results.length }, null, 2) }] };
 }
 
-function handleToolCall(name, args) {
+function handleToolCall(name, args, ctx) {
   try {
     switch (name) {
-      case "wiki_search":    return toolSearch(args);
-      case "wiki_page":      return toolPage(args);
+      case "wiki_search":     return toolSearch(args);
+      case "wiki_page":       return toolPage(args);
       case "wiki_categories": return toolCategories();
-      case "wiki_random":    return toolRandom(args);
-      case "wiki_related":   return toolRelated(args);
-      case "user_activity":  return toolUserActivity(args);
+      case "wiki_random":     return toolRandom(args);
+      case "wiki_related":    return toolRelated(args);
+      case "user_activity":   return toolUserActivity(args, ctx);
       default: return { isError: true, content: [{ type: "text", text: "Unknown tool: " + name }] };
     }
   } catch (err) {
@@ -269,7 +284,7 @@ function handleMcpMessage(msg) {
   }
   if (msg.method === "tools/call") {
     const { name, arguments: args = {} } = msg.params || {};
-    return { jsonrpc: "2.0", id, result: handleToolCall(name, args) };
+    return { jsonrpc: "2.0", id, result: handleToolCall(name, args, msg._ctx || {}) };
   }
   if (id !== undefined) {
     return { jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found" } };
@@ -298,7 +313,7 @@ function buildApiWikiRouter() {
   router.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin",  "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-User-Token");
     if (req.method === "OPTIONS") return res.sendStatus(204);
     next();
   });
@@ -333,7 +348,9 @@ function buildApiWikiRouter() {
     if (!checkAuth(req, res)) return;
     const sseRes = sseSessions.get(req.query.sessionId);
     if (!sseRes) return res.status(404).json({ error: "Session not found" });
-    const response = handleMcpMessage(req.body);
+    const msg = req.body;
+    if (msg) msg._ctx = { userToken: req.headers["x-user-token"] || "" };
+    const response = handleMcpMessage(msg);
     if (response) sseRes.write(`event: message\ndata: ${JSON.stringify(response)}\n\n`);
     res.status(202).end();
   });
@@ -341,7 +358,9 @@ function buildApiWikiRouter() {
   // ── MCP Streamable HTTP — POST /mcp (spec 2025, sans état) ───────────────
   router.post("/mcp", express.json(), (req, res) => {
     if (!checkAuth(req, res)) return;
-    const response = handleMcpMessage(req.body);
+    const msg = req.body;
+    if (msg) msg._ctx = { userToken: req.headers["x-user-token"] || "" };
+    const response = handleMcpMessage(msg);
     if (response) return res.json(response);
     res.status(202).end();
   });
