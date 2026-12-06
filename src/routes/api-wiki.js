@@ -147,76 +147,70 @@ function handleMcpMessage(msg) {
   return null;
 }
 
+function getBase(req) {
+  return (process.env.SITE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+}
+
+function checkAuth(req, res) {
+  const key = process.env.WIKI_API_KEY;
+  if (!key) return true;
+  const expected = Buffer.from("Bearer " + key);
+  const provided  = Buffer.from(req.headers["authorization"] || "");
+  if (provided.length === expected.length && crypto.timingSafeEqual(provided, expected)) return true;
+  res.status(401).json({ error: "Unauthorized" });
+  return false;
+}
+
 function buildApiWikiRouter() {
   const router = express.Router();
 
-  // ── Spec OpenAPI — PUBLIQUE (Grok / ChatGPT la fetche sans token) ─────────
-  router.get("/openapi.json", (req, res) => {
-    const base = process.env.SITE_URL || `${req.protocol}://${req.get("host")}`;
-    res.json(buildOpenApiSpec(base));
+  // ── CORS — Grok appelle depuis ses serveurs (origine distante) ────────────
+  router.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin",  "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    if (req.method === "OPTIONS") return res.sendStatus(204);
+    next();
   });
 
-  // ── MCP SSE transport (GET /mcp  +  POST /mcp/messages) ─────────────────
-  // La spec 2024-11-05 : le client ouvre un stream SSE, récupère l'URL de
-  // POST dans l'event "endpoint", puis envoie ses messages JSON-RPC en POST.
-  router.get("/mcp", (req, res) => {
-    // Auth
-    const API_KEY_LOCAL = process.env.WIKI_API_KEY;
-    if (API_KEY_LOCAL) {
-      const expected = Buffer.from("Bearer " + API_KEY_LOCAL);
-      const provided = Buffer.from(req.headers["authorization"] || "");
-      if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
-        return res.status(401).json({ error: "Unauthorized" });
-      }
-    }
+  // ── Spec OpenAPI — PUBLIQUE ───────────────────────────────────────────────
+  router.get("/openapi.json", (req, res) => {
+    res.json(buildOpenApiSpec(getBase(req)));
+  });
 
-    res.setHeader("Content-Type",  "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Connection",    "keep-alive");
-    res.setHeader("X-Accel-Buffering", "no"); // nginx : désactive le buffering
+  // ── MCP SSE transport — GET /mcp ─────────────────────────────────────────
+  router.get("/mcp", (req, res) => {
+    if (!checkAuth(req, res)) return;
+
+    res.setHeader("Content-Type",       "text/event-stream");
+    res.setHeader("Cache-Control",      "no-cache");
+    res.setHeader("Connection",         "keep-alive");
+    res.setHeader("X-Accel-Buffering",  "no");
     res.flushHeaders();
 
     const sessionId = crypto.randomBytes(12).toString("hex");
     sseSessions.set(sessionId, res);
 
-    const base = process.env.SITE_URL || `${req.protocol}://${req.get("host")}`;
-    res.write(`event: endpoint\ndata: ${base}/api/wiki/mcp/messages?sessionId=${sessionId}\n\n`);
+    const endpoint = `${getBase(req)}/api/wiki/mcp/messages?sessionId=${sessionId}`;
+    res.write(`event: endpoint\ndata: ${endpoint}\n\n`);
 
     const heartbeat = setInterval(() => res.write(": ping\n\n"), 20000);
     req.on("close", () => { clearInterval(heartbeat); sseSessions.delete(sessionId); });
   });
 
+  // ── MCP SSE transport — POST /mcp/messages ───────────────────────────────
   router.post("/mcp/messages", express.json(), (req, res) => {
-    const API_KEY_LOCAL = process.env.WIKI_API_KEY;
-    if (API_KEY_LOCAL) {
-      const expected = Buffer.from("Bearer " + API_KEY_LOCAL);
-      const provided = Buffer.from(req.headers["authorization"] || "");
-      if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
-        return res.status(401).json({ error: "Unauthorized" });
-      }
-    }
-
-    const sessionId = req.query.sessionId;
-    const sseRes    = sseSessions.get(sessionId);
+    if (!checkAuth(req, res)) return;
+    const sseRes = sseSessions.get(req.query.sessionId);
     if (!sseRes) return res.status(404).json({ error: "Session not found" });
-
     const response = handleMcpMessage(req.body);
     if (response) sseRes.write(`event: message\ndata: ${JSON.stringify(response)}\n\n`);
     res.status(202).end();
   });
 
-  // ── MCP Streamable HTTP transport (POST /mcp) — spec 2025 ─────────────────
-  // Chaque message = un POST, réponse directe en JSON. Sans état.
+  // ── MCP Streamable HTTP — POST /mcp (spec 2025, sans état) ───────────────
   router.post("/mcp", express.json(), (req, res) => {
-    const API_KEY_LOCAL = process.env.WIKI_API_KEY;
-    if (API_KEY_LOCAL) {
-      const expected = Buffer.from("Bearer " + API_KEY_LOCAL);
-      const provided = Buffer.from(req.headers["authorization"] || "");
-      if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
-        return res.status(401).json({ error: "Unauthorized" });
-      }
-    }
-
+    if (!checkAuth(req, res)) return;
     const response = handleMcpMessage(req.body);
     if (response) return res.json(response);
     res.status(202).end();
