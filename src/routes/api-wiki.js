@@ -47,17 +47,19 @@ function cleanText(md) {
 // Sessions SSE en mémoire (par instance)
 const sseSessions = new Map();
 
-// Outils MCP partagés REST + MCP
+// ── Outils MCP ───────────────────────────────────────────────────────────────
 const MCP_TOOLS = [
   {
     name: "wiki_search",
-    description: "Search the Confidence sexology wiki by keyword and/or category. Returns matching pages (title, slug, category, tags).",
+    description: "Search the Confidence sexology wiki. Supports keyword, category, tag and maturity level filters.",
     inputSchema: {
       type: "object",
       properties: {
         q:        { type: "string",  description: "Search term — matches title and tags" },
         category: { type: "string",  description: "Category key: position, lieux, partenaires, jeu_de_role, tenues, objets, pratique, fantasmes, biologie" },
-        limit:    { type: "integer", description: "Max results (1–20)", default: 10 },
+        tag:      { type: "string",  description: "Filter by exact tag (e.g. 'ultra', 'bondage')" },
+        maturity: { type: "integer", description: "Minimum maturity level (0–4). 0 = all, 4 = most complete." },
+        limit:    { type: "integer", description: "Max results (1–20, default 10)", default: 10 },
       },
     },
   },
@@ -68,7 +70,7 @@ const MCP_TOOLS = [
       type: "object",
       required: ["slug"],
       properties: {
-        slug: { type: "string", description: "Page slug or numeric id (from wiki_search results)" },
+        slug: { type: "string", description: "Page slug or numeric id" },
       },
     },
   },
@@ -77,45 +79,173 @@ const MCP_TOOLS = [
     description: "List all wiki categories with their article count.",
     inputSchema: { type: "object", properties: {} },
   },
+  {
+    name: "wiki_random",
+    description: "Return a random wiki page, optionally filtered by category or tag.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        category: { type: "string", description: "Optional category key to restrict the random pick" },
+        tag:      { type: "string", description: "Optional tag to restrict the random pick" },
+      },
+    },
+  },
+  {
+    name: "wiki_related",
+    description: "Return pages related to a given page (same category and/or shared tags).",
+    inputSchema: {
+      type: "object",
+      required: ["slug"],
+      properties: {
+        slug:  { type: "string",  description: "Slug of the reference page" },
+        limit: { type: "integer", description: "Max results (1–12, default 6)", default: 6 },
+      },
+    },
+  },
+  {
+    name: "user_activity",
+    description: "Return the wiki pages this user has rated, marked as interested, flamed or practiced. Requires WIKI_USER_ID to be configured server-side.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        type:  { type: "string",  description: "Filter: 'rated', 'interested', 'flame', 'practiced', or 'all' (default)", default: "all" },
+        limit: { type: "integer", description: "Max results (1–50, default 20)", default: 20 },
+      },
+    },
+  },
 ];
+
+// ── Implémentation des outils ─────────────────────────────────────────────────
+function toolSearch(args) {
+  const q        = String(args.q || "").toLowerCase().trim();
+  const category = args.category ? String(args.category).trim() : null;
+  const tag      = args.tag      ? String(args.tag).toLowerCase().trim() : null;
+  const maturity = args.maturity != null ? Number(args.maturity) : null;
+  const limit    = Math.min(20, Math.max(1, Number(args.limit) || 10));
+
+  const results = db.listWikiPagesLight()
+    .filter(p => {
+      if (category && p.category !== category) return false;
+      if (tag && !(p.tags || []).some(t => t.toLowerCase() === tag)) return false;
+      if (maturity != null && (p.maturity || 0) < maturity) return false;
+      if (!q) return true;
+      return (p.title || "").toLowerCase().includes(q) ||
+             (p.tags  || []).some(t => t.toLowerCase().includes(q));
+    })
+    .slice(0, limit)
+    .map(p => ({ slug: p.slug || String(p.id), title: p.title, category: p.category, tags: p.tags || [], maturity: p.maturity || 0 }));
+
+  return { content: [{ type: "text", text: JSON.stringify({ results, total: results.length }, null, 2) }] };
+}
+
+function toolPage(args) {
+  const page = db.getWikiPageBySlug(args.slug) || db.getWikiPage(Number(args.slug) || 0);
+  if (!page) return { isError: true, content: [{ type: "text", text: "Page not found" }] };
+  return { content: [{ type: "text", text: JSON.stringify({
+    slug: page.slug || String(page.id), title: page.title,
+    category: page.category, tags: page.tags || [], maturity: page.maturity || 0,
+    excerpt: cleanText(page.content).slice(0, 300),
+    content: page.content || "",
+  }, null, 2) }] };
+}
+
+function toolCategories() {
+  const counts = {};
+  db.listWikiPagesLight().forEach(p => { counts[p.category] = (counts[p.category] || 0) + 1; });
+  const cats = CATEGORIES.map(c => ({ key: c.key, label: c.label, count: counts[c.key] || 0 }));
+  return { content: [{ type: "text", text: JSON.stringify(cats, null, 2) }] };
+}
+
+function toolRandom(args) {
+  const category = args.category ? String(args.category).trim() : null;
+  const tag      = args.tag      ? String(args.tag).toLowerCase().trim() : null;
+
+  const pool = db.listWikiPagesLight().filter(p => {
+    if (category && p.category !== category) return false;
+    if (tag && !(p.tags || []).some(t => t.toLowerCase() === tag)) return false;
+    return true;
+  });
+
+  if (!pool.length) return { isError: true, content: [{ type: "text", text: "No pages match the given filters" }] };
+  const p = pool[Math.floor(Math.random() * pool.length)];
+  return { content: [{ type: "text", text: JSON.stringify({
+    slug: p.slug || String(p.id), title: p.title, category: p.category, tags: p.tags || [], maturity: p.maturity || 0,
+  }, null, 2) }] };
+}
+
+function toolRelated(args) {
+  const limit = Math.min(12, Math.max(1, Number(args.limit) || 6));
+  const ref   = db.getWikiPageBySlug(args.slug) || db.getWikiPage(Number(args.slug) || 0);
+  if (!ref) return { isError: true, content: [{ type: "text", text: "Page not found" }] };
+
+  const refTags = new Set((ref.tags || []).map(t => t.toLowerCase()));
+  const refId   = ref.id;
+
+  const scored = db.listWikiPagesLight()
+    .filter(p => p.id !== refId)
+    .map(p => {
+      let score = 0;
+      if (p.category === ref.category) score += 3;
+      (p.tags || []).forEach(t => { if (refTags.has(t.toLowerCase())) score += 1; });
+      return { p, score };
+    })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(x => ({ slug: x.p.slug || String(x.p.id), title: x.p.title, category: x.p.category, tags: x.p.tags || [] }));
+
+  return { content: [{ type: "text", text: JSON.stringify({ related: scored, total: scored.length }, null, 2) }] };
+}
+
+function toolUserActivity(args) {
+  const userId = process.env.WIKI_USER_ID ? Number(process.env.WIKI_USER_ID) : null;
+  if (!userId) return { isError: true, content: [{ type: "text", text: "WIKI_USER_ID not configured" }] };
+
+  const type  = String(args.type || "all");
+  const limit = Math.min(50, Math.max(1, Number(args.limit) || 20));
+
+  let where = "(cr.rating > 0 OR cr.flame = 1 OR cr.interested = 1)";
+  if (type === "rated")     where = "cr.rating > 0";
+  if (type === "flame")     where = "cr.flame = 1";
+  if (type === "interested") where = "cr.interested = 1";
+  if (type === "practiced") where = "cr.practiced = 1";
+
+  const rows = db.db
+    ? db.db.prepare(`
+        SELECT cr.item_id, cr.rating, cr.flame, cr.interested, cr.updated_at,
+               wp.title, wp.slug, wp.category, wp.tags
+        FROM content_reactions cr
+        JOIN wiki_pages wp ON wp.id = cr.item_id
+        WHERE cr.user_id = ? AND cr.item_type = 'wiki' AND ${where}
+        ORDER BY cr.updated_at DESC LIMIT ?
+      `).all(userId, limit)
+    : [];
+
+  const results = rows.map(r => ({
+    slug:      r.slug || String(r.item_id),
+    title:     r.title,
+    category:  r.category,
+    tags:      (() => { try { return JSON.parse(r.tags || "[]"); } catch { return []; } })(),
+    rating:    r.rating || 0,
+    flame:     !!r.flame,
+    interested: !!r.interested,
+    updatedAt: r.updated_at,
+  }));
+
+  return { content: [{ type: "text", text: JSON.stringify({ results, total: results.length, userId }, null, 2) }] };
+}
 
 function handleToolCall(name, args) {
   try {
-    if (name === "wiki_search") {
-      const q        = String(args.q || "").toLowerCase().trim();
-      const category = args.category ? String(args.category).trim() : null;
-      const limit    = Math.min(20, Math.max(1, Number(args.limit) || 10));
-      const results  = db.listWikiPagesLight()
-        .filter(p => {
-          if (category && p.category !== category) return false;
-          if (!q) return true;
-          return (p.title || "").toLowerCase().includes(q) ||
-                 (p.tags  || []).some(t => t.toLowerCase().includes(q));
-        })
-        .slice(0, limit)
-        .map(p => ({ slug: p.slug || String(p.id), title: p.title, category: p.category, tags: p.tags || [] }));
-      return { content: [{ type: "text", text: JSON.stringify({ results, total: results.length }, null, 2) }] };
+    switch (name) {
+      case "wiki_search":    return toolSearch(args);
+      case "wiki_page":      return toolPage(args);
+      case "wiki_categories": return toolCategories();
+      case "wiki_random":    return toolRandom(args);
+      case "wiki_related":   return toolRelated(args);
+      case "user_activity":  return toolUserActivity(args);
+      default: return { isError: true, content: [{ type: "text", text: "Unknown tool: " + name }] };
     }
-
-    if (name === "wiki_page") {
-      const page = db.getWikiPageBySlug(args.slug) || db.getWikiPage(Number(args.slug) || 0);
-      if (!page) return { isError: true, content: [{ type: "text", text: "Page not found" }] };
-      return { content: [{ type: "text", text: JSON.stringify({
-        slug: page.slug || String(page.id), title: page.title,
-        category: page.category, tags: page.tags || [],
-        excerpt: cleanText(page.content).slice(0, 300),
-        content: page.content || "",
-      }, null, 2) }] };
-    }
-
-    if (name === "wiki_categories") {
-      const counts = {};
-      db.listWikiPagesLight().forEach(p => { counts[p.category] = (counts[p.category] || 0) + 1; });
-      const cats = CATEGORIES.map(c => ({ key: c.key, label: c.label, count: counts[c.key] || 0 }));
-      return { content: [{ type: "text", text: JSON.stringify(cats, null, 2) }] };
-    }
-
-    return { isError: true, content: [{ type: "text", text: "Unknown tool: " + name }] };
   } catch (err) {
     return { isError: true, content: [{ type: "text", text: "Error: " + err.message }] };
   }
