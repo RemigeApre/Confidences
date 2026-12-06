@@ -6831,6 +6831,19 @@ function getTopRatedWikiItems(userId) {
   return pages;
 }
 
+// Retourne les item_id wiki triés par nombre de flames communautaires DESC.
+// Utilisé pour le strip "Coups de cœur" de wiki-index.
+function getTopCommunityFlamed(limit) {
+  return db.prepare(
+    `SELECT item_id, COUNT(*) AS flame_count
+     FROM content_reactions
+     WHERE item_type = 'wiki' AND flame = 1
+     GROUP BY item_id
+     ORDER BY flame_count DESC, item_id DESC
+     LIMIT ?`
+  ).all(limit || 50);
+}
+
 function setPublicProfile(userId, { showSexe, showWikiFavorites, showArchetype, showStreak, showCoffre, showWikiStatus, showTopRatings, featuredImageIds }) {
   const ids = Array.isArray(featuredImageIds) ? featuredImageIds.slice(0, 3) : [];
   const now = new Date().toISOString();
@@ -7961,6 +7974,7 @@ module.exports = {
   getPublicProfile,
   setPublicProfile,
   getTopRatedWikiItems,
+  getTopCommunityFlamed,
   listAllInviteUses,
   toggleProfileLike,
   countProfileLikes,

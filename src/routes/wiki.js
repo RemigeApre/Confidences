@@ -63,6 +63,7 @@ const {
   saveCodexPoll,
   getUserWikiStatus,
   setUserWikiStatus,
+  getTopCommunityFlamed,
 } = require("../db");
 const crypto = require("crypto");
 const _POLL_SALT = process.env.POLL_SALT || "lq-poll-2025";
@@ -755,6 +756,13 @@ function buildWikiRouter(config) {
     const partnerLoved = (partnerId && partnerUser)
       ? pages.filter((p) => p.partnerReaction && !p.rating).slice(0, 30)
       : [];
+    // Pages les plus "j'adorées" par la communauté
+    const flameRanks = getTopCommunityFlamed(60);
+    const flameMap = new Map(flameRanks.map((r) => [r.item_id, r.flame_count]));
+    const communityLoved = pages
+      .filter((p) => flameMap.has(p.id))
+      .sort((a, b) => (flameMap.get(b.id) || 0) - (flameMap.get(a.id) || 0))
+      .slice(0, 30);
     const wikiTitlesEn = getFieldTranslationsByEntity('wiki', 'title', 'en');
     const aiNavPages = pages.map((p) => ({ id: p.id, title: p.title }));
     res.render("wiki-index", {
@@ -762,7 +770,7 @@ function buildWikiRouter(config) {
       allTags: getAllTags(pages),
       tagCounts: getTagCounts(pages),
       totalCount: pages.length,
-      recentAdded, recentUpdated, popular, partnerLoved, partnerUser,
+      recentAdded, recentUpdated, popular, partnerLoved, partnerUser, communityLoved,
       hasOwnedItems: pages.some((p) => p.owned),
       wikiTitlesEn,
       aiNavPages,
