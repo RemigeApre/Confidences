@@ -383,7 +383,7 @@ const _AUTH_PUBLIC = [
   /^\/api\/tags\/results$/,
   /^\/sitemap\.xml$/,
   /^\/llms-full\.txt$/,
-  /^\/api\/wiki\/index\.json$/,
+  /^\/api\/wiki(\/.*)?$/,
   /^\/rejoindre\/.+$/,
   /^\/invitation-attente$/,
   /^\/newsletter\/unsubscribe\/.+$/,
