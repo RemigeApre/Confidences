@@ -74,7 +74,7 @@
   // hasContent est fourni par listWikiPagesLight() (sans content) pour éviter de charger tout le texte
   var wcIsEmpty = (typeof page.hasContent !== 'undefined') ? !page.hasContent : wcContentTxt.length < 100;
 %>
-<a href="/wiki/<%= page.slug || page.id %>" class="wiki-card<% if (wcIsComplete) { %> wiki-card--complete<% } %><% if (wcIsEmpty) { %> wiki-card--empty<% } %>"
+<a href="/wiki/<%= page.slug || page.id %>" class="wiki-card<% if (wcIsComplete) { %> wiki-card--complete<% } %><% if (wcIsEmpty) { %> wiki-card--empty<% } %><% if (page.parentId) { %> wiki-card--variant<% } %>"
   style="--card-hue: <%= cat ? cat.hue : 220 %>; --card-accent: <%= wcAccent %>"
   data-category="<%= page.category %>"
   data-owned="<%= (wcCanSeeOwned && page.owned) ? '1' : '0' %>"
@@ -125,10 +125,9 @@
     <%# ── Carte AVEC image ───────────────────────────────────────────── %>
     <div class="wiki-card-image" data-images="<%= wcDataImages.join('|') %>">
       <% if (wcBannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= wcBannerMod %>" data-fr="<%= wcBannerText %>" data-en="<%= wcBannerTextEn %>"><%= wcBannerText %></span><% } %>
-      <% if (page.parentId) { %><span class="wiki-card-v-badge">V</span><% } %>
       <% if (currentUser && currentUser.isAdmin) { %><span class="wiki-maturity-badge" data-level="<%= page.maturity || 0 %>"><%= page.maturity || 0 %></span><% } %>
       <% if (currentUser && currentUser.isAdmin && wcHasEn && !wcIsComplete) { %><span class="wiki-en-badge">EN</span><% } %>
-      <% if (currentUser && page.rating) { %><span class="wiki-card-rated-check" title="Noté"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="9" height="9" aria-hidden="true"><polyline points="1.5 5.5 4 8 8.5 2"/></svg></span><% } %>
+      <% if (currentUser && page.rating) { %><span class="wiki-card-rated-check" title="Noté"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><polyline points="1.5 6.5 4.5 9.5 10.5 2.5"/></svg></span><% } %>
       <img src="<%= thumbUrl(wcCover) %>" data-src="<%= wcCover %>" alt="" class="wiki-card-img" loading="lazy" />
     </div>
     <div class="wiki-card-accent">
@@ -142,10 +141,9 @@
     <% var ph = cat ? cat.hue : 220; %>
     <div class="wiki-card-image">
       <% if (wcBannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= wcBannerMod %>" data-fr="<%= wcBannerText %>" data-en="<%= wcBannerTextEn %>"><%= wcBannerText %></span><% } %>
-      <% if (page.parentId) { %><span class="wiki-card-v-badge">V</span><% } %>
       <% if (currentUser && currentUser.isAdmin) { %><span class="wiki-maturity-badge" data-level="<%= page.maturity || 0 %>"><%= page.maturity || 0 %></span><% } %>
       <% if (currentUser && currentUser.isAdmin && wcHasEn && !wcIsComplete) { %><span class="wiki-en-badge">EN</span><% } %>
-      <% if (currentUser && page.rating) { %><span class="wiki-card-rated-check" title="Noté"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="9" height="9" aria-hidden="true"><polyline points="1.5 5.5 4 8 8.5 2"/></svg></span><% } %>
+      <% if (currentUser && page.rating) { %><span class="wiki-card-rated-check" title="Noté"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><polyline points="1.5 6.5 4.5 9.5 10.5 2.5"/></svg></span><% } %>
       <svg class="wiki-card-placeholder-svg" viewBox="0 0 160 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
         <defs>
           <radialGradient id="rg-<%= page.id %>" cx="50%" cy="50%" r="65%">

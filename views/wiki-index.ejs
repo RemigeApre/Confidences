@@ -263,6 +263,24 @@
 <script nonce="<%= nonce %>" src="/wiki.js?v=<%= assetVersion %>"></script>
 <%- include('partials/codex-offline') %>
 <style>
+/* ── Navigation flèches strips ── */
+.wiki-chapter-strip-wrap { position: relative; }
+.wiki-strip-nav {
+  position: absolute; top: 50%; transform: translateY(calc(-50% - .28rem));
+  z-index: 6; width: 32px; height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  border: none; cursor: pointer;
+  background: rgba(16,16,16,.82); color: rgba(255,255,255,.85);
+  backdrop-filter: blur(6px);
+  opacity: 0; transition: opacity .18s;
+  pointer-events: none;
+}
+.wiki-chapter-strip-wrap:hover .wiki-strip-nav:not([hidden]) {
+  opacity: 1; pointer-events: auto;
+}
+.wiki-strip-nav:hover { background: rgba(16,16,16,.95); color: #fff; }
+.wiki-strip-nav--prev { left: 0; border-radius: 0 7px 7px 0; }
+.wiki-strip-nav--next { right: 0; border-radius: 7px 0 0 7px; }
 /* ── Catégories : volet rétractable sur mobile, grille fixe sur desktop ── */
 .wiki-cats-collapsible > summary { display: none; }
 .wiki-cats-collapsible { display: contents; }
@@ -349,6 +367,36 @@
       hideSubcards = !hideSubcards;
       localStorage.setItem('wiki-hide-subcards', hideSubcards ? '1' : '0');
       applySubcardFilter();
+    });
+  }
+
+  // ── Navigation flèches pour les strips (desktop uniquement) ─────────
+  if (window.innerWidth > 640) {
+    var SCROLL_STEP = 610; // ~3 cartes (190px + gap)
+    document.querySelectorAll('.wiki-chapter-strip-wrap').forEach(function(wrap) {
+      var strip = wrap.querySelector('.wiki-chapter-strip');
+      if (!strip) return;
+      var prev = document.createElement('button');
+      var next = document.createElement('button');
+      prev.type = next.type = 'button';
+      prev.className = 'wiki-strip-nav wiki-strip-nav--prev';
+      next.className = 'wiki-strip-nav wiki-strip-nav--next';
+      prev.setAttribute('aria-label', 'Précédent');
+      next.setAttribute('aria-label', 'Suivant');
+      var SVG_L = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><polyline points="13 4 7 10 13 16"/></svg>';
+      var SVG_R = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><polyline points="7 4 13 10 7 16"/></svg>';
+      prev.innerHTML = SVG_L;
+      next.innerHTML = SVG_R;
+      wrap.appendChild(prev);
+      wrap.appendChild(next);
+      function refresh() {
+        prev.hidden = strip.scrollLeft < 8;
+        next.hidden = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 8;
+      }
+      prev.addEventListener('click', function() { strip.scrollBy({ left: -SCROLL_STEP, behavior: 'smooth' }); });
+      next.addEventListener('click', function() { strip.scrollBy({ left: SCROLL_STEP, behavior: 'smooth' }); });
+      strip.addEventListener('scroll', refresh, { passive: true });
+      refresh();
     });
   }
 
