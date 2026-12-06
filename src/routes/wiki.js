@@ -120,7 +120,7 @@ const CATEGORIES = [
   { key: "position",   label: "Positions",   desc: "Postures, Kama-sutra et toutes leurs variantes.",                               hue: 270 },
   { key: "lieux",      label: "Lieux",       desc: "Endroits, contextes et ambiances où se déroule l\u2019action.",                hue: 140 },
   { key: "partenaires",label: "Partenaires", desc: "Nature et nombre de partenaires : solo, duo, trio\u2026",                     hue: 210 },
-  { key: "jeu_de_role",label: "Scénarios",   desc: "Jeux de rôle, scénarios joués, personnages et ambiances.",                    hue:  60 },
+  { key: "jeu_de_role",label: "Scénarios",   desc: "Jeux de rôle, scénarios joués, personnages et ambiances.",                    hue:  38 },
   { key: "tenues",     label: "Tenues",      desc: "Lingerie, costumes et tout ce qui se porte.",                                  hue: 175 },
   { key: "objets",     label: "Objets",      desc: "Sex-toys, godes, liens et accessoires hors tenues.",                          hue:  28 },
   { key: "pratique",   label: "Pratiques",   desc: "Domination, BDSM, Bondage et pratiques sexuelles.",                            hue:   5 },

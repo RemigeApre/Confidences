@@ -8,7 +8,7 @@ const CATEGORIES = [
   { key: "aventure",   label: "Aventure",    hue:  28 },
   { key: "fantaisie",  label: "Fantaisie",   hue: 260 },
   { key: "bdsm",       label: "BDSM",        hue:   5 },
-  { key: "jeu_role",   label: "Jeu de rôle", hue:  60 },
+  { key: "jeu_role",   label: "Jeu de rôle", hue:  38 },
   { key: "autre",      label: "Autre",       hue: 220 },
 ];
 

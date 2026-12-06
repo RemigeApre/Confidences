@@ -19,7 +19,7 @@ const WIKI_CATEGORIES = [
   { key: "tenues",      label: "Tenues",      hue: 175 },
   { key: "position",    label: "Positions",   hue: 270 },
   { key: "lieux",       label: "Lieux",       hue: 140 },
-  { key: "jeu_de_role", label: "Scénarios",   hue:  60 },
+  { key: "jeu_de_role", label: "Scénarios",   hue:  38 },
   { key: "pratique",    label: "Pratiques",   hue:   5 },
   { key: "partenaires", label: "Partenaires", hue: 210 },
   { key: "fantasmes",   label: "Fantasmes",   hue: 330 },
