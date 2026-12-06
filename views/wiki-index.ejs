@@ -263,24 +263,29 @@
 <script nonce="<%= nonce %>" src="/wiki.js?v=<%= assetVersion %>"></script>
 <%- include('partials/codex-offline') %>
 <style>
-/* ── Navigation flèches strips ── */
-.wiki-chapter-strip-wrap { position: relative; }
+/* ── Navigation Netflix strips ── */
+.wiki-strip-outer { display: flex; align-items: center; gap: .5rem; }
+.wiki-strip-outer .wiki-chapter-strip-wrap { flex: 1; min-width: 0; }
 .wiki-strip-nav {
-  position: absolute; top: 50%; transform: translateY(calc(-50% - .28rem));
-  z-index: 6; width: 32px; height: 56px;
+  flex-shrink: 0; width: 34px; height: 60px;
   display: flex; align-items: center; justify-content: center;
-  border: none; cursor: pointer;
-  background: rgba(16,16,16,.82); color: rgba(255,255,255,.85);
-  backdrop-filter: blur(6px);
-  opacity: 0; transition: opacity .18s;
-  pointer-events: none;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: rgba(255,255,255,.05); color: rgba(255,255,255,.65);
+  cursor: pointer; transition: background .15s, color .15s, border-color .15s;
 }
-.wiki-chapter-strip-wrap:hover .wiki-strip-nav:not([hidden]) {
-  opacity: 1; pointer-events: auto;
+.wiki-strip-nav:hover { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.25); }
+.wiki-strip-nav[hidden] { display: none; }
+.wiki-strip-dots {
+  display: flex; justify-content: center; align-items: center;
+  gap: .32rem; margin-top: .55rem; height: 10px;
 }
-.wiki-strip-nav:hover { background: rgba(16,16,16,.95); color: #fff; }
-.wiki-strip-nav--prev { left: 0; border-radius: 0 7px 7px 0; }
-.wiki-strip-nav--next { right: 0; border-radius: 7px 0 0 7px; }
+.wiki-strip-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255,255,255,.18); cursor: pointer;
+  transition: background .25s, width .25s, border-radius .25s; flex-shrink: 0;
+}
+.wiki-strip-dot--active { background: rgba(255,255,255,.72); width: 18px; border-radius: 3px; }
+.wiki-strip-dot:hover:not(.wiki-strip-dot--active) { background: rgba(255,255,255,.38); }
 /* ── Catégories : volet rétractable sur mobile, grille fixe sur desktop ── */
 .wiki-cats-collapsible > summary { display: none; }
 .wiki-cats-collapsible { display: contents; }
@@ -363,33 +368,84 @@
     });
   }
 
-  // ── Navigation flèches pour les strips (desktop uniquement) ─────────
+  // ── Navigation Netflix pour les strips (desktop uniquement) ────────
   if (window.innerWidth > 640) {
-    var SCROLL_STEP = 610; // ~3 cartes (190px + gap)
+    var SVG_L = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><polyline points="13 4 7 10 13 16"/></svg>';
+    var SVG_R = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><polyline points="7 4 13 10 7 16"/></svg>';
+
     document.querySelectorAll('.wiki-chapter-strip-wrap').forEach(function(wrap) {
       var strip = wrap.querySelector('.wiki-chapter-strip');
       if (!strip) return;
-      var prev = document.createElement('button');
-      var next = document.createElement('button');
-      prev.type = next.type = 'button';
-      prev.className = 'wiki-strip-nav wiki-strip-nav--prev';
-      next.className = 'wiki-strip-nav wiki-strip-nav--next';
-      prev.setAttribute('aria-label', 'Précédent');
-      next.setAttribute('aria-label', 'Suivant');
-      var SVG_L = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><polyline points="13 4 7 10 13 16"/></svg>';
-      var SVG_R = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><polyline points="7 4 13 10 7 16"/></svg>';
-      prev.innerHTML = SVG_L;
-      next.innerHTML = SVG_R;
-      wrap.appendChild(prev);
-      wrap.appendChild(next);
-      function refresh() {
-        prev.hidden = strip.scrollLeft < 8;
-        next.hidden = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 8;
+
+      // Wrapper Netflix : prev | wrap | next
+      var outer = document.createElement('div');
+      outer.className = 'wiki-strip-outer';
+      wrap.parentNode.insertBefore(outer, wrap);
+      var btnPrev = document.createElement('button');
+      var btnNext = document.createElement('button');
+      btnPrev.type = btnNext.type = 'button';
+      btnPrev.className = 'wiki-strip-nav';
+      btnNext.className = 'wiki-strip-nav';
+      btnPrev.setAttribute('aria-label', 'Précédent');
+      btnNext.setAttribute('aria-label', 'Suivant');
+      btnPrev.innerHTML = SVG_L;
+      btnNext.innerHTML = SVG_R;
+      outer.appendChild(btnPrev);
+      outer.appendChild(wrap);
+      outer.appendChild(btnNext);
+
+      // Dots de pagination
+      var dotsWrap = document.createElement('div');
+      dotsWrap.className = 'wiki-strip-dots';
+      outer.after(dotsWrap);
+
+      var totalPages = 1;
+      var currentPage = 0;
+
+      function buildDots() {
+        totalPages = strip.scrollWidth > strip.clientWidth + 8
+          ? Math.ceil(strip.scrollWidth / strip.clientWidth)
+          : 1;
+        dotsWrap.innerHTML = '';
+        if (totalPages <= 1) { dotsWrap.hidden = true; return; }
+        dotsWrap.hidden = false;
+        for (var i = 0; i < totalPages; i++) {
+          (function(idx) {
+            var dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'wiki-strip-dot';
+            dot.setAttribute('aria-label', 'Page ' + (idx + 1));
+            dot.addEventListener('click', function() {
+              strip.scrollTo({ left: idx * strip.clientWidth, behavior: 'smooth' });
+            });
+            dotsWrap.appendChild(dot);
+          })(i);
+        }
+        updateDots();
       }
-      prev.addEventListener('click', function() { strip.scrollBy({ left: -SCROLL_STEP, behavior: 'smooth' }); });
-      next.addEventListener('click', function() { strip.scrollBy({ left: SCROLL_STEP, behavior: 'smooth' }); });
-      strip.addEventListener('scroll', refresh, { passive: true });
-      refresh();
+
+      function updateDots() {
+        currentPage = Math.round(strip.scrollLeft / strip.clientWidth);
+        var dots = dotsWrap.querySelectorAll('.wiki-strip-dot');
+        dots.forEach(function(d, i) {
+          d.classList.toggle('wiki-strip-dot--active', i === currentPage);
+        });
+        btnPrev.hidden = currentPage === 0;
+        btnNext.hidden = currentPage >= totalPages - 1;
+      }
+
+      btnPrev.addEventListener('click', function() {
+        strip.scrollTo({ left: (currentPage - 1) * strip.clientWidth, behavior: 'smooth' });
+      });
+      btnNext.addEventListener('click', function() {
+        strip.scrollTo({ left: (currentPage + 1) * strip.clientWidth, behavior: 'smooth' });
+      });
+
+      strip.addEventListener('scroll', updateDots, { passive: true });
+      buildDots();
+
+      // Recalcul si la fenêtre est redimensionnée
+      window.addEventListener('resize', buildDots, { passive: true });
     });
   }
 
