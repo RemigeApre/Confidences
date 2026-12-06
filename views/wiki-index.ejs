@@ -57,15 +57,6 @@
           <div class="wiki-filter-section wiki-filter-toggles">
             <button type="button" id="wiki-ultra-toggle" class="wiki-ultra-btn" data-fr="Ultra" data-en="Ultra">Ultra</button>
             <button type="button" id="wiki-irrealiste-toggle" class="wiki-ultra-btn" data-fr="Irréaliste" data-en="Unrealistic">Irr&eacute;aliste</button>
-            <button type="button" id="wiki-subcard-toggle" class="wiki-ultra-btn wiki-subcard-btn" data-fr="Variantes" data-en="Variants">Variantes</button>
-            <% if (locals.partnerUser) { %>
-              <button type="button" id="wiki-partner-toggle" class="wiki-ultra-btn wiki-partner-btn" data-fr="<%= partnerUser.displayName %>" data-en="<%= partnerUser.displayName %>"><%= partnerUser.displayName %></button>
-            <% } %>
-            <% if (hasOwnedItems && currentUser && (currentUser.isAdmin || currentUser.canSeeOwned)) { %>
-              <button type="button" class="tag-chip tag-chip-owned" data-category="__owned__" data-label="Nos objets" data-fr="Nos objets" data-en="Our items">Nos objets</button>
-            <% } %>
-            <button type="button" id="wiki-complete-toggle" class="wiki-ultra-btn wiki-complete-btn" data-fr="Mise en avant" data-en="Highlight">Mise en avant</button>
-            <button type="button" id="wiki-empty-toggle" class="wiki-ultra-btn wiki-empty-btn" data-fr="Griser les vides" data-en="Grey empty">Griser les vides</button>
           </div>
         </details>
 
@@ -88,12 +79,25 @@
 
         <%- include('partials/filters/filter-wiki-tags', { tags: allTags, counts: tagCounts || null }) %>
 
-        <details class="wiki-subpanel-details">
-          <summary class="wiki-subpanel-summary" data-fr="Filtres avancés" data-en="Advanced filters">Filtres avanc&eacute;s</summary>
-          <%- include('partials/filters/filter-wiki-rating', { interestedLabel: interestedLabel }) %>
-          <% if (currentUser) { %>
-            <%- include('partials/filter-profiles', { section: 'wiki', profiles: locals.wikiFilterProfiles || [] }) %>
-          <% } %>
+        <details class="wiki-adv-details">
+          <summary class="wiki-adv-summary" data-fr="Filtres avancés" data-en="Advanced filters">Filtres avanc&eacute;s</summary>
+          <div class="wiki-adv-body">
+            <div class="wiki-filter-section wiki-filter-toggles">
+              <button type="button" id="wiki-subcard-toggle" class="wiki-ultra-btn wiki-subcard-btn" data-fr="Variantes" data-en="Variants">Variantes</button>
+              <% if (locals.partnerUser) { %>
+                <button type="button" id="wiki-partner-toggle" class="wiki-ultra-btn wiki-partner-btn" data-fr="<%= partnerUser.displayName %>" data-en="<%= partnerUser.displayName %>"><%= partnerUser.displayName %></button>
+              <% } %>
+              <% if (hasOwnedItems && currentUser && (currentUser.isAdmin || currentUser.canSeeOwned)) { %>
+                <button type="button" class="tag-chip tag-chip-owned" data-category="__owned__" data-label="Nos objets" data-fr="Nos objets" data-en="Our items">Nos objets</button>
+              <% } %>
+              <button type="button" id="wiki-complete-toggle" class="wiki-ultra-btn wiki-complete-btn" data-fr="Mise en avant" data-en="Highlight">Mise en avant</button>
+              <button type="button" id="wiki-empty-toggle" class="wiki-ultra-btn wiki-empty-btn" data-fr="Griser les vides" data-en="Grey empty">Griser les vides</button>
+            </div>
+            <%- include('partials/filters/filter-wiki-rating', { interestedLabel: interestedLabel }) %>
+            <% if (currentUser) { %>
+              <%- include('partials/filter-profiles', { section: 'wiki', profiles: locals.wikiFilterProfiles || [] }) %>
+            <% } %>
+          </div>
         </details>
 
       </div><%# /wiki-sidebar-filters %>
