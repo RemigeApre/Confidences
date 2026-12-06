@@ -73,6 +73,8 @@
     .replace(/\n+/g, ' ').trim();
   // hasContent est fourni par listWikiPagesLight() (sans content) pour éviter de charger tout le texte
   var wcIsEmpty = (typeof page.hasContent !== 'undefined') ? !page.hasContent : wcContentTxt.length < 100;
+  var _wcTitleFr = t(page.title, 'wiki', page.id, 'title');
+  var _wcTitleEn = (typeof wikiTitlesEn !== 'undefined' && wikiTitlesEn && wikiTitlesEn[page.id]) || _wcTitleFr;
 %>
 <a href="/wiki/<%= page.slug || page.id %>" class="wiki-card<% if (wcIsComplete) { %> wiki-card--complete<% } %><% if (wcIsEmpty) { %> wiki-card--empty<% } %><% if (page.parentId) { %> wiki-card--variant<% } %>"
   style="--card-hue: <%= cat ? cat.hue : 220 %>; --card-accent: <%= wcAccent %>"
@@ -121,49 +123,143 @@
     var wcCover = wcFullAccess ? (page.imagePaths && page.imagePaths[0]) : (wcSfwPaths[0] || null);
     var wcDataImages = wcFullAccess ? (page.imagePaths || []) : wcSfwPaths;
   %>
-  <% if (wcCover) { %>
-    <%# ── Carte AVEC image ───────────────────────────────────────────── %>
-    <div class="wiki-card-image" data-images="<%= wcDataImages.join('|') %>">
-      <% if (wcBannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= wcBannerMod %>" data-fr="<%= wcBannerText %>" data-en="<%= wcBannerTextEn %>"><%= wcBannerText %></span><% } %>
-      <% if (currentUser && currentUser.isAdmin) { %><span class="wiki-maturity-badge" data-level="<%= page.maturity || 0 %>"><%= page.maturity || 0 %></span><% } %>
-      <% if (currentUser && currentUser.isAdmin && wcHasEn && !wcIsComplete) { %><span class="wiki-en-badge">EN</span><% } %>
-      <% if (currentUser && page.rating) { %><span class="wiki-card-rated-check" title="Noté"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><polyline points="1.5 6.5 4.5 9.5 10.5 2.5"/></svg></span><% } %>
-      <img src="<%= thumbUrl(wcCover) %>" data-src="<%= wcCover %>" alt="" class="wiki-card-img" loading="lazy" />
-    </div>
-    <div class="wiki-card-accent">
-      <% var _wcTitleFr = t(page.title, 'wiki', page.id, 'title'); var _wcTitleEn = (typeof wikiTitlesEn !== 'undefined' && wikiTitlesEn && wikiTitlesEn[page.id]) || _wcTitleFr; %>
-      <p class="wiki-card-title" data-fr="<%= _wcTitleFr %>" data-en="<%= _wcTitleEn %>"><%= _wcTitleFr %></p>
-      <% if (wcShowBadge) { %><span class="wiki-card-accent-label" data-fr="<%= cat ? cat.label : page.category %>" data-en="<%= WC_CAT_EN[page.category] || (cat ? cat.label : page.category) %>"><%= cat ? cat.label : page.category %></span><% } %>
-    </div>
 
-  <% } else { %>
-    <%# ── Carte SANS image : placeholder géométrique ────────────────── %>
-    <% var ph = cat ? cat.hue : 220; %>
-    <div class="wiki-card-image">
-      <% if (wcBannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= wcBannerMod %>" data-fr="<%= wcBannerText %>" data-en="<%= wcBannerTextEn %>"><%= wcBannerText %></span><% } %>
-      <% if (currentUser && currentUser.isAdmin) { %><span class="wiki-maturity-badge" data-level="<%= page.maturity || 0 %>"><%= page.maturity || 0 %></span><% } %>
-      <% if (currentUser && currentUser.isAdmin && wcHasEn && !wcIsComplete) { %><span class="wiki-en-badge">EN</span><% } %>
-      <% if (currentUser && page.rating) { %><span class="wiki-card-rated-check" title="Noté"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><polyline points="1.5 6.5 4.5 9.5 10.5 2.5"/></svg></span><% } %>
-      <svg class="wiki-card-placeholder-svg" viewBox="0 0 160 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <radialGradient id="rg-<%= page.id %>" cx="50%" cy="50%" r="65%">
-            <stop offset="0%" stop-color="hsl(<%= ph %>,42%,26%)"/>
-            <stop offset="100%" stop-color="hsl(<%= ph %>,32%,11%)"/>
-          </radialGradient>
-        </defs>
-        <rect width="160" height="90" fill="url(#rg-<%= page.id %>)"/>
-        <circle cx="80" cy="45" r="28" fill="none" stroke="hsl(<%= ph %>,58%,54%)" stroke-width="1.2" opacity="0.45"/>
-        <circle cx="80" cy="45" r="16" fill="hsl(<%= ph %>,52%,34%)" opacity="0.35"/>
-        <polygon points="80,24 99,57 61,57" fill="none" stroke="hsl(<%= ph %>,62%,60%)" stroke-width="1" opacity="0.5"/>
-        <line x1="8" y1="45" x2="52" y2="45" stroke="hsl(<%= ph %>,38%,50%)" stroke-width="0.7" opacity="0.4"/>
-        <line x1="108" y1="45" x2="152" y2="45" stroke="hsl(<%= ph %>,38%,50%)" stroke-width="0.7" opacity="0.4"/>
-        <circle cx="80" cy="45" r="3" fill="hsl(<%= ph %>,70%,65%)" opacity="0.6"/>
-      </svg>
+  <div class="wiki-card-flipper">
+    <div class="wiki-card-front">
+
+    <% if (wcCover) { %>
+      <%# ── Carte AVEC image ───────────────────────────────────────────── %>
+      <div class="wiki-card-image" data-images="<%= wcDataImages.join('|') %>">
+        <% if (wcBannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= wcBannerMod %>" data-fr="<%= wcBannerText %>" data-en="<%= wcBannerTextEn %>"><%= wcBannerText %></span><% } %>
+        <% if (currentUser && currentUser.isAdmin) { %><span class="wiki-maturity-badge" data-level="<%= page.maturity || 0 %>"><%= page.maturity || 0 %></span><% } %>
+        <% if (currentUser && currentUser.isAdmin && wcHasEn && !wcIsComplete) { %><span class="wiki-en-badge">EN</span><% } %>
+        <% if (currentUser && page.rating) { %><span class="wiki-card-rated-check" title="Noté"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><polyline points="1.5 6.5 4.5 9.5 10.5 2.5"/></svg></span><% } %>
+        <img src="<%= thumbUrl(wcCover) %>" data-src="<%= wcCover %>" alt="" class="wiki-card-img" loading="lazy" />
+        <% if (page.cardSummary) { %>
+          <button type="button" class="wiki-card-flip-btn" aria-label="Retourner la carte" onclick="event.preventDefault();event.stopPropagation();this.closest('.wiki-card').classList.toggle('wiki-card--flipped')">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="11" height="11" aria-hidden="true"><path d="M11.5 5.5a5 5 0 1 0 .4 2"/><polyline points="11.5 1.5 11.5 5.5 7.5 5.5"/></svg>
+          </button>
+        <% } %>
+      </div>
+
+    <% } else { %>
+      <%# ── Carte SANS image : placeholder géométrique par catégorie ─── %>
+      <% var ph = cat ? cat.hue : 220; %>
+      <%
+        var _c = function(h, s, l) { return 'hsl('+h+','+s+'%,'+l+'%)'; };
+        var wcPhArt = ({
+          position:
+            '<path d="M20,45 Q50,20 80,45 Q110,70 140,45" fill="none" stroke="'+_c(ph,58,60)+'" stroke-width="2" opacity=".55" stroke-linecap="round"/>'
+            +'<path d="M20,45 Q50,70 80,45 Q110,20 140,45" fill="none" stroke="'+_c(ph,52,52)+'" stroke-width="1.4" opacity=".38" stroke-linecap="round"/>'
+            +'<circle cx="80" cy="45" r="4" fill="'+_c(ph,70,65)+'" opacity=".7"/>',
+          lieux:
+            '<path d="M38,78 L38,42 Q80,10 122,42 L122,78" fill="none" stroke="'+_c(ph,55,56)+'" stroke-width="1.5" opacity=".6" stroke-linecap="round"/>'
+            +'<line x1="22" y1="78" x2="138" y2="78" stroke="'+_c(ph,45,48)+'" stroke-width="1" opacity=".35"/>'
+            +'<circle cx="80" cy="52" r="3.5" fill="'+_c(ph,65,62)+'" opacity=".6"/>',
+          partenaires:
+            '<circle cx="66" cy="45" r="22" fill="none" stroke="'+_c(ph,58,58)+'" stroke-width="1.4" opacity=".6"/>'
+            +'<circle cx="94" cy="45" r="22" fill="none" stroke="'+_c(ph,58,58)+'" stroke-width="1.4" opacity=".6"/>'
+            +'<ellipse cx="80" cy="45" rx="8" ry="20" fill="'+_c(ph,52,40)+'" opacity=".2"/>',
+          pratique:
+            '<line x1="28" y1="74" x2="78" y2="12" stroke="'+_c(ph,60,60)+'" stroke-width="2" opacity=".6" stroke-linecap="round"/>'
+            +'<line x1="52" y1="74" x2="102" y2="12" stroke="'+_c(ph,55,55)+'" stroke-width="1.4" opacity=".4" stroke-linecap="round"/>'
+            +'<line x1="76" y1="74" x2="126" y2="12" stroke="'+_c(ph,50,50)+'" stroke-width="1" opacity=".28" stroke-linecap="round"/>'
+            +'<circle cx="80" cy="45" r="3.5" fill="'+_c(ph,70,68)+'" opacity=".65"/>',
+          objets:
+            '<rect x="42" y="18" width="76" height="54" rx="8" fill="none" stroke="'+_c(ph,55,58)+'" stroke-width="1.4" opacity=".6"/>'
+            +'<line x1="52" y1="33" x2="108" y2="33" stroke="'+_c(ph,45,52)+'" stroke-width=".8" opacity=".38"/>'
+            +'<line x1="52" y1="57" x2="108" y2="57" stroke="'+_c(ph,45,52)+'" stroke-width=".8" opacity=".38"/>'
+            +'<circle cx="80" cy="45" r="4" fill="'+_c(ph,65,60)+'" opacity=".5"/>',
+          fantasmes:
+            '<line x1="80" y1="45" x2="80" y2="10" stroke="'+_c(ph,58,60)+'" stroke-width="1" opacity=".55" stroke-linecap="round"/>'
+            +'<line x1="80" y1="45" x2="114" y2="21" stroke="'+_c(ph,55,57)+'" stroke-width="1" opacity=".48" stroke-linecap="round"/>'
+            +'<line x1="80" y1="45" x2="142" y2="45" stroke="'+_c(ph,52,54)+'" stroke-width="1" opacity=".42" stroke-linecap="round"/>'
+            +'<line x1="80" y1="45" x2="114" y2="69" stroke="'+_c(ph,52,52)+'" stroke-width="1" opacity=".38" stroke-linecap="round"/>'
+            +'<line x1="80" y1="45" x2="80" y2="80" stroke="'+_c(ph,50,50)+'" stroke-width="1" opacity=".35" stroke-linecap="round"/>'
+            +'<line x1="80" y1="45" x2="46" y2="69" stroke="'+_c(ph,52,52)+'" stroke-width="1" opacity=".38" stroke-linecap="round"/>'
+            +'<line x1="80" y1="45" x2="18" y2="45" stroke="'+_c(ph,52,54)+'" stroke-width="1" opacity=".42" stroke-linecap="round"/>'
+            +'<line x1="80" y1="45" x2="46" y2="21" stroke="'+_c(ph,55,57)+'" stroke-width="1" opacity=".48" stroke-linecap="round"/>'
+            +'<circle cx="80" cy="45" r="5" fill="'+_c(ph,70,65)+'" opacity=".75"/>',
+          classique:
+            '<rect x="18" y="10" width="124" height="70" rx="4" fill="none" stroke="'+_c(ph,42,50)+'" stroke-width=".9" opacity=".38"/>'
+            +'<rect x="34" y="22" width="92" height="46" rx="3" fill="none" stroke="'+_c(ph,52,56)+'" stroke-width="1.2" opacity=".52"/>'
+            +'<rect x="52" y="33" width="56" height="24" rx="2" fill="none" stroke="'+_c(ph,60,62)+'" stroke-width="1.4" opacity=".65"/>'
+            +'<circle cx="80" cy="45" r="3" fill="'+_c(ph,65,65)+'" opacity=".6"/>',
+          hardcore:
+            '<polygon points="80,10 90,38 120,38 97,56 106,84 80,66 54,84 63,56 40,38 70,38" fill="none" stroke="'+_c(ph,65,58)+'" stroke-width="1.3" opacity=".55" stroke-linejoin="round"/>'
+            +'<circle cx="80" cy="48" r="6" fill="'+_c(ph,60,38)+'" opacity=".38"/>'
+            +'<circle cx="80" cy="48" r="2.5" fill="'+_c(ph,70,70)+'" opacity=".72"/>',
+          bdsm:
+            '<circle cx="80" cy="45" r="28" fill="none" stroke="'+_c(ph,58,58)+'" stroke-width="1.4" opacity=".5"/>'
+            +'<circle cx="80" cy="45" r="14" fill="none" stroke="'+_c(ph,58,58)+'" stroke-width="1.2" opacity=".62"/>'
+            +'<line x1="52" y1="45" x2="108" y2="45" stroke="'+_c(ph,52,50)+'" stroke-width=".9" opacity=".4"/>'
+            +'<line x1="80" y1="17" x2="80" y2="73" stroke="'+_c(ph,52,50)+'" stroke-width=".9" opacity=".4"/>'
+            +'<circle cx="80" cy="45" r="3.5" fill="'+_c(ph,70,65)+'" opacity=".72"/>',
+          jeux_role:
+            '<polygon points="80,10 120,45 80,80 40,45" fill="none" stroke="'+_c(ph,58,58)+'" stroke-width="1.5" opacity=".6"/>'
+            +'<polygon points="80,26 108,45 80,64 52,45" fill="none" stroke="'+_c(ph,55,55)+'" stroke-width="1.2" opacity=".45"/>'
+            +'<circle cx="80" cy="45" r="4" fill="'+_c(ph,65,60)+'" opacity=".65"/>',
+          fantaisie:
+            '<circle cx="80" cy="18" r="2.5" fill="'+_c(ph,65,70)+'" opacity=".72"/>'
+            +'<circle cx="52" cy="36" r="2" fill="'+_c(ph,60,65)+'" opacity=".62"/>'
+            +'<circle cx="108" cy="33" r="2" fill="'+_c(ph,60,65)+'" opacity=".62"/>'
+            +'<circle cx="38" cy="62" r="1.5" fill="'+_c(ph,55,60)+'" opacity=".5"/>'
+            +'<circle cx="122" cy="58" r="2" fill="'+_c(ph,60,65)+'" opacity=".55"/>'
+            +'<circle cx="66" cy="72" r="1.5" fill="'+_c(ph,55,60)+'" opacity=".45"/>'
+            +'<circle cx="98" cy="70" r="1.5" fill="'+_c(ph,55,60)+'" opacity=".45"/>'
+            +'<line x1="80" y1="18" x2="52" y2="36" stroke="'+_c(ph,48,52)+'" stroke-width=".7" opacity=".38"/>'
+            +'<line x1="80" y1="18" x2="108" y2="33" stroke="'+_c(ph,48,52)+'" stroke-width=".7" opacity=".38"/>'
+            +'<line x1="52" y1="36" x2="38" y2="62" stroke="'+_c(ph,45,50)+'" stroke-width=".6" opacity=".32"/>'
+            +'<line x1="108" y1="33" x2="122" y2="58" stroke="'+_c(ph,45,50)+'" stroke-width=".6" opacity=".32"/>'
+            +'<line x1="38" y1="62" x2="66" y2="72" stroke="'+_c(ph,42,48)+'" stroke-width=".6" opacity=".28"/>'
+            +'<line x1="66" y1="72" x2="98" y2="70" stroke="'+_c(ph,42,48)+'" stroke-width=".6" opacity=".28"/>'
+            +'<line x1="98" y1="70" x2="122" y2="58" stroke="'+_c(ph,42,48)+'" stroke-width=".6" opacity=".28"/>',
+        })[page.category] || (
+          '<circle cx="80" cy="45" r="28" fill="none" stroke="'+_c(ph,58,54)+'" stroke-width="1.2" opacity=".45"/>'
+          +'<circle cx="80" cy="45" r="16" fill="'+_c(ph,52,34)+'" opacity=".35"/>'
+          +'<polygon points="80,24 99,57 61,57" fill="none" stroke="'+_c(ph,62,60)+'" stroke-width="1" opacity=".5"/>'
+          +'<line x1="8" y1="45" x2="52" y2="45" stroke="'+_c(ph,38,50)+'" stroke-width=".7" opacity=".4"/>'
+          +'<line x1="108" y1="45" x2="152" y2="45" stroke="'+_c(ph,38,50)+'" stroke-width=".7" opacity=".4"/>'
+          +'<circle cx="80" cy="45" r="3" fill="'+_c(ph,70,65)+'" opacity=".6"/>'
+        );
+      %>
+      <div class="wiki-card-image">
+        <% if (wcBannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= wcBannerMod %>" data-fr="<%= wcBannerText %>" data-en="<%= wcBannerTextEn %>"><%= wcBannerText %></span><% } %>
+        <% if (currentUser && currentUser.isAdmin) { %><span class="wiki-maturity-badge" data-level="<%= page.maturity || 0 %>"><%= page.maturity || 0 %></span><% } %>
+        <% if (currentUser && currentUser.isAdmin && wcHasEn && !wcIsComplete) { %><span class="wiki-en-badge">EN</span><% } %>
+        <% if (currentUser && page.rating) { %><span class="wiki-card-rated-check" title="Noté"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><polyline points="1.5 6.5 4.5 9.5 10.5 2.5"/></svg></span><% } %>
+        <svg class="wiki-card-placeholder-svg" viewBox="0 0 160 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <radialGradient id="rg-<%= page.id %>" cx="50%" cy="50%" r="65%">
+              <stop offset="0%" stop-color="hsl(<%= ph %>,42%,26%)"/>
+              <stop offset="100%" stop-color="hsl(<%= ph %>,32%,11%)"/>
+            </radialGradient>
+          </defs>
+          <rect width="160" height="90" fill="url(#rg-<%= page.id %>)"/>
+          <%- wcPhArt %>
+        </svg>
+        <% if (page.cardSummary) { %>
+          <button type="button" class="wiki-card-flip-btn" aria-label="Retourner la carte" onclick="event.preventDefault();event.stopPropagation();this.closest('.wiki-card').classList.toggle('wiki-card--flipped')">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="11" height="11" aria-hidden="true"><path d="M11.5 5.5a5 5 0 1 0 .4 2"/><polyline points="11.5 1.5 11.5 5.5 7.5 5.5"/></svg>
+          </button>
+        <% } %>
+      </div>
+    <% } %>
+
+      <%# ── Bande titre + catégorie (commune aux deux cas) ─────────────── %>
+      <div class="wiki-card-accent">
+        <p class="wiki-card-title" data-fr="<%= _wcTitleFr %>" data-en="<%= _wcTitleEn %>"><%= _wcTitleFr %></p>
+        <% if (wcShowBadge) { %><span class="wiki-card-accent-label" data-fr="<%= cat ? cat.label : page.category %>" data-en="<%= WC_CAT_EN[page.category] || (cat ? cat.label : page.category) %>"><%= cat ? cat.label : page.category %></span><% } %>
+      </div>
+
+    </div><%# /wiki-card-front %>
+
+    <% if (page.cardSummary) { %>
+    <div class="wiki-card-back">
+      <p class="wiki-card-back-text"><%= page.cardSummary %></p>
+      <span class="wiki-card-back-cat" data-fr="<%= cat ? cat.label : '' %>" data-en="<%= WC_CAT_EN[page.category] || (cat ? cat.label : '') %>"><%= cat ? cat.label : '' %></span>
     </div>
-    <div class="wiki-card-accent">
-      <% var _wcTitleFr = t(page.title, 'wiki', page.id, 'title'); var _wcTitleEn = (typeof wikiTitlesEn !== 'undefined' && wikiTitlesEn && wikiTitlesEn[page.id]) || _wcTitleFr; %>
-      <p class="wiki-card-title" data-fr="<%= _wcTitleFr %>" data-en="<%= _wcTitleEn %>"><%= _wcTitleFr %></p>
-      <% if (wcShowBadge) { %><span class="wiki-card-accent-label" data-fr="<%= cat ? cat.label : page.category %>" data-en="<%= WC_CAT_EN[page.category] || (cat ? cat.label : page.category) %>"><%= cat ? cat.label : page.category %></span><% } %>
-    </div>
-  <% } %>
+    <% } %>
+
+  </div><%# /wiki-card-flipper %>
 </a><a href="/wiki/<%= page.slug || page.id %>.md" class="wiki-card-md-link" aria-hidden="true" tabindex="-1"><%= page.title %> (Markdown)</a>
