@@ -25,45 +25,49 @@
       <%- include('partials/search-bar', { searchId: 'wiki-search-input', showCount: true }) %>
 
       <a href="/wiki/roue" class="wiki-roue-link" data-fr="Roue du hasard" data-en="Wheel of fortune">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6"/><path d="M2.5 12a10 10 0 0 1 17.8-6.3L21.5 8"/><path d="M2.5 22v-6h6"/><path d="M21.5 12a10 10 0 0 1-17.8 6.3L2.5 16"/></svg>
-        Roue du hasard
+        <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="6.5" cy="6.5" r="1.6"/><circle cx="13.5" cy="10" r="1.6"/><circle cx="6.5" cy="13.5" r="1.6"/></svg>
+        <span data-fr="Roue du hasard" data-en="Wheel of fortune">Roue du hasard</span>
+        <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="6.5" cy="6.5" r="1.6"/><circle cx="13.5" cy="6.5" r="1.6"/><circle cx="6.5" cy="13.5" r="1.6"/><circle cx="13.5" cy="13.5" r="1.6"/></svg>
       </a>
 
       <details class="wiki-sidebar-filter-details">
       <summary class="wiki-sidebar-filter-summary" data-fr="Filtres" data-en="Filters">Filtres</summary>
       <div class="wiki-sidebar-filters">
 
-        <div class="wiki-filter-section wiki-sort-cols-row">
-          <select id="wiki-cols-select" class="wiki-sort-select wiki-cols-select">
-            <option value="1" data-fr="1 colonne" data-en="1 column">1 colonne</option>
-            <option value="2" data-fr="2 colonnes" data-en="2 columns">2 colonnes</option>
-            <option value="3" selected data-fr="3 colonnes" data-en="3 columns">3 colonnes</option>
-            <option value="4" data-fr="4 colonnes" data-en="4 columns">4 colonnes</option>
-            <option value="5" data-fr="5 colonnes" data-en="5 columns">5 colonnes</option>
-          </select>
-          <select id="wiki-sort-select" class="wiki-sort-select">
-            <option value="alpha-asc" data-fr="Ordre alphabétique" data-en="Alphabetical">Ordre alphab&eacute;tique</option>
-            <option value="alpha-desc" data-fr="Ordre alphabétique inverse" data-en="Reverse alphabetical">Ordre alphab&eacute;tique inverse</option>
-            <option value="date-desc" data-fr="Plus récent" data-en="Most recent">Plus r&eacute;cent</option>
-            <option value="date-asc" data-fr="Plus ancien" data-en="Oldest">Plus ancien</option>
-            <option value="rating-desc" data-fr="Mieux noté" data-en="Top rated">Mieux not&eacute;</option>
-            <option value="category" data-fr="Catégorie" data-en="Category">Cat&eacute;gorie</option>
-          </select>
-        </div>
+        <details class="wiki-subpanel-details">
+          <summary class="wiki-subpanel-summary" data-fr="Affichage" data-en="Display">Affichage</summary>
+          <div class="wiki-filter-section wiki-sort-cols-row">
+            <select id="wiki-cols-select" class="wiki-sort-select wiki-cols-select">
+              <option value="1" data-fr="1 colonne" data-en="1 column">1 colonne</option>
+              <option value="2" data-fr="2 colonnes" data-en="2 columns">2 colonnes</option>
+              <option value="3" selected data-fr="3 colonnes" data-en="3 columns">3 colonnes</option>
+              <option value="4" data-fr="4 colonnes" data-en="4 columns">4 colonnes</option>
+              <option value="5" data-fr="5 colonnes" data-en="5 columns">5 colonnes</option>
+            </select>
+            <select id="wiki-sort-select" class="wiki-sort-select">
+              <option value="alpha-asc" data-fr="Ordre alphabétique" data-en="Alphabetical">Ordre alphab&eacute;tique</option>
+              <option value="alpha-desc" data-fr="Ordre alphabétique inverse" data-en="Reverse alphabetical">Ordre alphab&eacute;tique inverse</option>
+              <option value="date-desc" data-fr="Plus récent" data-en="Most recent">Plus r&eacute;cent</option>
+              <option value="date-asc" data-fr="Plus ancien" data-en="Oldest">Plus ancien</option>
+              <option value="rating-desc" data-fr="Mieux noté" data-en="Top rated">Mieux not&eacute;</option>
+              <option value="category" data-fr="Catégorie" data-en="Category">Cat&eacute;gorie</option>
+            </select>
+          </div>
 
-        <div class="wiki-filter-section wiki-filter-toggles">
-          <button type="button" id="wiki-ultra-toggle" class="wiki-ultra-btn" data-fr="Ultra" data-en="Ultra">Ultra</button>
-          <button type="button" id="wiki-irrealiste-toggle" class="wiki-ultra-btn" data-fr="Irréaliste" data-en="Unrealistic">Irr&eacute;aliste</button>
-          <button type="button" id="wiki-subcard-toggle" class="wiki-ultra-btn wiki-subcard-btn" data-fr="Variantes" data-en="Variants">Variantes</button>
-          <% if (locals.partnerUser) { %>
-            <button type="button" id="wiki-partner-toggle" class="wiki-ultra-btn wiki-partner-btn" data-fr="<%= partnerUser.displayName %>" data-en="<%= partnerUser.displayName %>"><%= partnerUser.displayName %></button>
-          <% } %>
-          <% if (hasOwnedItems && currentUser && (currentUser.isAdmin || currentUser.canSeeOwned)) { %>
-            <button type="button" class="tag-chip tag-chip-owned" data-category="__owned__" data-label="Nos objets" data-fr="Nos objets" data-en="Our items">Nos objets</button>
-          <% } %>
-          <button type="button" id="wiki-complete-toggle" class="wiki-ultra-btn wiki-complete-btn" data-fr="Mise en avant" data-en="Highlight">Mise en avant</button>
-          <button type="button" id="wiki-empty-toggle" class="wiki-ultra-btn wiki-empty-btn" data-fr="Griser les vides" data-en="Grey empty">Griser les vides</button>
-        </div>
+          <div class="wiki-filter-section wiki-filter-toggles">
+            <button type="button" id="wiki-ultra-toggle" class="wiki-ultra-btn" data-fr="Ultra" data-en="Ultra">Ultra</button>
+            <button type="button" id="wiki-irrealiste-toggle" class="wiki-ultra-btn" data-fr="Irréaliste" data-en="Unrealistic">Irr&eacute;aliste</button>
+            <button type="button" id="wiki-subcard-toggle" class="wiki-ultra-btn wiki-subcard-btn" data-fr="Variantes" data-en="Variants">Variantes</button>
+            <% if (locals.partnerUser) { %>
+              <button type="button" id="wiki-partner-toggle" class="wiki-ultra-btn wiki-partner-btn" data-fr="<%= partnerUser.displayName %>" data-en="<%= partnerUser.displayName %>"><%= partnerUser.displayName %></button>
+            <% } %>
+            <% if (hasOwnedItems && currentUser && (currentUser.isAdmin || currentUser.canSeeOwned)) { %>
+              <button type="button" class="tag-chip tag-chip-owned" data-category="__owned__" data-label="Nos objets" data-fr="Nos objets" data-en="Our items">Nos objets</button>
+            <% } %>
+            <button type="button" id="wiki-complete-toggle" class="wiki-ultra-btn wiki-complete-btn" data-fr="Mise en avant" data-en="Highlight">Mise en avant</button>
+            <button type="button" id="wiki-empty-toggle" class="wiki-ultra-btn wiki-empty-btn" data-fr="Griser les vides" data-en="Grey empty">Griser les vides</button>
+          </div>
+        </details>
 
         <%# Pas de "Tous" : aucune catégorie cochée = toutes affichées. Volet
             réduit (fermé par défaut) pour limiter l'espace pris par la liste. %>
@@ -82,13 +86,15 @@
           <div class="wiki-sous-cat-filter" id="wiki-sous-cat-filter"></div>
         </div>
 
-        <%- include('partials/filters/filter-wiki-rating', { interestedLabel: interestedLabel }) %>
-
         <%- include('partials/filters/filter-wiki-tags', { tags: allTags, counts: tagCounts || null }) %>
 
-        <% if (currentUser) { %>
-          <%- include('partials/filter-profiles', { section: 'wiki', profiles: locals.wikiFilterProfiles || [] }) %>
-        <% } %>
+        <details class="wiki-subpanel-details">
+          <summary class="wiki-subpanel-summary" data-fr="Filtres avancés" data-en="Advanced filters">Filtres avanc&eacute;s</summary>
+          <%- include('partials/filters/filter-wiki-rating', { interestedLabel: interestedLabel }) %>
+          <% if (currentUser) { %>
+            <%- include('partials/filter-profiles', { section: 'wiki', profiles: locals.wikiFilterProfiles || [] }) %>
+          <% } %>
+        </details>
 
       </div><%# /wiki-sidebar-filters %>
       </details>
