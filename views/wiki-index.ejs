@@ -289,9 +289,41 @@
   <% } %>
 
 </main>
+
+<!-- ── Overlay transition dé ─────────────────────────────────────────── -->
+<div id="wiki-roue-overlay" class="wiki-roue-overlay" hidden aria-hidden="true">
+  <svg class="die-svg-big" viewBox="0 0 20 20" aria-hidden="true">
+    <rect width="20" height="20" rx="3.5" fill="hsl(4,80%,46%)"/>
+    <g class="die-face-big"><circle cx="10" cy="10" r="1.9" fill="#fff"/></g>
+    <g class="die-face-big"><circle cx="6.5" cy="6.5" r="1.9" fill="#fff"/><circle cx="13.5" cy="13.5" r="1.9" fill="#fff"/></g>
+    <g class="die-face-big"><circle cx="6.5" cy="6.5" r="1.9" fill="#fff"/><circle cx="10" cy="10" r="1.9" fill="#fff"/><circle cx="13.5" cy="13.5" r="1.9" fill="#fff"/></g>
+    <g class="die-face-big"><circle cx="6.5" cy="6.5" r="1.9" fill="#fff"/><circle cx="13.5" cy="6.5" r="1.9" fill="#fff"/><circle cx="6.5" cy="13.5" r="1.9" fill="#fff"/><circle cx="13.5" cy="13.5" r="1.9" fill="#fff"/></g>
+    <g class="die-face-big"><circle cx="6.5" cy="6.5" r="1.9" fill="#fff"/><circle cx="13.5" cy="6.5" r="1.9" fill="#fff"/><circle cx="10" cy="10" r="1.9" fill="#fff"/><circle cx="6.5" cy="13.5" r="1.9" fill="#fff"/><circle cx="13.5" cy="13.5" r="1.9" fill="#fff"/></g>
+    <g class="die-face-big"><circle cx="6.5" cy="5.3" r="1.9" fill="#fff"/><circle cx="6.5" cy="10" r="1.9" fill="#fff"/><circle cx="6.5" cy="14.7" r="1.9" fill="#fff"/><circle cx="13.5" cy="5.3" r="1.9" fill="#fff"/><circle cx="13.5" cy="10" r="1.9" fill="#fff"/><circle cx="13.5" cy="14.7" r="1.9" fill="#fff"/></g>
+  </svg>
+</div>
+
 <script nonce="<%= nonce %>" src="/wiki.js?v=<%= assetVersion %>"></script>
 <%- include('partials/codex-offline') %>
 <style>
+/* ── Overlay transition dé ── */
+.wiki-roue-overlay {
+  position: fixed;
+  top: var(--topnav-height);
+  left: 0; right: 0; bottom: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 900;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.wiki-roue-overlay.is-visible { opacity: 1; }
+.wiki-roue-overlay[hidden] { display: none; }
+.die-svg-big { width: 130px; height: 130px; display: block; }
+.die-face-big { opacity: 0; }
+
 /* ── Navigation Netflix strips ── */
 .wiki-strip-outer { display: flex; align-items: center; gap: .5rem; width: 100%; }
 .wiki-strip-outer .wiki-chapter-strip-wrap { flex: 1; min-width: 0; width: 0; }
@@ -541,6 +573,41 @@
       cur = next;
       faces[cur].style.opacity = '1';
     }, 950);
+
+    // ── Overlay de transition au clic ──────────────────────────────────
+    var overlay = document.getElementById('wiki-roue-overlay');
+    if (!overlay) return;
+    var bigFaces = overlay.querySelectorAll('.die-face-big');
+    var bigCur = -1;
+    var spinInterval = null;
+
+    function startSpin() {
+      bigCur = Math.floor(Math.random() * bigFaces.length);
+      bigFaces[bigCur].style.opacity = '1';
+      spinInterval = setInterval(function() {
+        bigFaces[bigCur].style.opacity = '0';
+        var next;
+        do { next = Math.floor(Math.random() * bigFaces.length); } while (next === bigCur && bigFaces.length > 1);
+        bigCur = next;
+        bigFaces[bigCur].style.opacity = '1';
+      }, 80);
+    }
+
+    die.addEventListener('click', function(e) {
+      e.preventDefault();
+      var href = die.getAttribute('href') || '/wiki/roue';
+      overlay.hidden = false;
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+          overlay.classList.add('is-visible');
+          startSpin();
+          setTimeout(function() {
+            if (spinInterval) clearInterval(spinInterval);
+            window.location.href = href;
+          }, 1300);
+        });
+      });
+    });
   })();
 
   // ── Toggle filtre partenaire ──────────────────────────────────────────
