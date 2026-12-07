@@ -382,56 +382,47 @@
   }
 
   // ── Transition smooth pour <details> ──────────────────────────────────
+  var DUR = 280;
   function animateDetails(el) {
-    var body = el.querySelector('.wiki-subpanel-body, .wiki-adv-body, .links-filter, .wiki-filter-section, .wiki-index-cat-filter, .wiki-filter-section.wiki-sort-cols-row, .wiki-filter-section.wiki-filter-toggles');
-    // Generic: animate the content wrapper using max-height
-    // We'll use a data attribute to track animation state
     el.addEventListener('click', function(e) {
       if (!e.target.closest('summary')) return;
       e.preventDefault();
       var isOpen = el.open;
-      // Find the first element after summary
       var summary = el.querySelector('summary');
-      var content = null;
-      var node = summary ? summary.nextElementSibling : null;
-      while (node) { content = node; break; }
+      var content = summary ? summary.nextElementSibling : null;
       if (!content) { el.open = !isOpen; return; }
+
+      // Rotate arrows via JS in sync with content (not via CSS [open] selector)
+      var arrows = summary.querySelectorAll('::before');  // won't work — use data class
+      summary.classList.toggle('is-open', !isOpen);
+
       if (isOpen) {
-        // Closing: animate down then remove open
         var h = content.scrollHeight;
         content.style.overflow = 'hidden';
         content.style.height = h + 'px';
+        content.style.opacity = '1';
         requestAnimationFrame(function() {
-          content.style.transition = 'height .28s ease, opacity .22s ease';
+          content.style.transition = 'height ' + DUR + 'ms ease, opacity ' + (DUR - 60) + 'ms ease';
           content.style.height = '0';
           content.style.opacity = '0';
-          content.addEventListener('transitionend', function done() {
-            content.removeEventListener('transitionend', done);
+          setTimeout(function() {
             el.open = false;
-            content.style.height = '';
-            content.style.overflow = '';
-            content.style.transition = '';
-            content.style.opacity = '';
-          });
+            content.style.cssText = '';
+          }, DUR);
         });
       } else {
-        // Opening: set open, then animate up
         el.open = true;
         var h = content.scrollHeight;
         content.style.overflow = 'hidden';
         content.style.height = '0';
         content.style.opacity = '0';
         requestAnimationFrame(function() {
-          content.style.transition = 'height .28s ease, opacity .22s ease';
+          content.style.transition = 'height ' + DUR + 'ms ease, opacity ' + (DUR - 60) + 'ms ease';
           content.style.height = h + 'px';
           content.style.opacity = '1';
-          content.addEventListener('transitionend', function done() {
-            content.removeEventListener('transitionend', done);
-            content.style.height = '';
-            content.style.overflow = '';
-            content.style.transition = '';
-            content.style.opacity = '';
-          });
+          setTimeout(function() {
+            content.style.cssText = '';
+          }, DUR);
         });
       }
     });
