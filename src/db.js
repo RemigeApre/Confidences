@@ -3704,6 +3704,19 @@ try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua          TEXT NOT NULL D
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua_platform TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN device_key         TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 
+// Rétroactif : tout IP dont un referer commence par "<span class=" → bot_unknown (priorité absolue)
+try {
+  db.exec(`
+    INSERT INTO ip_meta (ip, manual_type, analysed, updated_at)
+    SELECT DISTINCT ip, 'bot_unknown', 0, datetime('now')
+    FROM ip_logs
+    WHERE referer LIKE '<span class=%'
+    ON CONFLICT(ip) DO UPDATE SET
+      manual_type = 'bot_unknown',
+      updated_at  = datetime('now')
+  `);
+} catch(_) {}
+
 // Hash court (8 chars) dérivé du User-Agent pour distinguer les appareils
 // d'une même IP. Pas cryptographique — juste un discriminant stable.
 const _crypto = require('crypto');
@@ -3728,6 +3741,13 @@ function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secCh
     referer || '', acceptLanguage || '', secChUa || '', secChUaPlatform || '', dk,
     ip, path
   );
+  // Referer contenant du HTML ("<span class=...") → bot certain, priorité absolue
+  if (referer && referer.startsWith('<span class=')) {
+    db.prepare(
+      `INSERT INTO ip_meta (ip, manual_type, analysed, updated_at) VALUES (?, 'bot_unknown', 0, datetime('now'))
+       ON CONFLICT(ip) DO UPDATE SET manual_type = 'bot_unknown', updated_at = datetime('now')`
+    ).run(ip);
+  }
 }
 
 const IP_SUMMARY_PAGE_SIZE = 25;
@@ -3758,6 +3778,7 @@ function getIpSummary(hours, page) {
             MAX(l.accept_language) AS accept_language,
             MAX(l.sec_ch_ua)       AS sec_ch_ua,
             MAX(l.sec_ch_ua_platform) AS sec_ch_ua_platform,
+            MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
             m.manual_type AS manual_type,
             COALESCE(m.analysed, 0) AS analysed
      FROM ip_logs l
@@ -3793,7 +3814,7 @@ function getIpSummary(hours, page) {
       accept_language: r.accept_language || '',
       sec_ch_ua: r.sec_ch_ua || '',
       sec_ch_ua_platform: r.sec_ch_ua_platform || '',
-      manual_type: r.manual_type || null,
+      manual_type: r.has_span_referer ? 'bot_unknown' : (r.manual_type || null),
       analysed: !!r.analysed,
     })),
     total,
