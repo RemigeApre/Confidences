@@ -2,7 +2,7 @@ const express = require("express");
 const path    = require("path");
 const fs      = require("fs");
 const { requireUser } = require("../auth");
-const { getUserById, getLootboxConfig } = require("../db");
+const { getUserById, getLootboxConfig, listAiProfiles, createAiProfile, updateAiProfile, deleteAiProfile } = require("../db");
 
 const GAMES_JSON = path.join(__dirname, "..", "..", "games", "games.json");
 function readGames() {
@@ -15,7 +15,35 @@ function buildJeuRouter(config) {
 
   router.get("/", (req, res) => {
     const partner = req.user.partnerId ? getUserById(req.user.partnerId) : null;
-    res.render("jeu", { config, partner, games: readGames(), lootboxConfig: getLootboxConfig() });
+    res.render("jeu", { config, partner, games: readGames(), lootboxConfig: getLootboxConfig(), aiProfiles: listAiProfiles() });
+  });
+
+  // ── Personnalités IA — lecture ─────────────────────────────────────────────
+  router.get("/ia", (req, res) => {
+    res.json(listAiProfiles());
+  });
+
+  // ── Personnalités IA — admin uniquement ────────────────────────────────────
+  router.post("/ia/create", (req, res) => {
+    if (!req.user.isAdmin) return res.status(403).json({ error: "Interdit" });
+    const { name, description, image_path, custom_prompt } = req.body;
+    if (!name || !name.trim()) return res.status(400).json({ error: "Nom requis" });
+    const id = createAiProfile({ name: name.trim(), description: description || '', image_path: image_path || '', custom_prompt: custom_prompt || '' });
+    res.json({ ok: true, id });
+  });
+
+  router.post("/ia/:id/update", (req, res) => {
+    if (!req.user.isAdmin) return res.status(403).json({ error: "Interdit" });
+    const { name, description, image_path, custom_prompt } = req.body;
+    if (!name || !name.trim()) return res.status(400).json({ error: "Nom requis" });
+    updateAiProfile(Number(req.params.id), { name: name.trim(), description: description || '', image_path: image_path || '', custom_prompt: custom_prompt || '' });
+    res.json({ ok: true });
+  });
+
+  router.post("/ia/:id/delete", (req, res) => {
+    if (!req.user.isAdmin) return res.status(403).json({ error: "Interdit" });
+    deleteAiProfile(Number(req.params.id));
+    res.json({ ok: true });
   });
 
   return router;

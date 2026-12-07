@@ -824,6 +824,369 @@
 
 <%- include('partials/foot') %>
 
+<%# ── Panneau Personnalités IA ────────────────────────────────────────────── %>
+
+<%# FAB bas-droite %>
+<button type="button" class="jeu-ia-fab" id="jeu-ia-fab" aria-label="Personnalités IA">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" aria-hidden="true">
+    <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+    <path d="M18 3l1.5 1.5M18 6h2M19.5 7.5L18 9" stroke-width="1.5" opacity=".7"/>
+  </svg>
+  <span>IA</span>
+</button>
+
+<%# Backdrop %>
+<div class="jeu-ia-backdrop" id="jeu-ia-backdrop" hidden></div>
+
+<%# Panel slideout %>
+<aside class="jeu-ia-panel" id="jeu-ia-panel" hidden aria-label="Personnalités IA">
+  <div class="jeu-ia-panel-head">
+    <span class="jeu-ia-panel-title">Personnalités IA</span>
+    <% if (currentUser && currentUser.isAdmin) { %>
+      <button type="button" class="jeu-ia-create-btn" id="jeu-ia-create-btn">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="14" height="14" aria-hidden="true"><line x1="10" y1="3" x2="10" y2="17"/><line x1="3" y1="10" x2="17" y2="10"/></svg>
+        Cr&eacute;er
+      </button>
+    <% } %>
+    <button type="button" class="jeu-ia-close-btn" id="jeu-ia-close-btn" aria-label="Fermer">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" width="16" height="16" aria-hidden="true"><line x1="4" y1="4" x2="16" y2="16"/><line x1="16" y1="4" x2="4" y2="16"/></svg>
+    </button>
+  </div>
+
+  <div class="jeu-ia-panel-body" id="jeu-ia-panel-body">
+    <% if (!locals.aiProfiles || aiProfiles.length === 0) { %>
+      <p class="jeu-ia-empty">Aucune personnalité pour l&rsquo;instant.</p>
+    <% } else { %>
+      <div class="jeu-ia-grid" id="jeu-ia-grid">
+        <% aiProfiles.forEach(function(p) { %>
+          <div class="jeu-ia-card" data-id="<%= p.id %>"
+               data-name="<%= p.name.replace(/"/g,'&quot;') %>"
+               data-description="<%= (p.description||'').replace(/"/g,'&quot;') %>"
+               data-image="<%= (p.image_path||'').replace(/"/g,'&quot;') %>"
+               data-custom-prompt="<%= (p.custom_prompt||'').replace(/"/g,'&quot;').replace(/\n/g,'&#10;') %>"
+               data-json="<%= JSON.stringify({name:p.name,description:p.description||'',age:p.age||'',sexe:p.sexe||'',physical_desc:p.physical_desc||'',relation_type:p.relation_type||'',sex_practiced:p.sex_practiced||'',sex_details:p.sex_details||'',fantasmes:JSON.parse(p.fantasmes||'[]'),custom_prompt:p.custom_prompt||''}).replace(/"/g,'&quot;') %>">
+            <div class="jeu-ia-card-img">
+              <% if (p.image_path) { %>
+                <img src="<%= p.image_path %>" alt="" loading="lazy" />
+              <% } else { %>
+                <span class="jeu-ia-card-initials"><%= p.name.charAt(0).toUpperCase() %></span>
+              <% } %>
+            </div>
+            <div class="jeu-ia-card-body">
+              <p class="jeu-ia-card-name"><%= p.name %></p>
+              <% if (p.description) { %><p class="jeu-ia-card-desc"><%= p.description %></p><% } %>
+              <div class="jeu-ia-card-actions">
+                <button type="button" class="jeu-ia-btn jeu-ia-copy-btn">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><rect x="8" y="2" width="10" height="13" rx="2"/><path d="M4 6H3a1 1 0 0 0-1 1v10a2 2 0 0 0 2 2h9a1 1 0 0 0 1-1v-1"/></svg>
+                  Copier le prompt
+                </button>
+                <button type="button" class="jeu-ia-btn jeu-ia-dl-btn">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><path d="M10 3v10m0 0l-3-3m3 3l3-3"/><path d="M3 16h14"/></svg>
+                  .txt
+                </button>
+                <% if (currentUser && currentUser.isAdmin) { %>
+                  <button type="button" class="jeu-ia-btn jeu-ia-edit-btn">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><path d="M14.5 2.5l3 3L6 17l-4 1 1-4Z"/></svg>
+                  </button>
+                  <button type="button" class="jeu-ia-btn jeu-ia-del-btn">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><path d="M3 6h14m-2 0V17a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6m2 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                  </button>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</aside>
+
+<%# Modal créer/modifier (admin uniquement) %>
+<% if (currentUser && currentUser.isAdmin) { %>
+<div class="jeu-ia-modal-backdrop" id="jeu-ia-modal-backdrop" hidden></div>
+<div class="jeu-ia-modal" id="jeu-ia-modal" hidden aria-modal="true" role="dialog">
+  <div class="jeu-ia-modal-head">
+    <span class="jeu-ia-modal-title" id="jeu-ia-modal-title">Cr&eacute;er une personnalité</span>
+    <button type="button" class="jeu-ia-close-btn" id="jeu-ia-modal-close" aria-label="Fermer">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" width="16" height="16" aria-hidden="true"><line x1="4" y1="4" x2="16" y2="16"/><line x1="16" y1="4" x2="4" y2="16"/></svg>
+    </button>
+  </div>
+  <form class="jeu-ia-form" id="jeu-ia-form" autocomplete="off">
+    <input type="hidden" id="jeu-ia-edit-id" value="">
+    <label class="jeu-ia-label">Nom <span class="jeu-ia-req">*</span>
+      <input type="text" class="jeu-ia-input" name="name" id="jeu-ia-name" maxlength="80" required placeholder="Ex\u00a0: Clara" />
+    </label>
+    <label class="jeu-ia-label">Description courte
+      <textarea class="jeu-ia-input jeu-ia-textarea" name="description" id="jeu-ia-description" rows="2" maxlength="300" placeholder="Quelques mots sur sa personnalité..."></textarea>
+    </label>
+    <label class="jeu-ia-label">Image (URL ou chemin)
+      <input type="text" class="jeu-ia-input" name="image_path" id="jeu-ia-image" maxlength="500" placeholder="/images/mon-image.jpg" />
+    </label>
+    <label class="jeu-ia-label">Prompt IA
+      <textarea class="jeu-ia-input jeu-ia-textarea jeu-ia-prompt-field" name="custom_prompt" id="jeu-ia-prompt" rows="8" placeholder="Tu es Clara, une femme de 28 ans...&#10;&#10;Colle ici le prompt complet que tu veux copier vers l'IA."></textarea>
+    </label>
+    <div class="jeu-ia-form-footer">
+      <button type="submit" class="jeu-ia-submit-btn" id="jeu-ia-submit">Enregistrer</button>
+      <span class="jeu-ia-form-err" id="jeu-ia-form-err" hidden></span>
+    </div>
+  </form>
+</div>
+<% } %>
+
+<style>
+/* ── Panneau IA ─────────────────────────────────────────────────────── */
+.jeu-ia-fab{position:fixed;bottom:1.5rem;right:1.5rem;z-index:1200;display:flex;align-items:center;gap:.45rem;padding:.5rem .85rem .5rem .65rem;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:hsl(220,16%,15%);color:rgba(255,255,255,.85);font-size:.82rem;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,color .15s;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.jeu-ia-fab:hover{background:hsl(220,20%,22%);border-color:rgba(255,255,255,.32);color:#fff}
+.jeu-ia-backdrop{position:fixed;inset:0;z-index:1210;background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+.jeu-ia-panel{position:fixed;top:0;right:0;bottom:0;z-index:1220;width:min(420px,100vw);background:hsl(220,14%,10%);border-left:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.jeu-ia-panel.open{transform:translateX(0)}
+.jeu-ia-panel-head{display:flex;align-items:center;gap:.6rem;padding:.85rem 1rem;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.jeu-ia-panel-title{font-size:.9rem;font-weight:700;color:var(--fg);flex:1}
+.jeu-ia-create-btn{display:flex;align-items:center;gap:.35rem;padding:.3rem .7rem;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);font-size:.75rem;font-weight:600;cursor:pointer;transition:background .15s}
+.jeu-ia-create-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.jeu-ia-close-btn{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:5px;border:none;background:none;color:rgba(255,255,255,.45);cursor:pointer;padding:0;flex-shrink:0}
+.jeu-ia-close-btn:hover{color:rgba(255,255,255,.8)}
+.jeu-ia-panel-body{flex:1;overflow-y:auto;padding:.85rem 1rem}
+.jeu-ia-empty{color:var(--muted);font-size:.85rem;text-align:center;padding:2rem 0}
+.jeu-ia-grid{display:flex;flex-direction:column;gap:.65rem}
+.jeu-ia-card{display:flex;gap:.75rem;padding:.7rem .8rem;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:hsl(220,14%,13%);transition:border-color .15s}
+.jeu-ia-card:hover{border-color:rgba(255,255,255,.18)}
+.jeu-ia-card-img{width:52px;height:52px;border-radius:8px;overflow:hidden;flex-shrink:0;background:hsl(220,16%,20%);display:flex;align-items:center;justify-content:center}
+.jeu-ia-card-img img{width:100%;height:100%;object-fit:cover}
+.jeu-ia-card-initials{font-size:1.3rem;font-weight:700;color:rgba(255,255,255,.4)}
+.jeu-ia-card-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:.35rem}
+.jeu-ia-card-name{margin:0;font-size:.88rem;font-weight:700;color:var(--fg)}
+.jeu-ia-card-desc{margin:0;font-size:.76rem;color:var(--muted);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.jeu-ia-card-actions{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.1rem}
+.jeu-ia-btn{display:inline-flex;align-items:center;gap:.3rem;padding:.28rem .6rem;border-radius:5px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:rgba(255,255,255,.65);font-size:.7rem;font-weight:600;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+.jeu-ia-btn:hover{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
+.jeu-ia-del-btn:hover{background:rgba(220,60,60,.2);border-color:rgba(220,80,80,.4);color:#f88}
+/* Modal */
+.jeu-ia-modal-backdrop{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.6)}
+.jeu-ia-modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1310;width:min(480px,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow-y:auto;background:hsl(220,14%,11%);border:1px solid rgba(255,255,255,.12);border-radius:14px;display:flex;flex-direction:column}
+.jeu-ia-modal-head{display:flex;align-items:center;padding:.85rem 1rem;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.jeu-ia-modal-title{font-size:.9rem;font-weight:700;color:var(--fg);flex:1}
+.jeu-ia-form{display:flex;flex-direction:column;gap:.85rem;padding:1rem}
+.jeu-ia-label{display:flex;flex-direction:column;gap:.35rem;font-size:.78rem;font-weight:600;color:var(--muted)}
+.jeu-ia-req{color:#f87171}
+.jeu-ia-input{padding:.5rem .65rem;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:hsl(220,14%,16%);color:var(--fg);font-size:.85rem;font-family:inherit;width:100%;box-sizing:border-box}
+.jeu-ia-input:focus{outline:none;border-color:rgba(255,255,255,.3)}
+.jeu-ia-textarea{resize:vertical;min-height:60px}
+.jeu-ia-prompt-field{font-family:monospace;font-size:.78rem;min-height:140px}
+.jeu-ia-form-footer{display:flex;align-items:center;gap:.75rem}
+.jeu-ia-submit-btn{padding:.5rem 1.2rem;border-radius:7px;border:none;background:hsl(220,55%,45%);color:#fff;font-size:.85rem;font-weight:700;cursor:pointer;transition:background .15s}
+.jeu-ia-submit-btn:hover{background:hsl(220,55%,52%)}
+.jeu-ia-form-err{font-size:.78rem;color:#f87171}
+</style>
+
+<script nonce="<%= nonce %>">
+(function() {
+  var IS_ADMIN = <%= currentUser && currentUser.isAdmin ? 'true' : 'false' %>;
+  var fab       = document.getElementById('jeu-ia-fab');
+  var backdrop  = document.getElementById('jeu-ia-backdrop');
+  var panel     = document.getElementById('jeu-ia-panel');
+  var closeBtn  = document.getElementById('jeu-ia-close-btn');
+  var createBtn = document.getElementById('jeu-ia-create-btn');
+  var grid      = document.getElementById('jeu-ia-grid');
+
+  // Modal (admin)
+  var modalBackdrop = document.getElementById('jeu-ia-modal-backdrop');
+  var modal         = document.getElementById('jeu-ia-modal');
+  var modalClose    = document.getElementById('jeu-ia-modal-close');
+  var form          = document.getElementById('jeu-ia-form');
+  var editIdInput   = document.getElementById('jeu-ia-edit-id');
+  var formErr       = document.getElementById('jeu-ia-form-err');
+  var modalTitle    = document.getElementById('jeu-ia-modal-title');
+
+  // ── Ouvrir / fermer le panel ────────────────────────────────────────
+  function openPanel() {
+    backdrop.hidden = false; panel.hidden = false;
+    requestAnimationFrame(function() { panel.classList.add('open'); });
+  }
+  function closePanel() {
+    panel.classList.remove('open');
+    panel.addEventListener('transitionend', function h() {
+      panel.hidden = true; backdrop.hidden = true;
+      panel.removeEventListener('transitionend', h);
+    });
+  }
+  if (fab)      fab.addEventListener('click', openPanel);
+  if (closeBtn) closeBtn.addEventListener('click', closePanel);
+  if (backdrop) backdrop.addEventListener('click', closePanel);
+
+  // ── Prompt builder (reprend la logique admin) ───────────────────────
+  function buildPromptText(d) {
+    if (d.custom_prompt) return d.custom_prompt;
+    var paragraphs = [];
+    var ph = {};
+    try { ph = JSON.parse(d.physical_desc || '{}'); } catch(_) {}
+    if (d.name) {
+      var opening = 'Tu es ' + d.name;
+      if (d.sexe && d.age)  opening += ', une ' + d.sexe + ' de ' + d.age + '\u00a0ans';
+      else if (d.sexe)      opening += ', ' + d.sexe;
+      else if (d.age)       opening += ', ' + d.age + '\u00a0ans';
+      opening += '.';
+      var physParts = [];
+      if (ph.skin) physParts.push('la peau ' + ph.skin);
+      var hair = [ph.hair_color, ph.hair_length, ph.hair_style].filter(Boolean);
+      if (hair.length) physParts.push('les cheveux ' + hair.join(' '));
+      var eyes = [ph.eyes_color, ph.eyes_style].filter(Boolean);
+      if (eyes.length) physParts.push('les yeux ' + eyes.join(', '));
+      var p1 = [opening];
+      if (physParts.length) p1.push('Tu as ' + physParts.join(', ') + '.');
+      if (ph.height && ph.body) p1.push('Tu mesures ' + ph.height + ', silhouette ' + ph.body + '.');
+      else if (ph.height) p1.push('Tu mesures ' + ph.height + '.');
+      else if (ph.body)   p1.push('Silhouette ' + ph.body + '.');
+      if (ph.extras) p1.push(ph.extras.replace(/\.?\s*$/, '.'));
+      paragraphs.push(p1.join(' '));
+    }
+    if (d.description)   paragraphs.push(d.description.replace(/\.?\s*$/, '.'));
+    if (d.relation_type) paragraphs.push('Tu es ' + d.relation_type + '.');
+    var sexS = [];
+    if (d.sex_practiced) sexS.push('Tu as d\u00e9j\u00e0 v\u00e9cu\u00a0: ' + d.sex_practiced.replace(/\.?\s*$/, '.'));
+    if (d.sex_details)   sexS.push(d.sex_details.replace(/\.?\s*$/, '.'));
+    if (sexS.length) paragraphs.push(sexS.join(' '));
+    if (d.fantasmes && d.fantasmes.length) paragraphs.push('Tes fantasmes et d\u00e9sirs\u00a0: ' + d.fantasmes.join(', ') + '.');
+    paragraphs.push('---\nTes r\u00e9ponses respectent toujours cette structure\u00a0:\n\u00ab\u00a0Ce que tu dis \u00e0 voix haute.\u00a0\u00bb\nDescription de tes actions ou expressions.\nPens\u00e9e intime \u2014 tr\u00e8s rare, uniquement dans les moments forts.\n\nReste concise. Une r\u00e9ponse courte et juste vaut mieux qu\u2019une longue.');
+    return paragraphs.join('\n\n');
+  }
+
+  // ── Copy / download ─────────────────────────────────────────────────
+  function flashOk(btn) {
+    var orig = btn.innerHTML; var origC = btn.style.color;
+    btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copi\u00e9\u00a0!';
+    btn.style.color = 'hsl(140,60%,55%)';
+    setTimeout(function() { btn.innerHTML = orig; btn.style.color = origC; }, 2000);
+  }
+  function copyText(text, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() { flashOk(btn); }).catch(function() { fallbackCopy(text); flashOk(btn); });
+    } else { fallbackCopy(text); flashOk(btn); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(_) {}
+    document.body.removeChild(ta);
+  }
+  function downloadText(text, name) {
+    var a = document.createElement('a');
+    a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+    a.download = (name || 'profil').toLowerCase().replace(/\s+/g, '-') + '.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+
+  // ── Lecture du data-json d'une carte ────────────────────────────────
+  function cardData(card) {
+    try { return JSON.parse(card.dataset.json.replace(/&quot;/g, '"').replace(/&#10;/g, '\n')); } catch(_) { return {}; }
+  }
+
+  // ── Délégation sur le panel (stable même après rebuildGrid) ────────────
+  var panelBody = document.getElementById('jeu-ia-panel-body');
+  if (panelBody) panelBody.addEventListener('click', function(e) {
+    var card = e.target.closest('.jeu-ia-card');
+    if (!card) return;
+    var d = cardData(card);
+
+    if (e.target.closest('.jeu-ia-copy-btn')) {
+      copyText(buildPromptText(d), e.target.closest('.jeu-ia-copy-btn')); return;
+    }
+    if (e.target.closest('.jeu-ia-dl-btn')) {
+      downloadText(buildPromptText(d), d.name); return;
+    }
+    if (IS_ADMIN && e.target.closest('.jeu-ia-edit-btn')) {
+      openModal(card.dataset.id, d); return;
+    }
+    if (IS_ADMIN && e.target.closest('.jeu-ia-del-btn')) {
+      if (!confirm('Supprimer \u00ab\u00a0' + d.name + '\u00a0\u00bb\u00a0?')) return;
+      fetch('/jeu/ia/' + card.dataset.id + '/delete', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function(r) { return r.json(); })
+        .then(function(r) { if (r.ok) card.remove(); });
+      return;
+    }
+  });
+
+  // ── Modal admin ─────────────────────────────────────────────────────
+  function openModal(id, d) {
+    if (!modal) return;
+    editIdInput.value = id || '';
+    modalTitle.textContent = id ? 'Modifier la personnalité' : 'Créer une personnalité';
+    form.querySelector('#jeu-ia-name').value        = d && d.name        ? d.name        : '';
+    form.querySelector('#jeu-ia-description').value = d && d.description ? d.description : '';
+    form.querySelector('#jeu-ia-image').value       = d && d.image_path  ? d.image_path  : '';
+    form.querySelector('#jeu-ia-prompt').value      = d && d.custom_prompt ? d.custom_prompt : '';
+    formErr.hidden = true;
+    modalBackdrop.hidden = false; modal.hidden = false;
+  }
+  function closeModal() {
+    if (!modal) return;
+    modal.hidden = true; modalBackdrop.hidden = true;
+  }
+  if (createBtn)   createBtn.addEventListener('click', function() { openModal(null, null); });
+  if (modalClose)  modalClose.addEventListener('click', closeModal);
+  if (modalBackdrop) modalBackdrop.addEventListener('click', closeModal);
+
+  // Soumission
+  if (form) form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    var id   = editIdInput.value;
+    var body = new URLSearchParams({
+      name:          form.querySelector('#jeu-ia-name').value.trim(),
+      description:   form.querySelector('#jeu-ia-description').value.trim(),
+      image_path:    form.querySelector('#jeu-ia-image').value.trim(),
+      custom_prompt: form.querySelector('#jeu-ia-prompt').value.trim(),
+    });
+    var url = id ? '/jeu/ia/' + id + '/update' : '/jeu/ia/create';
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }, body: body.toString() })
+      .then(function(r) { return r.json(); })
+      .then(function(r) {
+        if (!r.ok) { formErr.textContent = r.error || 'Erreur'; formErr.hidden = false; return; }
+        closeModal();
+        // Recharge la liste
+        fetch('/jeu/ia').then(function(resp) { return resp.json(); }).then(function(profiles) {
+          rebuildGrid(profiles);
+        });
+      });
+  });
+
+  // Reconstruit la grille après CRUD
+  function rebuildGrid(profiles) {
+    if (!grid && !document.getElementById('jeu-ia-panel-body')) return;
+    var body = document.getElementById('jeu-ia-panel-body');
+    if (!profiles.length) {
+      body.innerHTML = '<p class="jeu-ia-empty">Aucune personnalité pour l\u2019instant.</p>';
+      return;
+    }
+    var html = '<div class="jeu-ia-grid" id="jeu-ia-grid">';
+    profiles.forEach(function(p) {
+      var imgHtml = p.image_path
+        ? '<img src="' + p.image_path + '" alt="" loading="lazy" />'
+        : '<span class="jeu-ia-card-initials">' + (p.name || '?').charAt(0).toUpperCase() + '</span>';
+      var d = { name: p.name, description: p.description || '', age: p.age || '', sexe: p.sexe || '',
+                physical_desc: p.physical_desc || '', relation_type: p.relation_type || '',
+                sex_practiced: p.sex_practiced || '', sex_details: p.sex_details || '',
+                fantasmes: JSON.parse(p.fantasmes || '[]'), custom_prompt: p.custom_prompt || '', image_path: p.image_path || '' };
+      var dStr = JSON.stringify(d).replace(/"/g, '&quot;');
+      html += '<div class="jeu-ia-card" data-id="' + p.id + '" data-json="' + dStr + '">'
+            + '<div class="jeu-ia-card-img">' + imgHtml + '</div>'
+            + '<div class="jeu-ia-card-body">'
+            + '<p class="jeu-ia-card-name">' + p.name + '</p>'
+            + (p.description ? '<p class="jeu-ia-card-desc">' + p.description + '</p>' : '')
+            + '<div class="jeu-ia-card-actions">'
+            + '<button type="button" class="jeu-ia-btn jeu-ia-copy-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="8" y="2" width="10" height="13" rx="2"/><path d="M4 6H3a1 1 0 0 0-1 1v10a2 2 0 0 0 2 2h9a1 1 0 0 0 1-1v-1"/></svg> Copier le prompt</button>'
+            + '<button type="button" class="jeu-ia-btn jeu-ia-dl-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><path d="M10 3v10m0 0l-3-3m3 3l3-3"/><path d="M3 16h14"/></svg> .txt</button>'
+            + (IS_ADMIN ? '<button type="button" class="jeu-ia-btn jeu-ia-edit-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><path d="M14.5 2.5l3 3L6 17l-4 1 1-4Z"/></svg></button>' : '')
+            + (IS_ADMIN ? '<button type="button" class="jeu-ia-btn jeu-ia-del-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><path d="M3 6h14m-2 0V17a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6m2 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' : '')
+            + '</div></div></div>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+    // Réassigne grid
+  }
+})();
+</script>
+
 <script nonce="<%= nonce %>">
 (function () {
   var ultraChk      = document.getElementById('jeu-settings-ultra');
