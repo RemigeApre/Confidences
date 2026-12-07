@@ -4543,6 +4543,7 @@ try { db.exec("ALTER TABLE ai_profiles ADD COLUMN sex_practiced TEXT NOT NULL DE
 try { db.exec("ALTER TABLE ai_profiles ADD COLUMN sex_details TEXT NOT NULL DEFAULT ''"); } catch (_) {}
 try { db.exec("ALTER TABLE ai_profiles ADD COLUMN image_path TEXT NOT NULL DEFAULT ''"); } catch (_) {}
 try { db.exec("ALTER TABLE ai_profiles ADD COLUMN custom_prompt TEXT NOT NULL DEFAULT ''"); } catch (_) {}
+try { db.exec("ALTER TABLE ai_profiles ADD COLUMN status TEXT NOT NULL DEFAULT 'invisible'"); } catch (_) {}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS nouvelles (
@@ -8286,17 +8287,20 @@ function listNouvellesTags() {
 }
 
 // ── AI Profiles ────────────────────────────────────────────────────────────
-function listAiProfiles() {
-  return db.prepare(`SELECT * FROM ai_profiles ORDER BY updated_at DESC`).all();
+function listAiProfiles({ adminView = false } = {}) {
+  if (adminView) return db.prepare(`SELECT * FROM ai_profiles ORDER BY updated_at DESC`).all();
+  return db.prepare(`SELECT * FROM ai_profiles WHERE status = 'public' ORDER BY updated_at DESC`).all();
 }
-function createAiProfile({ name, description, fantasmes, age, sexe, physical_desc, relation_type, sex_fantasmes, sex_practiced, sex_details, image_path, custom_prompt }) {
-  const r = db.prepare(`INSERT INTO ai_profiles (name, description, fantasmes, age, sexe, physical_desc, relation_type, sex_fantasmes, sex_practiced, sex_details, image_path, custom_prompt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(name || '', description || '', JSON.stringify(fantasmes || []), age || '', sexe || '', physical_desc || '', relation_type || '', sex_fantasmes || '', sex_practiced || '', sex_details || '', image_path || '', custom_prompt || '');
+function createAiProfile({ name, description, fantasmes, age, sexe, physical_desc, relation_type, sex_fantasmes, sex_practiced, sex_details, image_path, custom_prompt, status }) {
+  const s = status === 'public' ? 'public' : 'invisible';
+  const r = db.prepare(`INSERT INTO ai_profiles (name, description, fantasmes, age, sexe, physical_desc, relation_type, sex_fantasmes, sex_practiced, sex_details, image_path, custom_prompt, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(name || '', description || '', JSON.stringify(fantasmes || []), age || '', sexe || '', physical_desc || '', relation_type || '', sex_fantasmes || '', sex_practiced || '', sex_details || '', image_path || '', custom_prompt || '', s);
   return r.lastInsertRowid;
 }
-function updateAiProfile(id, { name, description, fantasmes, age, sexe, physical_desc, relation_type, sex_fantasmes, sex_practiced, sex_details, image_path, custom_prompt }) {
-  db.prepare(`UPDATE ai_profiles SET name=?, description=?, fantasmes=?, age=?, sexe=?, physical_desc=?, relation_type=?, sex_fantasmes=?, sex_practiced=?, sex_details=?, image_path=?, custom_prompt=?, updated_at=unixepoch() WHERE id=?`)
-    .run(name || '', description || '', JSON.stringify(fantasmes || []), age || '', sexe || '', physical_desc || '', relation_type || '', sex_fantasmes || '', sex_practiced || '', sex_details || '', image_path || '', custom_prompt || '', id);
+function updateAiProfile(id, { name, description, fantasmes, age, sexe, physical_desc, relation_type, sex_fantasmes, sex_practiced, sex_details, image_path, custom_prompt, status }) {
+  const s = status === 'public' ? 'public' : 'invisible';
+  db.prepare(`UPDATE ai_profiles SET name=?, description=?, fantasmes=?, age=?, sexe=?, physical_desc=?, relation_type=?, sex_fantasmes=?, sex_practiced=?, sex_details=?, image_path=?, custom_prompt=?, status=?, updated_at=unixepoch() WHERE id=?`)
+    .run(name || '', description || '', JSON.stringify(fantasmes || []), age || '', sexe || '', physical_desc || '', relation_type || '', sex_fantasmes || '', sex_practiced || '', sex_details || '', image_path || '', custom_prompt || '', s, id);
 }
 function deleteAiProfile(id) {
   db.prepare(`DELETE FROM ai_profiles WHERE id=?`).run(id);

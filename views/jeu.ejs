@@ -864,7 +864,8 @@
                data-description="<%= (p.description||'').replace(/"/g,'&quot;') %>"
                data-image="<%= (p.image_path||'').replace(/"/g,'&quot;') %>"
                data-custom-prompt="<%= (p.custom_prompt||'').replace(/"/g,'&quot;').replace(/\n/g,'&#10;') %>"
-               data-json="<%= JSON.stringify({name:p.name,description:p.description||'',age:p.age||'',sexe:p.sexe||'',physical_desc:p.physical_desc||'',relation_type:p.relation_type||'',sex_practiced:p.sex_practiced||'',sex_details:p.sex_details||'',fantasmes:JSON.parse(p.fantasmes||'[]'),custom_prompt:p.custom_prompt||''}).replace(/"/g,'&quot;') %>">
+               data-status="<%= p.status || 'invisible' %>"
+               data-json="<%= JSON.stringify({name:p.name,description:p.description||'',age:p.age||'',sexe:p.sexe||'',physical_desc:p.physical_desc||'',relation_type:p.relation_type||'',sex_practiced:p.sex_practiced||'',sex_details:p.sex_details||'',fantasmes:JSON.parse(p.fantasmes||'[]'),custom_prompt:p.custom_prompt||'',status:p.status||'invisible'}).replace(/"/g,'&quot;') %>">
             <div class="jeu-ia-card-img">
               <% if (p.image_path) { %>
                 <img src="<%= p.image_path %>" alt="" loading="lazy" />
@@ -873,7 +874,7 @@
               <% } %>
             </div>
             <div class="jeu-ia-card-body">
-              <p class="jeu-ia-card-name"><%= p.name %></p>
+              <p class="jeu-ia-card-name"><%= p.name %><% if (currentUser && currentUser.isAdmin) { %><span class="jeu-ia-status-badge jeu-ia-status-badge--<%= p.status || 'invisible' %>"><%= p.status === 'public' ? 'Public' : 'Invisible' %></span><% } %></p>
               <% if (p.description) { %><p class="jeu-ia-card-desc"><%= p.description %></p><% } %>
               <div class="jeu-ia-card-actions">
                 <button type="button" class="jeu-ia-btn jeu-ia-copy-btn">
@@ -921,6 +922,12 @@
     </label>
     <label class="jeu-ia-label">Image (URL ou chemin)
       <input type="text" class="jeu-ia-input" name="image_path" id="jeu-ia-image" maxlength="500" placeholder="/images/mon-image.jpg" />
+    </label>
+    <label class="jeu-ia-label">Visibilité
+      <div class="jeu-ia-status-toggle">
+        <label class="jeu-ia-status-opt"><input type="radio" name="status" value="invisible" checked /> <span>Invisible</span> <small>admin seulement</small></label>
+        <label class="jeu-ia-status-opt"><input type="radio" name="status" value="public" /> <span>Public</span> <small>tout le monde</small></label>
+      </div>
     </label>
     <label class="jeu-ia-label">Prompt IA
       <textarea class="jeu-ia-input jeu-ia-textarea jeu-ia-prompt-field" name="custom_prompt" id="jeu-ia-prompt" rows="8" placeholder="Tu es Clara, une femme de 28 ans...&#10;&#10;Colle ici le prompt complet que tu veux copier vers l'IA."></textarea>
@@ -977,6 +984,15 @@
 .jeu-ia-submit-btn{padding:.5rem 1.2rem;border-radius:7px;border:none;background:hsl(220,55%,45%);color:#fff;font-size:.85rem;font-weight:700;cursor:pointer;transition:background .15s}
 .jeu-ia-submit-btn:hover{background:hsl(220,55%,52%)}
 .jeu-ia-form-err{font-size:.78rem;color:#f87171}
+.jeu-ia-status-toggle{display:flex;gap:.6rem;margin-top:.1rem}
+.jeu-ia-status-opt{display:flex;align-items:center;gap:.35rem;padding:.4rem .7rem;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:hsl(220,14%,16%);cursor:pointer;font-size:.78rem;font-weight:400;color:var(--muted);transition:border-color .15s,background .15s}
+.jeu-ia-status-opt:has(input:checked){border-color:rgba(255,255,255,.28);background:hsl(220,14%,20%);color:var(--fg)}
+.jeu-ia-status-opt input{display:none}
+.jeu-ia-status-opt span{font-weight:600;color:inherit}
+.jeu-ia-status-opt small{font-size:.68rem;opacity:.6}
+.jeu-ia-status-badge{display:inline-block;margin-left:.45rem;padding:.1rem .45rem;border-radius:4px;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;vertical-align:middle}
+.jeu-ia-status-badge--invisible{background:rgba(255,200,50,.12);color:rgba(255,200,50,.75)}
+.jeu-ia-status-badge--public{background:rgba(80,210,120,.12);color:rgba(80,210,120,.85)}
 </style>
 
 <script nonce="<%= nonce %>">
@@ -1112,10 +1128,12 @@
     if (!modal) return;
     editIdInput.value = id || '';
     modalTitle.textContent = id ? 'Modifier la personnalité' : 'Créer une personnalité';
-    form.querySelector('#jeu-ia-name').value        = d && d.name        ? d.name        : '';
-    form.querySelector('#jeu-ia-description').value = d && d.description ? d.description : '';
-    form.querySelector('#jeu-ia-image').value       = d && d.image_path  ? d.image_path  : '';
+    form.querySelector('#jeu-ia-name').value        = d && d.name         ? d.name         : '';
+    form.querySelector('#jeu-ia-description').value = d && d.description  ? d.description  : '';
+    form.querySelector('#jeu-ia-image').value       = d && d.image_path   ? d.image_path   : '';
     form.querySelector('#jeu-ia-prompt').value      = d && d.custom_prompt ? d.custom_prompt : '';
+    var statusVal = (d && d.status) ? d.status : 'invisible';
+    form.querySelectorAll('[name=status]').forEach(function(r) { r.checked = r.value === statusVal; });
     formErr.hidden = true;
     modalBackdrop.hidden = false; modal.hidden = false;
   }
@@ -1131,11 +1149,13 @@
   if (form) form.addEventListener('submit', function(e) {
     e.preventDefault();
     var id   = editIdInput.value;
+    var checkedStatus = form.querySelector('[name=status]:checked');
     var body = new URLSearchParams({
       name:          form.querySelector('#jeu-ia-name').value.trim(),
       description:   form.querySelector('#jeu-ia-description').value.trim(),
       image_path:    form.querySelector('#jeu-ia-image').value.trim(),
       custom_prompt: form.querySelector('#jeu-ia-prompt').value.trim(),
+      status:        checkedStatus ? checkedStatus.value : 'invisible',
     });
     var url = id ? '/jeu/ia/' + id + '/update' : '/jeu/ia/create';
     fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }, body: body.toString() })
@@ -1166,12 +1186,15 @@
       var d = { name: p.name, description: p.description || '', age: p.age || '', sexe: p.sexe || '',
                 physical_desc: p.physical_desc || '', relation_type: p.relation_type || '',
                 sex_practiced: p.sex_practiced || '', sex_details: p.sex_details || '',
-                fantasmes: JSON.parse(p.fantasmes || '[]'), custom_prompt: p.custom_prompt || '', image_path: p.image_path || '' };
+                fantasmes: JSON.parse(p.fantasmes || '[]'), custom_prompt: p.custom_prompt || '',
+                image_path: p.image_path || '', status: p.status || 'invisible' };
       var dStr = JSON.stringify(d).replace(/"/g, '&quot;');
-      html += '<div class="jeu-ia-card" data-id="' + p.id + '" data-json="' + dStr + '">'
+      var st = d.status;
+      var badge = IS_ADMIN ? '<span class="jeu-ia-status-badge jeu-ia-status-badge--' + st + '">' + (st === 'public' ? 'Public' : 'Invisible') + '</span>' : '';
+      html += '<div class="jeu-ia-card" data-id="' + p.id + '" data-status="' + st + '" data-json="' + dStr + '">'
             + '<div class="jeu-ia-card-img">' + imgHtml + '</div>'
             + '<div class="jeu-ia-card-body">'
-            + '<p class="jeu-ia-card-name">' + p.name + '</p>'
+            + '<p class="jeu-ia-card-name">' + p.name + badge + '</p>'
             + (p.description ? '<p class="jeu-ia-card-desc">' + p.description + '</p>' : '')
             + '<div class="jeu-ia-card-actions">'
             + '<button type="button" class="jeu-ia-btn jeu-ia-copy-btn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="8" y="2" width="10" height="13" rx="2"/><path d="M4 6H3a1 1 0 0 0-1 1v10a2 2 0 0 0 2 2h9a1 1 0 0 0 1-1v-1"/></svg> Copier le prompt</button>'
