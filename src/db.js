@@ -3752,52 +3752,78 @@ function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secCh
 
 const IP_SUMMARY_PAGE_SIZE = 25;
 
-function getIpSummary(hours, page) {
-  const h  = Math.min(720, Math.max(1, parseInt(hours) || 48));
-  const pg = Math.max(1, parseInt(page) || 1);
-  const offset = (pg - 1) * IP_SUMMARY_PAGE_SIZE;
+const _VALID_IP_TYPES = new Set(['all','confirmed','human','legit','scraper','strange']);
+const _SORT_COLS = { hits:'hits', pages:'path_count', ip:'ip', analysed:'analysed', type:'computed_type', recent:'last_seen' };
 
-  const { total } = db.prepare(
-    `SELECT COUNT(*) AS total FROM (
-       SELECT ip FROM ip_logs
-       WHERE created_at >= datetime('now', '-' || ? || ' hours')
-       GROUP BY ip
-     )`
-  ).get(h);
+function getIpSummary(hours, page, filters = {}) {
+  const h       = Math.min(720, Math.max(1, parseInt(hours) || 48));
+  const pg      = Math.max(1, parseInt(page) || 1);
+  const type    = _VALID_IP_TYPES.has(filters.type) ? filters.type : 'all';
+  const sortCol = _SORT_COLS[filters.sort] || 'last_seen';
+  const sortDir = filters.dir === 'asc' ? 'ASC' : 'DESC';
+  const offset  = (pg - 1) * IP_SUMMARY_PAGE_SIZE;
 
-  const rows = db.prepare(
-    `SELECT l.ip,
-            COUNT(*) AS hits,
-            MIN(l.created_at) AS first_seen,
-            MAX(l.created_at) AS last_seen,
-            MAX(l.user_agent) AS user_agent,
-            MAX(l.user_id)    AS user_id,
-            COUNT(DISTINCT l.path) AS path_count,
-            GROUP_CONCAT(DISTINCT l.path) AS paths_raw,
-            MAX(l.referer)         AS referer,
-            MAX(l.accept_language) AS accept_language,
-            MAX(l.sec_ch_ua)       AS sec_ch_ua,
-            MAX(l.sec_ch_ua_platform) AS sec_ch_ua_platform,
-            MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
-            m.manual_type AS manual_type,
-            COALESCE(m.analysed, 0) AS analysed
-     FROM ip_logs l
-     LEFT JOIN ip_meta m ON m.ip = l.ip
-     WHERE l.created_at >= datetime('now', '-' || ? || ' hours')
-     GROUP BY l.ip
-     ORDER BY last_seen DESC
-     LIMIT ? OFFSET ?`
-  ).all(h, IP_SUMMARY_PAGE_SIZE, offset);
+  // Classification SQL — miroir de classifyUA() côté client
+  // h est un entier validé 1-720, injection impossible
+  const classifyExpr = `CASE
+    WHEN has_span_referer = 1 THEN 'scraper'
+    WHEN user_id IS NOT NULL  THEN 'confirmed'
+    WHEN manual_type IN ('strange','scraper','legit','human','confirmed') THEN manual_type
+    WHEN manual_type IS NOT NULL THEN 'scraper'
+    WHEN referer <> '' AND referer NOT LIKE 'http://%' AND referer NOT LIKE 'https://%' THEN 'strange'
+    WHEN lower(user_agent) LIKE '%googlebot%' OR lower(user_agent) LIKE '%bingbot%'
+      OR lower(user_agent) LIKE '%ahrefsbot%' OR lower(user_agent) LIKE '%semrushbot%'
+      OR lower(user_agent) LIKE '%uptimerobot%' OR lower(user_agent) LIKE '%pingdom%'
+      OR lower(user_agent) LIKE '%censysinspect%' OR lower(user_agent) LIKE '%yandexbot%'
+      OR lower(user_agent) LIKE '%duckduckbot%' THEN 'legit'
+    WHEN user_agent = '' OR lower(user_agent) LIKE 'curl/%' OR lower(user_agent) LIKE 'wget/%'
+      OR lower(user_agent) LIKE 'python/%' OR lower(user_agent) LIKE 'python-requests%'
+      OR lower(user_agent) LIKE '%go-http-client%' OR lower(user_agent) LIKE '%aiohttp%'
+      OR lower(user_agent) LIKE '%scrapy%' OR lower(user_agent) LIKE 'java/%'
+      OR lower(user_agent) LIKE 'libwww-perl%' THEN 'scraper'
+    WHEN lower(user_agent) LIKE '%mozilla/5.0%'
+      AND lower(user_agent) NOT LIKE '%mobile%'
+      AND lower(user_agent) NOT LIKE '%iphone%'
+      AND lower(user_agent) NOT LIKE '%android%'
+      AND CAST(hits AS REAL) / ${h} > 10 THEN 'scraper'
+    ELSE 'human'
+  END`;
 
-  // Résoudre les noms de profil en une seule passe
+  const typeFilter = type === 'all' ? '' : `AND computed_type = '${type}'`;
+
+  const cteSql = `
+    WITH raw AS (
+      SELECT l.ip,
+             COUNT(*) AS hits,
+             MIN(l.created_at) AS first_seen,
+             MAX(l.created_at) AS last_seen,
+             MAX(l.user_agent) AS user_agent,
+             MAX(l.user_id)    AS user_id,
+             COUNT(DISTINCT l.path) AS path_count,
+             GROUP_CONCAT(DISTINCT l.path) AS paths_raw,
+             MAX(l.referer)         AS referer,
+             MAX(l.accept_language) AS accept_language,
+             MAX(l.sec_ch_ua)       AS sec_ch_ua,
+             MAX(l.sec_ch_ua_platform) AS sec_ch_ua_platform,
+             MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
+             m.manual_type AS manual_type,
+             COALESCE(m.analysed, 0) AS analysed
+      FROM ip_logs l
+      LEFT JOIN ip_meta m ON m.ip = l.ip
+      WHERE l.created_at >= datetime('now', '-' || ? || ' hours')
+      GROUP BY l.ip
+    ),
+    classified AS (SELECT *, ${classifyExpr} AS computed_type FROM raw)
+    SELECT * FROM classified WHERE 1=1 ${typeFilter}`;
+
+  const { total } = db.prepare(`SELECT COUNT(*) AS total FROM (${cteSql})`).get(h);
+  const rows = db.prepare(`${cteSql} ORDER BY ${sortCol} ${sortDir} LIMIT ? OFFSET ?`).all(h, IP_SUMMARY_PAGE_SIZE, offset);
+
   const userIds = [...new Set(rows.map(r => r.user_id).filter(Boolean))];
   const userMap = {};
   if (userIds.length) {
     const stmt = db.prepare("SELECT id, display_name FROM users WHERE id = ?");
-    for (const id of userIds) {
-      const u = stmt.get(id);
-      if (u) userMap[id] = u.display_name;
-    }
+    for (const id of userIds) { const u = stmt.get(id); if (u) userMap[id] = u.display_name; }
   }
   return {
     rows: rows.map(r => ({
@@ -3814,7 +3840,8 @@ function getIpSummary(hours, page) {
       accept_language: r.accept_language || '',
       sec_ch_ua: r.sec_ch_ua || '',
       sec_ch_ua_platform: r.sec_ch_ua_platform || '',
-      manual_type: r.has_span_referer ? 'bot_unknown' : (r.manual_type || null),
+      computed_type: r.computed_type || 'human',
+      manual_type: r.manual_type || null,
       analysed: !!r.analysed,
     })),
     total,

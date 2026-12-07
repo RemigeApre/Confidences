@@ -90,12 +90,13 @@
 
   <div class="ipl-sb-section">
     <p class="ipl-sb-title">Type</p>
-    <button class="ipl-filter-btn active" data-filter="all">Tous</button>
-    <button class="ipl-filter-btn" data-filter="confirmed"><span class="ipl-type ipl-type--confirmed">★ Utilisateur</span></button>
-    <button class="ipl-filter-btn" data-filter="human"><span class="ipl-type ipl-type--human">● Visiteur</span></button>
-    <button class="ipl-filter-btn" data-filter="legit"><span class="ipl-type ipl-type--legit">✓ Bot l&eacute;gitime</span></button>
-    <button class="ipl-filter-btn" data-filter="scraper"><span class="ipl-type ipl-type--scraper">⚡ Scraper</span></button>
-    <button class="ipl-filter-btn" data-filter="strange"><span class="ipl-type ipl-type--strange">⚠ IP &Eacute;trange</span></button>
+    <% var _fbase = '?h=' + hours + '&sort=' + sort + '&dir=' + dir; %>
+    <a href="<%= _fbase %>&type=all"       class="ipl-filter-btn<%= type==='all'       ? ' active':'' %>">Tous</a>
+    <a href="<%= _fbase %>&type=confirmed" class="ipl-filter-btn<%= type==='confirmed' ? ' active':'' %>"><span class="ipl-type ipl-type--confirmed">★ Utilisateur</span></a>
+    <a href="<%= _fbase %>&type=human"     class="ipl-filter-btn<%= type==='human'     ? ' active':'' %>"><span class="ipl-type ipl-type--human">● Visiteur</span></a>
+    <a href="<%= _fbase %>&type=legit"     class="ipl-filter-btn<%= type==='legit'     ? ' active':'' %>"><span class="ipl-type ipl-type--legit">✓ Bot l&eacute;gitime</span></a>
+    <a href="<%= _fbase %>&type=scraper"   class="ipl-filter-btn<%= type==='scraper'   ? ' active':'' %>"><span class="ipl-type ipl-type--scraper">⚡ Scraper</span></a>
+    <a href="<%= _fbase %>&type=strange"   class="ipl-filter-btn<%= type==='strange'   ? ' active':'' %>"><span class="ipl-type ipl-type--strange">⚠ IP &Eacute;trange</span></a>
   </div>
 
   <div class="ipl-sb-section" id="ipl-country-group" style="display:none">
@@ -119,18 +120,30 @@
   <table class="ipl-table" id="ipl-table">
     <thead>
       <tr>
-        <th class="ipl-analysed-col"><button class="ipl-sort-btn" data-sort="analysed" title="Trier par statut analysé"><span class="ipl-sort-arrow"></span></button></th>
-        <th><button class="ipl-sort-btn" data-sort="ip">IP <span class="ipl-sort-arrow"></span></button></th>
-        <th><button class="ipl-sort-btn" data-sort="type">Type <span class="ipl-sort-arrow"></span></button></th>
+        <%
+          var _sbase = '?h=' + hours + '&type=' + type;
+          function _sortLink(key) {
+            var d = (sort === key && dir === 'asc') ? 'desc' : (sort === key && dir === 'desc') ? 'asc' : 'desc';
+            if (key === 'recent' || key === 'hits' || key === 'pages') d = (sort === key && dir === 'desc') ? 'asc' : 'desc';
+            return _sbase + '&sort=' + key + '&dir=' + d;
+          }
+          function _sortArrow(key) {
+            if (sort !== key) return '';
+            return dir === 'desc' ? ' ▼' : ' ▲';
+          }
+        %>
+        <th class="ipl-analysed-col"><a class="ipl-sort-btn<%= sort==='analysed'?' active':'' %>" href="<%= _sortLink('analysed') %>"><span class="ipl-sort-arrow"><%= _sortArrow('analysed') %></span></a></th>
+        <th><a class="ipl-sort-btn<%= sort==='ip'?' active':'' %>" href="<%= _sortLink('ip') %>">IP<%= _sortArrow('ip') %></a></th>
+        <th><a class="ipl-sort-btn<%= sort==='type'?' active':'' %>" href="<%= _sortLink('type') %>">Type<%= _sortArrow('type') %></a></th>
         <th class="no-sort">Appareil</th>
         <th class="no-sort">FAI</th>
         <th class="no-sort">Origine</th>
         <th class="no-sort">Langue</th>
-        <th><button class="ipl-sort-btn" data-sort="country">Pays <span class="ipl-sort-arrow"></span></button></th>
-        <th><button class="ipl-sort-btn" data-sort="hits">Visites <span class="ipl-sort-arrow"></span></button></th>
-        <th><button class="ipl-sort-btn" data-sort="pages">Pages <span class="ipl-sort-arrow"></span></button></th>
+        <th class="no-sort">Pays</th>
+        <th><a class="ipl-sort-btn<%= sort==='hits'?' active':'' %>" href="<%= _sortLink('hits') %>">Visites<%= _sortArrow('hits') %></a></th>
+        <th><a class="ipl-sort-btn<%= sort==='pages'?' active':'' %>" href="<%= _sortLink('pages') %>">Pages<%= _sortArrow('pages') %></a></th>
         <th class="no-sort">Profil</th>
-        <th><button class="ipl-sort-btn active" data-sort="recent">Activit&eacute; <span class="ipl-sort-arrow">▼</span></button></th>
+        <th><a class="ipl-sort-btn<%= sort==='recent'?' active':'' %>" href="<%= _sortLink('recent') %>">Activit&eacute;<%= _sortArrow('recent') %></a></th>
         <th class="no-sort">UA</th>
       </tr>
     </thead>
@@ -145,7 +158,7 @@
              return d.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
            };
       %>
-      <tr class="ipl-row" data-ip="<%= row.ip %>" data-ua="<%= (row.user_agent || '').replace(/"/g,'&quot;') %>" data-hits="<%= row.hits %>" data-userid="<%= row.user_id || '' %>" data-username="<%= (row.user_display_name || '').replace(/"/g,'&quot;') %>" data-lastseen="<%= row.last_seen %>" data-manualtype="<%= row.manual_type || '' %>" data-analysed="<%= row.analysed ? '1' : '' %>" data-referer="<%= (row.referer || '').replace(/"/g,'&quot;').slice(0,200) %>">
+      <tr class="ipl-row<%= row.analysed ? ' ipl-row--analysed' : '' %>" data-ip="<%= row.ip %>" data-ua="<%= (row.user_agent || '').replace(/"/g,'&quot;') %>" data-hits="<%= row.hits %>" data-userid="<%= row.user_id || '' %>" data-username="<%= (row.user_display_name || '').replace(/"/g,'&quot;') %>" data-lastseen="<%= row.last_seen %>" data-type="<%= row.computed_type %>" data-manualtype="<%= row.manual_type || '' %>" data-analysed="<%= row.analysed ? '1' : '' %>" data-referer="<%= (row.referer || '').replace(/"/g,'&quot;').slice(0,200) %>">
         <td class="ipl-analysed-col">
           <% if (row.analysed) { %>
             <span class="ipl-analysed-dot" title="Analysé"></span>
@@ -194,7 +207,7 @@
 
   <% if (pages > 1) { %>
   <nav class="ipl-pagination" aria-label="Pages">
-    <% var baseQ = '?h=' + hours; %>
+    <% var baseQ = '?h=' + hours + '&type=' + type + '&sort=' + sort + '&dir=' + dir; %>
     <% if (page > 1) { %><a href="<%= baseQ %>&page=<%= page - 1 %>" class="ipl-pg-btn">&#8592; Préc.</a><% } else { %><span class="ipl-pg-btn ipl-pg-btn--disabled">&#8592; Préc.</span><% } %>
     <span class="ipl-pg-info">Page <%= page %> / <%= pages %></span>
     <% if (page < pages) { %><a href="<%= baseQ %>&page=<%= page + 1 %>" class="ipl-pg-btn">Suiv. &#8594;</a><% } else { %><span class="ipl-pg-btn ipl-pg-btn--disabled">Suiv. &#8594;</span><% } %>
@@ -381,11 +394,10 @@
     var analysed   = !!row.dataset.analysed;
     var referer    = row.dataset.referer || '';
 
-    var type     = classifyUA(ua, hits, IPL_HOURS, hasUserId, referer);
+    // Type fourni par le serveur (classification SQL) — fallback JS si absent
+    var type     = row.dataset.type || classifyUA(ua, hits, IPL_HOURS, hasUserId, referer);
     var isManual = !!manualType;
     row.classList.add('ipl-row--' + type);
-    if (analysed) row.classList.add('ipl-row--analysed');
-    row.dataset.type      = type;
     row.dataset.typeOrder = typeOrder(type);
 
     var typeCell = row.querySelector('.ipl-type-cell');
@@ -401,80 +413,16 @@
     row.querySelector('.ipl-isp-cell').textContent  = estimateISP(ip);
   });
 
-  // ── 5. Tri & filtre ──────────────────────────────────────────────────────
+  // ── 5. Filtre pays (client-side — geo async uniquement) ───────────────────
 
-  var tbody         = document.getElementById('ipl-tbody');
-  var currentSort   = 'recent';
-  var currentDir    = -1; // -1 = desc (défaut : plus récent en haut)
-  var currentFilter = 'all';
   var currentCountry = '';
 
-  function applySort(key, dir) {
-    if (!tbody) return;
-    var sorted = rows.slice().sort(function(a, b) {
-      var va, vb;
-      if (key === 'analysed') { va = a.dataset.analysed ? 1 : 0;         vb = b.dataset.analysed ? 1 : 0; }
-      else if (key === 'ip') { va = a.dataset.ip;                       vb = b.dataset.ip; }
-      else if (key === 'type')    { va = parseInt(a.dataset.typeOrder);  vb = parseInt(b.dataset.typeOrder); }
-      else if (key === 'hits')    { va = parseInt(a.dataset.hits);       vb = parseInt(b.dataset.hits); }
-      else if (key === 'pages')   { va = parseInt(a.querySelector('.ipl-paths') ? a.querySelector('.ipl-paths').textContent : 0); vb = parseInt(b.querySelector('.ipl-paths') ? b.querySelector('.ipl-paths').textContent : 0); }
-      else if (key === 'country') { va = a.dataset.country || '';        vb = b.dataset.country || ''; }
-      else                        { va = a.dataset.lastseen || '';       vb = b.dataset.lastseen || ''; }
-      if (va < vb) return -dir;
-      if (va > vb) return  dir;
-      return 0;
-    });
-    sorted.forEach(function(r) { tbody.appendChild(r); });
-  }
-
-  function updateSortIndicators(activeKey, dir) {
-    document.querySelectorAll('.ipl-sort-btn').forEach(function(btn) {
-      var isActive = btn.dataset.sort === activeKey;
-      btn.classList.toggle('active', isActive);
-      var arrow = btn.querySelector('.ipl-sort-arrow');
-      if (arrow) arrow.textContent = isActive ? (dir > 0 ? '▲' : '▼') : '';
-    });
-  }
-
-  function applyVisibility() {
+  function applyCountryFilter() {
     rows.forEach(function(r) {
-      var typeOk    = currentFilter === 'all' || r.dataset.type === currentFilter;
       var countryOk = !currentCountry || r.dataset.country === currentCountry;
-      r.classList.toggle('ipl-row--hidden', !(typeOk && countryOk));
+      r.classList.toggle('ipl-row--hidden', !countryOk);
     });
-    var visible = rows.filter(function(r) { return !r.classList.contains('ipl-row--hidden'); }).length;
-    var counter = document.getElementById('ipl-count');
-    if (counter) counter.textContent = visible;
   }
-
-  // Tri par clic sur header
-  document.querySelectorAll('.ipl-sort-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var key = btn.dataset.sort;
-      if (key === currentSort) {
-        currentDir = -currentDir; // inverser
-      } else {
-        currentSort = key;
-        currentDir  = key === 'recent' || key === 'hits' || key === 'pages' ? -1 : 1;
-      }
-      applySort(currentSort, currentDir);
-      updateSortIndicators(currentSort, currentDir);
-    });
-  });
-
-  // Filtre par type (sidebar)
-  document.querySelectorAll('[data-filter]').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      currentFilter = btn.dataset.filter;
-      document.querySelectorAll('[data-filter]').forEach(function(b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      applyVisibility();
-    });
-  });
-
-  // Appliquer tri initial
-  applySort(currentSort, currentDir);
-  updateSortIndicators(currentSort, currentDir);
 
   // ── 6. Géolocalisation ───────────────────────────────────────────────────
 
@@ -580,7 +528,7 @@
   if (countrySelect) {
     countrySelect.addEventListener('change', function() {
       currentCountry = countrySelect.value;
-      applyVisibility();
+      applyCountryFilter();
     });
   }
 
