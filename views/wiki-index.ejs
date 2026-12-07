@@ -17,18 +17,25 @@
     <button type="button" class="mobile-filter-close" id="mobile-filter-close" aria-label="Fermer les filtres">&times;</button>
 
     <%# ─ En-tête ─ %>
-    <%- include('partials/sidebar-hero', { title: 'Codex', count: totalCount }) %>
+    <%- include('partials/sidebar-hero', { title: 'Codex' }) %>
 
     <%# ─ Corps scrollable : recherche + filtres ─ %>
     <div class="wiki-sidebar-body">
 
-      <%- include('partials/search-bar', { searchId: 'wiki-search-input', showCount: true }) %>
-
-      <a href="/wiki/roue" class="wiki-roue-link" data-fr="Roue du hasard" data-en="Wheel of fortune">
-        <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="6.5" cy="6.5" r="1.6"/><circle cx="13.5" cy="10" r="1.6"/><circle cx="6.5" cy="13.5" r="1.6"/></svg>
-        <span data-fr="Roue du hasard" data-en="Wheel of fortune">Roue du hasard</span>
-        <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="6.5" cy="6.5" r="1.6"/><circle cx="13.5" cy="6.5" r="1.6"/><circle cx="6.5" cy="13.5" r="1.6"/><circle cx="13.5" cy="13.5" r="1.6"/></svg>
-      </a>
+      <div class="wiki-search-die-row">
+        <%- include('partials/search-bar', { searchId: 'wiki-search-input', showCount: true }) %>
+        <a href="/wiki/roue" class="wiki-roue-die" id="wiki-roue-die" aria-label="Roue du hasard" title="Roue du hasard">
+          <svg class="die-svg" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="1.2" y="1.2" width="17.6" height="17.6" rx="3.8" fill="hsl(220,16%,17%)" stroke="hsl(220,20%,34%)" stroke-width="1.2"/>
+            <g class="die-face"><circle cx="10" cy="10" r="2" fill="currentColor"/></g>
+            <g class="die-face"><circle cx="6.5" cy="6.5" r="2" fill="currentColor"/><circle cx="13.5" cy="13.5" r="2" fill="currentColor"/></g>
+            <g class="die-face"><circle cx="13.5" cy="6.5" r="2" fill="currentColor"/><circle cx="10" cy="10" r="2" fill="currentColor"/><circle cx="6.5" cy="13.5" r="2" fill="currentColor"/></g>
+            <g class="die-face"><circle cx="6.5" cy="6.5" r="2" fill="currentColor"/><circle cx="13.5" cy="6.5" r="2" fill="currentColor"/><circle cx="6.5" cy="13.5" r="2" fill="currentColor"/><circle cx="13.5" cy="13.5" r="2" fill="currentColor"/></g>
+            <g class="die-face"><circle cx="6.5" cy="6.5" r="2" fill="currentColor"/><circle cx="13.5" cy="6.5" r="2" fill="currentColor"/><circle cx="10" cy="10" r="2" fill="currentColor"/><circle cx="6.5" cy="13.5" r="2" fill="currentColor"/><circle cx="13.5" cy="13.5" r="2" fill="currentColor"/></g>
+            <g class="die-face"><circle cx="6.5" cy="5.5" r="2" fill="currentColor"/><circle cx="6.5" cy="10" r="2" fill="currentColor"/><circle cx="6.5" cy="14.5" r="2" fill="currentColor"/><circle cx="13.5" cy="5.5" r="2" fill="currentColor"/><circle cx="13.5" cy="10" r="2" fill="currentColor"/><circle cx="13.5" cy="14.5" r="2" fill="currentColor"/></g>
+          </svg>
+        </a>
+      </div>
 
       <details class="wiki-sidebar-filter-details">
       <summary class="wiki-sidebar-filter-summary" data-fr="Filtres" data-en="Filters">Filtres</summary>
@@ -474,6 +481,23 @@
       window.addEventListener('resize', buildDots, { passive: true });
     });
   }
+
+  // ── Dé animé (roue du hasard) ────────────────────────────────────────
+  (function() {
+    var die = document.getElementById('wiki-roue-die');
+    if (!die) return;
+    var faces = die.querySelectorAll('.die-face');
+    if (!faces.length) return;
+    var cur = Math.floor(Math.random() * faces.length);
+    faces[cur].style.opacity = '1';
+    setInterval(function() {
+      faces[cur].style.opacity = '0';
+      var next;
+      do { next = Math.floor(Math.random() * faces.length); } while (next === cur && faces.length > 1);
+      cur = next;
+      faces[cur].style.opacity = '1';
+    }, 950);
+  })();
 
   // ── Toggle filtre partenaire ──────────────────────────────────────────
   var partnerBtn = document.getElementById('wiki-partner-toggle');
