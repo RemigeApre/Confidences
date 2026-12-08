@@ -14,7 +14,7 @@
   <%- include('partials/mobile-filter-toggle') %>
 
   <%# ─── SIDEBAR ──────────────────────────────────────────────────────── %>
-  <aside class="wiki-cat-sidebar wiki-entry-sidebar" id="mobile-filter-sidebar">
+  <aside class="wiki-cat-sidebar" id="mobile-filter-sidebar">
     <button type="button" class="mobile-filter-close" id="mobile-filter-close" aria-label="Fermer les filtres">&times;</button>
 
     <%# ─ En-tête ─ %>
@@ -136,7 +136,7 @@
   <%# ─── CONTENU PRINCIPAL ─────────────────────────────────────────────── %>
 
   <%# Native : intro + catégories + strips (masqué si filtre actif) %>
-  <div id="wiki-index-native" class="wiki-entry-content">
+  <div id="wiki-index-native">
 
     <details class="wiki-intro-details" id="wiki-intro-details-mobile">
       <summary class="wiki-intro-summary" data-fr="! À propos !" data-en="! About !">! &Agrave; propos !</summary>
@@ -310,14 +310,6 @@
 <script nonce="<%= nonce %>" src="/wiki.js?v=<%= assetVersion %>"></script>
 <%- include('partials/codex-offline') %>
 <style>
-/* ── Entrée page Codex — état initial via CSS (aucun flash) ── */
-.wiki-entry-sidebar {
-  transform: translateX(-110%);
-  opacity: 0;
-}
-.wiki-entry-content {
-  opacity: 0;
-}
 
 /* ── Overlay transition dé ── */
 .wiki-roue-overlay {
@@ -642,20 +634,6 @@
     });
   }
 
-  // ── Animation d'entrée page Codex ────────────────────────────────────
-  (function() {
-    var sidebar = document.querySelector('.wiki-entry-sidebar');
-    var content = document.querySelector('.wiki-entry-content');
-    if (!sidebar && !content) return;
-    if (sidebar) sidebar.style.transition = 'transform 360ms cubic-bezier(.25,.46,.45,.94), opacity 320ms ease';
-    if (content) content.style.transition = 'opacity 380ms ease 160ms';
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        if (sidebar) sidebar.classList.remove('wiki-entry-sidebar');
-        if (content) content.classList.remove('wiki-entry-content');
-      });
-    });
-  })();
 })();
 </script>
 <%- include('partials/ai-nav', { aiNavPages: locals.aiNavPages || [] }) %>
