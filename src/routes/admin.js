@@ -103,6 +103,8 @@ const {
   getVisitorProfile,
   getAnonVisitorList,
   getIpSummary,
+  getIpTypeCounts,
+  getIpWeeklyChart,
   getIpDetail,
   getIpMeta,
   setIpMeta,
@@ -1891,7 +1893,9 @@ function buildAdminRouter(config) {
     const sort  = req.query.sort  || 'recent';
     const dir   = req.query.dir   || 'desc';
     const { rows: logs, total, pages } = getIpSummary(hours, page, { type, sort, dir });
-    res.render('admin-ip-logs', { config, hours, logs, total, page, pages, type, sort, dir });
+    const typeCounts  = getIpTypeCounts(hours);
+    const weeklyChart = getIpWeeklyChart();
+    res.render('admin-ip-logs', { config, hours, logs, total, page, pages, type, sort, dir, typeCounts, weeklyChart });
   });
 
   router.get('/ip-logs/:ip', requireAdmin, (req, res) => {

@@ -74,6 +74,25 @@
 .ipl-pg-btn:hover{background:rgba(255,255,255,.1)}
 .ipl-pg-btn--disabled{color:rgba(255,255,255,.2);border-color:rgba(255,255,255,.05);cursor:default;pointer-events:none}
 .ipl-pg-info{font-size:.75rem;color:rgba(255,255,255,.4)}
+/* ── Stats section ───────────────────────────────────────────────────────── */
+.ipl-stats{display:flex;flex-direction:column;gap:1rem;margin-bottom:1.5rem}
+.ipl-badges{display:flex;gap:.6rem;flex-wrap:wrap}
+.ipl-badge{display:flex;align-items:center;gap:.45rem;padding:.4rem .75rem;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);cursor:default}
+.ipl-badge-num{font-size:1.05rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.ipl-badge-label{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;opacity:.55;font-weight:600}
+.ipl-badge--human    .ipl-badge-num{color:#7dd3fc}
+.ipl-badge--confirmed .ipl-badge-num{color:#c4b5fd}
+.ipl-badge--legit    .ipl-badge-num{color:#86efac}
+.ipl-badge--scraper  .ipl-badge-num{color:#fdba74}
+.ipl-badge--strange  .ipl-badge-num{color:#fca5a5}
+.ipl-badge--total    .ipl-badge-num{color:#e2e8f0}
+/* ── Chart ───────────────────────────────────────────────────────────────── */
+.ipl-chart-wrap{position:relative}
+#ipl-chart{display:block;width:100%;height:120px;cursor:crosshair}
+.ipl-chart-tooltip{position:fixed;background:#1e1e2e;border:1px solid rgba(255,255,255,.12);border-radius:7px;padding:.5rem .75rem;font-size:.72rem;color:#e2e8f0;pointer-events:none;white-space:nowrap;z-index:9999;display:none;line-height:1.6}
+.ipl-chart-legend{display:flex;gap:.9rem;margin-top:.5rem;flex-wrap:wrap}
+.ipl-chart-legend-item{display:flex;align-items:center;gap:.35rem;font-size:.65rem;color:rgba(255,255,255,.45)}
+.ipl-chart-legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 </style>
 
 
@@ -112,6 +131,50 @@
 <div class="ipl-wrap">
   <div class="ipl-toolbar">
     <h1 class="ipl-h1">IP Logger</h1>
+  </div>
+
+  <%
+    var _total = typeCounts.human + typeCounts.confirmed + typeCounts.legit + typeCounts.scraper + typeCounts.strange;
+  %>
+  <div class="ipl-stats">
+    <div class="ipl-badges">
+      <div class="ipl-badge ipl-badge--total">
+        <span class="ipl-badge-num"><%= _total %></span>
+        <span class="ipl-badge-label">Total</span>
+      </div>
+      <div class="ipl-badge ipl-badge--human">
+        <span class="ipl-badge-num"><%= typeCounts.human %></span>
+        <span class="ipl-badge-label">Visiteurs</span>
+      </div>
+      <div class="ipl-badge ipl-badge--confirmed">
+        <span class="ipl-badge-num"><%= typeCounts.confirmed %></span>
+        <span class="ipl-badge-label">Utilisateurs</span>
+      </div>
+      <div class="ipl-badge ipl-badge--legit">
+        <span class="ipl-badge-num"><%= typeCounts.legit %></span>
+        <span class="ipl-badge-label">Bots l&eacute;gitimes</span>
+      </div>
+      <div class="ipl-badge ipl-badge--scraper">
+        <span class="ipl-badge-num"><%= typeCounts.scraper %></span>
+        <span class="ipl-badge-label">Scrapers</span>
+      </div>
+      <div class="ipl-badge ipl-badge--strange">
+        <span class="ipl-badge-num"><%= typeCounts.strange %></span>
+        <span class="ipl-badge-label">IP &Eacute;tranges</span>
+      </div>
+    </div>
+
+    <div class="ipl-chart-wrap">
+      <canvas id="ipl-chart"></canvas>
+      <div class="ipl-chart-tooltip" id="ipl-tooltip"></div>
+      <div class="ipl-chart-legend">
+        <span class="ipl-chart-legend-item"><span class="ipl-chart-legend-dot" style="background:#3b82f6"></span>Visiteurs</span>
+        <span class="ipl-chart-legend-item"><span class="ipl-chart-legend-dot" style="background:#8b5cf6"></span>Utilisateurs</span>
+        <span class="ipl-chart-legend-item"><span class="ipl-chart-legend-dot" style="background:#22c55e"></span>Bots l&eacute;gitimes</span>
+        <span class="ipl-chart-legend-item"><span class="ipl-chart-legend-dot" style="background:#f97316"></span>Scrapers</span>
+        <span class="ipl-chart-legend-item"><span class="ipl-chart-legend-dot" style="background:#ef4444"></span>IP &Eacute;tranges</span>
+      </div>
+    </div>
   </div>
 
   <% if (!logs.length) { %>
@@ -542,6 +605,156 @@
     rows.slice(12).forEach(function(r) { loadGeo(r.dataset.ip); });
   }, 300);
 
+})();
+</script>
+
+<script nonce="<%= nonce %>">
+(function () {
+  var canvas  = document.getElementById('ipl-chart');
+  var tooltip = document.getElementById('ipl-tooltip');
+  if (!canvas) return;
+
+  var RAW = <%- JSON.stringify(weeklyChart).replace(/<\//g, '<\\/') %>;
+  var COLORS = {
+    human:     '#3b82f6',
+    confirmed: '#8b5cf6',
+    legit:     '#22c55e',
+    scraper:   '#f97316',
+    strange:   '#ef4444',
+  };
+  var LABELS = { human: 'Visiteurs', confirmed: 'Utilisateurs', legit: 'Bots légitimes', scraper: 'Scrapers', strange: 'IP Étranges' };
+  var TYPES  = ['human', 'confirmed', 'legit', 'scraper', 'strange'];
+
+  var dpr  = window.devicePixelRatio || 1;
+  var W, H, BAR_W, PAD_X, PAD_Y, maxVal, bars;
+
+  function dayLabel(iso) {
+    var d = new Date(iso + 'T12:00:00');
+    return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+  }
+
+  function build() {
+    var rect = canvas.parentNode.getBoundingClientRect();
+    W = rect.width;
+    H = 120;
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.width  = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+
+    PAD_X = 10;
+    PAD_Y = { top: 8, bottom: 22 };
+    var chartW = W - PAD_X * 2;
+    var n = RAW.length;
+    BAR_W = Math.min(52, Math.floor(chartW / n) - 6);
+
+    maxVal = 1;
+    for (var i = 0; i < n; i++) {
+      var s = 0;
+      for (var t = 0; t < TYPES.length; t++) s += (RAW[i][TYPES[t]] || 0);
+      if (s > maxVal) maxVal = s;
+    }
+
+    bars = RAW.map(function(d, i) {
+      var x = PAD_X + (chartW / n) * i + (chartW / n - BAR_W) / 2;
+      return { x: x, data: d };
+    });
+  }
+
+  function draw() {
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var chartH = H - PAD_Y.top - PAD_Y.bottom;
+
+    // Grid line
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PAD_X, PAD_Y.top + chartH);
+    ctx.lineTo(W - PAD_X, PAD_Y.top + chartH);
+    ctx.stroke();
+
+    bars.forEach(function(bar) {
+      var total = 0;
+      for (var t = 0; t < TYPES.length; t++) total += (bar.data[TYPES[t]] || 0);
+      var yOff = PAD_Y.top + chartH;
+
+      TYPES.forEach(function(type) {
+        var v = bar.data[type] || 0;
+        if (!v) return;
+        var segH = Math.max(2, (v / maxVal) * chartH);
+        yOff -= segH;
+        ctx.fillStyle = COLORS[type];
+        ctx.beginPath();
+        ctx.roundRect(bar.x, yOff, BAR_W, segH, [3, 3, 0, 0]);
+        ctx.fill();
+      });
+
+      // Day label
+      ctx.fillStyle = 'rgba(255,255,255,.3)';
+      ctx.font = '9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(dayLabel(bar.data.day), bar.x + BAR_W / 2, H - 5);
+    });
+  }
+
+  build();
+  draw();
+  window.addEventListener('resize', function() { build(); draw(); });
+
+  // Tooltip
+  var hovered = -1;
+  canvas.addEventListener('mousemove', function(e) {
+    var rect = canvas.getBoundingClientRect();
+    var mx = e.clientX - rect.left;
+    var idx = -1;
+    for (var i = 0; i < bars.length; i++) {
+      if (mx >= bars[i].x && mx <= bars[i].x + BAR_W) { idx = i; break; }
+    }
+
+    // Toujours mettre à jour la position du tooltip
+    if (hovered !== -1) {
+      var tx = e.clientX + 14, ty = e.clientY - 10;
+      if (tx + 160 > window.innerWidth) tx = e.clientX - 170;
+      tooltip.style.left = tx + 'px';
+      tooltip.style.top  = ty + 'px';
+    }
+
+    if (idx === hovered) return;
+    hovered = idx;
+    if (idx === -1) { tooltip.style.display = 'none'; draw(); return; }
+
+    // Highlight bar
+    draw();
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    var chartH = H - PAD_Y.top - PAD_Y.bottom;
+    ctx.beginPath();
+    ctx.roundRect(bars[idx].x - 2, PAD_Y.top, BAR_W + 4, chartH, 4);
+    ctx.fill();
+
+    var d = bars[idx].data;
+    var total = TYPES.reduce(function(s, t) { return s + (d[t] || 0); }, 0);
+    var html = '<strong style="color:#e2e8f0">' + dayLabel(d.day) + '</strong> &mdash; ' + total + ' IP<br>';
+    TYPES.forEach(function(t) {
+      if (d[t]) html += '<span style="color:' + COLORS[t] + '">' + LABELS[t] + '</span>: ' + d[t] + '<br>';
+    });
+    tooltip.innerHTML = html;
+    tooltip.style.display = 'block';
+
+    var tx2 = e.clientX + 14, ty2 = e.clientY - 10;
+    if (tx2 + 160 > window.innerWidth) tx2 = e.clientX - 170;
+    tooltip.style.left = tx2 + 'px';
+    tooltip.style.top  = ty2 + 'px';
+  });
+
+  canvas.addEventListener('mouseleave', function() {
+    hovered = -1;
+    tooltip.style.display = 'none';
+    draw();
+  });
 })();
 </script>
 

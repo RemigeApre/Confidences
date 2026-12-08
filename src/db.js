@@ -3755,17 +3755,10 @@ const IP_SUMMARY_PAGE_SIZE = 25;
 const _VALID_IP_TYPES = new Set(['all','confirmed','human','legit','scraper','strange']);
 const _SORT_COLS = { hits:'hits', pages:'path_count', ip:'ip', analysed:'analysed', type:'computed_type', recent:'last_seen' };
 
-function getIpSummary(hours, page, filters = {}) {
-  const h       = Math.min(720, Math.max(1, parseInt(hours) || 48));
-  const pg      = Math.max(1, parseInt(page) || 1);
-  const type    = _VALID_IP_TYPES.has(filters.type) ? filters.type : 'all';
-  const sortCol = _SORT_COLS[filters.sort] || 'last_seen';
-  const sortDir = filters.dir === 'asc' ? 'ASC' : 'DESC';
-  const offset  = (pg - 1) * IP_SUMMARY_PAGE_SIZE;
-
-  // Classification SQL — miroir de classifyUA() côté client
-  // h est un entier validé 1-720, injection impossible
-  const classifyExpr = `CASE
+// Génère l'expression CASE SQL de classification UA.
+// h = nombre d'heures de référence pour le ratio hits/h (entier validé 1-720 ou 24 pour daily).
+function _buildClassifyExpr(h) {
+  return `CASE
     WHEN has_span_referer = 1 THEN 'scraper'
     WHEN user_id IS NOT NULL  THEN 'confirmed'
     WHEN manual_type IN ('strange','scraper','legit','human','confirmed') THEN manual_type
@@ -3798,6 +3791,19 @@ function getIpSummary(hours, page, filters = {}) {
              ) AS INTEGER) > 150 THEN 'strange'
     ELSE 'human'
   END`;
+}
+
+function getIpSummary(hours, page, filters = {}) {
+  const h       = Math.min(720, Math.max(1, parseInt(hours) || 48));
+  const pg      = Math.max(1, parseInt(page) || 1);
+  const type    = _VALID_IP_TYPES.has(filters.type) ? filters.type : 'all';
+  const sortCol = _SORT_COLS[filters.sort] || 'last_seen';
+  const sortDir = filters.dir === 'asc' ? 'ASC' : 'DESC';
+  const offset  = (pg - 1) * IP_SUMMARY_PAGE_SIZE;
+
+  // Classification SQL — miroir de classifyUA() côté client
+  // h est un entier validé 1-720, injection impossible
+  const classifyExpr = _buildClassifyExpr(h);
 
   const typeFilter = type === 'all' ? '' : `AND computed_type = '${type}'`;
 
@@ -3858,6 +3864,75 @@ function getIpSummary(hours, page, filters = {}) {
     page: pg,
     pages: Math.max(1, Math.ceil(total / IP_SUMMARY_PAGE_SIZE)),
   };
+}
+
+// Comptage par type sur la période courante (pour les badges de stats)
+function getIpTypeCounts(hours) {
+  const h = Math.min(720, Math.max(1, parseInt(hours) || 48));
+  const classifyExpr = _buildClassifyExpr(h);
+  const rows = db.prepare(`
+    WITH raw AS (
+      SELECT l.ip,
+             COUNT(*) AS hits,
+             MAX(l.user_agent) AS user_agent,
+             MAX(l.user_id) AS user_id,
+             MAX(l.referer) AS referer,
+             MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
+             m.manual_type AS manual_type
+      FROM ip_logs l
+      LEFT JOIN ip_meta m ON m.ip = l.ip
+      WHERE l.created_at >= datetime('now', '-' || ? || ' hours')
+      GROUP BY l.ip
+    ),
+    classified AS (SELECT *, ${classifyExpr} AS computed_type FROM raw)
+    SELECT computed_type, COUNT(*) AS cnt FROM classified GROUP BY computed_type
+  `).all(h);
+  const counts = { human: 0, confirmed: 0, legit: 0, scraper: 0, strange: 0 };
+  for (const r of rows) if (r.computed_type in counts) counts[r.computed_type] = r.cnt;
+  return counts;
+}
+
+// Données pour le graphique 7 jours (IP uniques par jour par type)
+function getIpWeeklyChart() {
+  const classifyExpr = _buildClassifyExpr(24);
+  const rows = db.prepare(`
+    WITH day_ip AS (
+      SELECT date(l.created_at, 'localtime') AS day,
+             l.ip,
+             COUNT(*) AS hits,
+             MAX(l.user_agent) AS user_agent,
+             MAX(l.user_id) AS user_id,
+             MAX(l.referer) AS referer,
+             MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
+             m.manual_type AS manual_type
+      FROM ip_logs l
+      LEFT JOIN ip_meta m ON m.ip = l.ip
+      WHERE l.created_at >= datetime('now', '-7 days')
+      GROUP BY date(l.created_at, 'localtime'), l.ip
+    ),
+    classified AS (SELECT *, ${classifyExpr} AS computed_type FROM day_ip)
+    SELECT day, computed_type, COUNT(*) AS cnt
+    FROM classified
+    GROUP BY day, computed_type
+    ORDER BY day
+  `).all();
+
+  // Génère les 7 derniers jours (localtime)
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push(d.toISOString().slice(0, 10));
+  }
+  const result = days.map(day => ({
+    day,
+    human: 0, confirmed: 0, legit: 0, scraper: 0, strange: 0,
+  }));
+  for (const r of rows) {
+    const entry = result.find(e => e.day === r.day);
+    if (entry && r.computed_type in entry) entry[r.computed_type] = r.cnt;
+  }
+  return result;
 }
 
 function getIpDetail(ip, limit) {
@@ -7966,6 +8041,8 @@ module.exports = {
   isScanPath,
   recordIpLog,
   getIpSummary,
+  getIpTypeCounts,
+  getIpWeeklyChart,
   getIpDetail,
   getIpMeta,
   setIpMeta,
