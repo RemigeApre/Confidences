@@ -39,8 +39,6 @@
 
         <%- include('partials/search-bar', { searchId: 'wiki-search-input', showCount: true }) %>
 
-        <details class="wiki-sidebar-filter-details">
-        <summary class="wiki-sidebar-filter-summary" data-fr="Filtres" data-en="Filters">Filtres</summary>
         <div class="wiki-sidebar-filters">
 
           <div class="wiki-filter-section wiki-sort-cols-row">
@@ -127,35 +125,9 @@
 
           <%- include('partials/filters/filter-wiki-tags', { tags: allTags, counts: (typeof tagCounts !== 'undefined' ? tagCounts : null) }) %>
 
-          <details class="wiki-subpanel-details">
-            <summary class="wiki-subpanel-summary" data-fr="Affichage des cartes" data-en="Card display">Affichage des cartes</summary>
-            <div class="wiki-display-opts" id="wiki-display-opts">
-              <label class="wiki-display-opt-label">
-                <input type="checkbox" id="wiki-opt-stat-femme" checked hidden />
-                <span class="wiki-display-opt-track"></span>
-                <span class="wiki-display-opt-text" data-fr="Stat femmes" data-en="Female stats">Stat femmes</span>
-              </label>
-              <% if (currentUser && currentUser.isAdmin) { %>
-              <label class="wiki-display-opt-label">
-                <input type="checkbox" id="wiki-opt-maturity" checked hidden />
-                <span class="wiki-display-opt-track"></span>
-                <span class="wiki-display-opt-text" data-fr="Version" data-en="Version">Version</span>
-              </label>
-              <% } %>
-            </div>
-          </details>
-
-          <% if (currentUser) { %>
-            <%- include('partials/filter-profiles', { section: 'wiki', profiles: locals.wikiFilterProfiles || [] }) %>
-          <% } %>
-
         </div><%# /wiki-sidebar-filters %>
-        </details>
 
         <div class="wiki-filter-section wiki-filter-bottom-actions">
-          <% if (currentUser) { %>
-            <button type="button" id="wiki-save-filter-btn" class="wiki-filter-reset-btn filter-profile-save-btn" hidden data-fr="Enregistrer le filtre" data-en="Save filter">Enregistrer le filtre</button>
-          <% } %>
           <button type="button" id="wiki-reset-filters" class="wiki-filter-reset-btn wiki-filter-reset-btn--danger" data-fr="Réinitialiser" data-en="Reset">R&eacute;initialiser</button>
         </div>
 
@@ -304,87 +276,22 @@
 </main>
 <style>
 /* ── Entrée page Codex catégorie — état initial via CSS (pas de flash) ── */
-.wiki-cat-entrance-init {
-  transform: translateX(-110%);
-  opacity: 0;
-}
-.wiki-cat-grid-init {
-  opacity: 0;
-}
-.wiki-cat-entrance-spinner {
-  display: flex; justify-content: center; align-items: center;
-  height: 54px; pointer-events: none;
-  transition: opacity 250ms ease; position: relative;
-}
-.wiki-cat-entrance-spinner svg { width: 32px; height: 32px; animation: _wcatspin .9s linear infinite; }
-@keyframes _wcatspin { to { transform: rotate(360deg); } }
+.wiki-cat-entrance-init { transform: translateX(-110%); opacity: 0; }
+.wiki-cat-grid-init { opacity: 0; }
 </style>
 <script nonce="<%= nonce %>">
 (function() {
-  'use strict';
-  // ── Transition smooth pour <details> ─────────────────────────────────
-  var DUR = 280;
-  function animateDetails(el) {
-    el.addEventListener('click', function(e) {
-      if (!e.target.closest('summary')) return;
-      e.preventDefault();
-      var isOpen = el.open;
-      var summary = el.querySelector('summary');
-      var content = summary ? summary.nextElementSibling : null;
-      if (!content) { el.open = !isOpen; return; }
-      summary.classList.toggle('is-open', !isOpen);
-      if (isOpen) {
-        var h = content.scrollHeight;
-        content.style.overflow = 'hidden';
-        content.style.height = h + 'px';
-        content.style.opacity = '1';
-        requestAnimationFrame(function() {
-          content.style.transition = 'height ' + DUR + 'ms ease, opacity ' + (DUR - 60) + 'ms ease';
-          content.style.height = '0';
-          content.style.opacity = '0';
-          setTimeout(function() { el.open = false; content.style.cssText = ''; }, DUR);
-        });
-      } else {
-        el.open = true;
-        var h = content.scrollHeight;
-        content.style.overflow = 'hidden';
-        content.style.height = '0';
-        content.style.opacity = '0';
-        requestAnimationFrame(function() {
-          content.style.transition = 'height ' + DUR + 'ms ease, opacity ' + (DUR - 60) + 'ms ease';
-          content.style.height = h + 'px';
-          content.style.opacity = '1';
-          setTimeout(function() { content.style.cssText = ''; }, DUR);
-        });
-      }
-    });
-  }
-  document.querySelectorAll('.wiki-sidebar-filter-details, .wiki-subpanel-details').forEach(animateDetails);
-
-  // ── Animation d'entrée ───────────────────────────────────────────────
-  (function() {
-    var sidebar = document.querySelector('.wiki-cat-entrance-init');
-    var grid    = document.querySelector('.wiki-cat-grid-init');
-    if (!sidebar) return;
-    // Attacher les transitions maintenant (après le premier paint) et animer
-    sidebar.style.transition = 'transform 370ms cubic-bezier(.25,.46,.45,.94), opacity 370ms ease';
-    if (grid) grid.style.transition = 'opacity 320ms ease';
-    var spinner = null;
-    if (grid) {
-      spinner = document.createElement('div');
-      spinner.className = 'wiki-cat-entrance-spinner';
-      spinner.innerHTML = '<svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"><circle cx="16" cy="16" r="12"/></svg>';
-      spinner.innerHTML += '<svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round" stroke-dasharray="20 56" style="position:absolute;top:0;left:0"><circle cx="16" cy="16" r="12"/></svg>';
-      grid.parentNode.insertBefore(spinner, grid);
-    }
+  var sidebar = document.querySelector('.wiki-cat-entrance-init');
+  var grid    = document.querySelector('.wiki-cat-grid-init');
+  if (!sidebar && !grid) return;
+  if (sidebar) sidebar.style.transition = 'transform 360ms cubic-bezier(.25,.46,.45,.94), opacity 320ms ease';
+  if (grid)    grid.style.transition    = 'opacity 380ms ease 160ms';
+  requestAnimationFrame(function() {
     requestAnimationFrame(function() {
-      sidebar.classList.remove('wiki-cat-entrance-init');
-      setTimeout(function() {
-        if (spinner) { spinner.style.opacity = '0'; setTimeout(function() { spinner.remove(); }, 260); }
-        if (grid) grid.classList.remove('wiki-cat-grid-init');
-      }, 400);
+      if (sidebar) sidebar.classList.remove('wiki-cat-entrance-init');
+      if (grid)    grid.classList.remove('wiki-cat-grid-init');
     });
-  })();
+  });
 })();
 </script>
 <script nonce="<%= nonce %>">window.GALLERY_CAN_EDIT = <%= (currentUser && currentUser.isAdmin) ? 'true' : 'false' %>;</script>
