@@ -14,7 +14,7 @@
   <%- include('partials/mobile-filter-toggle') %>
 
   <%# ─── SIDEBAR ──────────────────────────────────────────────────────── %>
-  <aside class="wiki-cat-sidebar" id="mobile-filter-sidebar">
+  <aside class="wiki-cat-sidebar wiki-entry-sidebar" id="mobile-filter-sidebar">
     <button type="button" class="mobile-filter-close" id="mobile-filter-close" aria-label="Fermer les filtres">&times;</button>
 
     <%# ─ En-tête ─ %>
@@ -136,7 +136,7 @@
   <%# ─── CONTENU PRINCIPAL ─────────────────────────────────────────────── %>
 
   <%# Native : intro + catégories + strips (masqué si filtre actif) %>
-  <div id="wiki-index-native">
+  <div id="wiki-index-native" class="wiki-entry-content">
 
     <details class="wiki-intro-details" id="wiki-intro-details-mobile">
       <summary class="wiki-intro-summary" data-fr="! À propos !" data-en="! About !">! &Agrave; propos !</summary>
@@ -310,17 +310,14 @@
 <script nonce="<%= nonce %>" src="/wiki.js?v=<%= assetVersion %>"></script>
 <%- include('partials/codex-offline') %>
 <style>
-/* ── Entrée page Codex ── */
-@keyframes _wcat { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:none; } }
-.wiki-entrance-cat { animation: _wcat 220ms ease both; }
-#wiki-reveal { transition: opacity 300ms ease; }
-#wiki-reveal.wiki-reveal-hidden { opacity: 0; pointer-events: none; }
-.wiki-entrance-spinner {
-  position: absolute; top: 6rem; left: 50%; transform: translateX(-50%);
-  width: 32px; height: 32px; pointer-events: none; transition: opacity 250ms ease; z-index: 2;
+/* ── Entrée page Codex — état initial via CSS (aucun flash) ── */
+.wiki-entry-sidebar {
+  transform: translateX(-110%);
+  opacity: 0;
 }
-.wiki-entrance-spinner svg { width: 32px; height: 32px; animation: _wspin .9s linear infinite; }
-@keyframes _wspin { to { transform: rotate(360deg); } }
+.wiki-entry-content {
+  opacity: 0;
+}
 
 /* ── Overlay transition dé ── */
 .wiki-roue-overlay {
@@ -647,50 +644,16 @@
 
   // ── Animation d'entrée page Codex ────────────────────────────────────
   (function() {
-    var sidebar  = document.getElementById('mobile-filter-sidebar');
-    var catCards = Array.from(document.querySelectorAll('.wiki-index-cat-card'));
-    var reveal   = document.getElementById('wiki-reveal');
-    if (!sidebar && !catCards.length && !reveal) return;
-
-    // 1. État initial — cacher les éléments avant le premier paint
-    if (sidebar) {
-      sidebar.style.transform  = 'translateX(-110%)';
-      sidebar.style.opacity    = '0';
-      sidebar.style.transition = 'transform 370ms cubic-bezier(.25,.46,.45,.94), opacity 370ms ease';
-    }
-    catCards.forEach(function(c) { c.style.opacity = '0'; });
-    if (reveal) reveal.classList.add('wiki-reveal-hidden');
-
-    // 2. Spinner discret dans la zone de contenu
-    var spinner = null;
-    if (reveal) {
-      spinner = document.createElement('div');
-      spinner.className = 'wiki-entrance-spinner';
-      spinner.innerHTML = '<svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"><circle cx="16" cy="16" r="12"/></svg>';
-      // second arc coloré par-dessus
-      spinner.innerHTML += '<svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round" stroke-dasharray="20 56" style="position:absolute;top:0;left:0"><circle cx="16" cy="16" r="12"/></svg>';
-      reveal.parentNode.insertBefore(spinner, reveal);
-    }
-
-    // 3. Lancer les animations au prochain frame (éléments cachés peints d'abord)
+    var sidebar = document.querySelector('.wiki-entry-sidebar');
+    var content = document.querySelector('.wiki-entry-content');
+    if (!sidebar && !content) return;
+    if (sidebar) sidebar.style.transition = 'transform 360ms cubic-bezier(.25,.46,.45,.94), opacity 320ms ease';
+    if (content) content.style.transition = 'opacity 380ms ease 160ms';
     requestAnimationFrame(function() {
-      // Sidebar slide
-      if (sidebar) {
-        sidebar.style.transform = 'translateX(0)';
-        sidebar.style.opacity   = '1';
-      }
-      // Cat cards — cascade 50ms/card
-      catCards.forEach(function(c, i) {
-        c.classList.add('wiki-entrance-cat');
-        c.style.animationDelay = (40 + i * 48) + 'ms';
+      requestAnimationFrame(function() {
+        if (sidebar) sidebar.classList.remove('wiki-entry-sidebar');
+        if (content) content.classList.remove('wiki-entry-content');
       });
-      // Révélation du contenu après que sidebar + cats soient terminés
-      var revealAt = 40 + catCards.length * 48 + 220; // fin du dernier card
-      revealAt = Math.max(revealAt, 400);
-      setTimeout(function() {
-        if (spinner) { spinner.style.opacity = '0'; setTimeout(function() { spinner.remove(); }, 260); }
-        if (reveal)  reveal.classList.remove('wiki-reveal-hidden');
-      }, revealAt);
     });
   })();
 })();
