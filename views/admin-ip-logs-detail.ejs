@@ -77,14 +77,17 @@
   var _lang  = (_first.accept_language || '').split(',')[0].split(';')[0].trim();
   var _secUA = _first.sec_ch_ua || '';
   var _secPlatform = (_first.sec_ch_ua_platform || '').replace(/^"|"$/g, '');
-  // Referer le plus fréquent
+  // Toutes les sources (referers) triées par fréquence
   var _refCounts = {};
   detail.forEach(function(r) { if (r.referer) _refCounts[r.referer] = (_refCounts[r.referer] || 0) + 1; });
-  var _topRef = Object.keys(_refCounts).sort(function(a,b){ return _refCounts[b]-_refCounts[a]; })[0] || '';
-  var _topRefLabel = '';
-  if (_topRef) {
-    try { _topRefLabel = new URL(_topRef).hostname.replace(/^www\./, ''); } catch(e) { _topRefLabel = _topRef.slice(0,40); }
-  }
+  var _refList = Object.keys(_refCounts).sort(function(a,b){ return _refCounts[b]-_refCounts[a]; }).map(function(url) {
+    var label = '';
+    try { label = new URL(url).hostname.replace(/^www\./, ''); } catch(e) { label = url.slice(0, 60); }
+    return { url: url, label: label, count: _refCounts[url] };
+  });
+  var _topRef = _refList.length ? _refList[0].url : '';
+  var _topRefLabel = _refList.length ? _refList[0].label : '';
+  var _directCount = detail.filter(function(r) { return !r.referer; }).length;
 %>
 
 <div class="ipd-wrap">
@@ -123,6 +126,7 @@
         <div class="ipd-row"><span class="ipd-label">Fuseau</span><span class="ipd-val" id="ipd-tz">…</span></div>
         <div class="ipd-row"><span class="ipd-label">Coordonn&eacute;es</span><span class="ipd-val mono" id="ipd-coords">…</span></div>
         <div class="ipd-row"><span class="ipd-label">Plage IP</span><span class="ipd-val mono" id="ipd-range" style="font-size:.68rem">…</span></div>
+        <div class="ipd-row" id="ipd-isp-row" style="display:none"><span class="ipd-label">FAI estim&eacute;</span><span class="ipd-val" id="ipd-isp"></span></div>
       </div>
     </div>
 
@@ -147,17 +151,6 @@
     <div class="ipd-card">
       <p class="ipd-card-title">Origine / Trafic</p>
       <div class="ipd-kv">
-        <div class="ipd-row">
-          <span class="ipd-label">Source</span>
-          <% if (_topRefLabel) { %>
-            <span class="ipd-val"><%= _topRefLabel %></span>
-          <% } else { %>
-            <span class="ipd-val muted">Accès direct</span>
-          <% } %>
-        </div>
-        <% if (_topRef) { %>
-        <div class="ipd-row"><span class="ipd-label">URL</span><span class="ipd-val mono" style="font-size:.65rem;color:rgba(255,255,255,.4)"><%= _topRef.slice(0, 80) %></span></div>
-        <% } %>
         <div class="ipd-row"><span class="ipd-label">Pages visit&eacute;es</span><span class="ipd-val"><%= detail.length %></span></div>
         <div class="ipd-row">
           <span class="ipd-label">Profil</span>
@@ -167,6 +160,26 @@
             <span class="ipd-val muted">Anonyme</span>
           <% } %>
         </div>
+        <% if (_directCount > 0) { %>
+        <div class="ipd-row">
+          <span class="ipd-label">Direct</span>
+          <span class="ipd-val muted"><%= _directCount %> requ&ecirc;te<%= _directCount > 1 ? 's' : '' %></span>
+        </div>
+        <% } %>
+        <% _refList.forEach(function(src) {
+          var _isSearch = /google\.|bing\.|duckduckgo\.|yahoo\.|qwant\.|ecosia\.|yandex\./.test(src.label.toLowerCase());
+        %>
+        <div class="ipd-row" title="<%= src.url %>">
+          <span class="ipd-label" style="color:<%= _isSearch ? '#86efac' : '#7dd3fc' %>"><%= _isSearch ? 'Recherche' : 'R&eacute;f&eacute;rant' %></span>
+          <span class="ipd-val" style="font-size:.72rem"><%= src.label %> <span style="color:rgba(255,255,255,.3);font-size:.65rem">(<%= src.count %>)</span></span>
+        </div>
+        <% if (src.url.length > 30) { %>
+        <div class="ipd-row">
+          <span class="ipd-label"></span>
+          <span class="ipd-val mono" style="font-size:.6rem;color:rgba(255,255,255,.3)"><%= src.url.slice(0, 90) %></span>
+        </div>
+        <% } %>
+        <% }) %>
       </div>
     </div>
 
@@ -275,12 +288,31 @@
     try { return _dispNames ? _dispNames.of(code.toUpperCase()) : code.toUpperCase(); } catch(_) { return code.toUpperCase(); }
   }
 
+  function estimateISP(ip) {
+    var parts = ip.split('.').map(Number);
+    var a = parts[0], b = parts[1];
+    if (a === 3 || a === 18 || a === 52 || a === 54) return 'Amazon AWS';
+    if (a === 34 || a === 35) return 'Google Cloud';
+    if (a === 104 && b >= 154 && b <= 199) return 'Google Cloud';
+    if ((a === 167 && b === 172) || (a === 161 && b === 35) || (a === 137 && b === 184)) return 'DigitalOcean';
+    if (a === 47) return 'Alibaba Cloud';
+    if (a === 66 && b === 132) return 'Censys Inc.';
+    if (a === 205 && b === 210) return 'Palo Alto Networks';
+    if (a === 31 && b === 14) return 'OVH / Hébergeur FR';
+    if (a === 176 || a === 178) return 'OVH';
+    if (a === 86 || a === 90) return 'Orange France';
+    if (a === 88 || a === 109) return 'SFR';
+    if (a === 78) return 'Bouygues / Free';
+    if (a === 82) return 'Free';
+    return '';
+  }
+
   fetch('/ponhgup/ip-geo?ip=' + encodeURIComponent(ip))
     .then(function(r) { return r.json(); })
     .then(function(d) {
       var code = (d.countryCode || '').toUpperCase();
       var name = countryName(code);
-      _geoData = Object.assign({}, d, { country: name });
+      window._ipdGeo = Object.assign({}, d, { country: name, countryCode: (d.countryCode || '').toUpperCase() });
 
       // Résumé header
       var summary = document.getElementById('ipd-geo-summary');
@@ -316,6 +348,11 @@
         set('ipd-coords',   d.lat != null ? d.lat + ', ' + d.lon : '');
         set('ipd-range',    d.range);
       }
+      // FAI estimé (côté client, indépendant de geoip-lite)
+      var _ispEl  = document.getElementById('ipd-isp');
+      var _ispRow = document.getElementById('ipd-isp-row');
+      var _ispVal = typeof estimateISP === 'function' ? estimateISP(ip) : '';
+      if (_ispEl && _ispRow && _ispVal) { _ispEl.textContent = _ispVal; _ispRow.style.display = ''; }
     })
     .catch(function() {
       var s = document.getElementById('ipd-geo-summary');
@@ -335,17 +372,38 @@
     secChUa:     <%- safeJSON((_first.sec_ch_ua || '')) %>,
     secPlatform: <%- safeJSON(((_first.sec_ch_ua_platform || '').replace(/^"|"$/g, ''))) %>,
     lang:        <%- safeJSON(_lang) %>,
-    topRef:      <%- safeJSON(_topRefLabel) %>,
-    topRefUrl:   <%- safeJSON(_topRef) %>,
     pageCount:   <%= detail.length %>,
+    directCount: <%= _directCount %>,
     userId:      <%- safeJSON(String(_first.user_id || '')) %>,
+    refList: <%- safeJSON(_refList) %>,
     devices: <%- safeJSON((devices || []).map(function(d) { return { key: d.device_key, ua: d.user_agent, hits: d.hits }; })) %>,
     notes:   <%- safeJSON((notes || []).map(function(n) { return { dk: n.device_key, text: n.note, at: n.created_at }; })) %>,
   };
-  var _geoData = {}; // rempli par le fetch
+  // _geoData est rempli par le fetch du premier script via window._ipdGeo
+
+  var _SEARCH_RE = /google\.|bing\.|duckduckgo\.|yahoo\.|qwant\.|ecosia\.|yandex\./;
+
+  function estimateISP(ip) {
+    var parts = ip.split('.').map(Number);
+    var a = parts[0], b = parts[1];
+    if (a === 3 || a === 18 || a === 52 || a === 54) return 'Amazon AWS';
+    if (a === 34 || a === 35) return 'Google Cloud';
+    if (a === 104 && b >= 154 && b <= 199) return 'Google Cloud';
+    if ((a === 167 && b === 172) || (a === 161 && b === 35) || (a === 137 && b === 184)) return 'DigitalOcean';
+    if (a === 47) return 'Alibaba Cloud';
+    if (a === 66 && b === 132) return 'Censys Inc.';
+    if (a === 205 && b === 210) return 'Palo Alto Networks';
+    if (a === 31 && b === 14) return 'OVH / Hébergeur FR';
+    if (a === 176 || a === 178) return 'OVH';
+    if (a === 86 || a === 90) return 'Orange France';
+    if (a === 88 || a === 109) return 'SFR';
+    if (a === 78) return 'Bouygues / Free';
+    if (a === 82) return 'Free';
+    return '';
+  }
 
   function buildProfileText() {
-    var g = _geoData;
+    var g = window._ipdGeo || {};
     var d = _profileData;
     var lines = [];
 
@@ -353,16 +411,19 @@
     lines.push('');
 
     lines.push('── Localisation');
-    if (g.unknown) {
+    if (g.unknown || !g.country) {
       lines.push('  Inconnue');
     } else {
-      if (g.country) lines.push('  Pays     : ' + g.country + (g.countryCodeUpper ? ' (' + g.countryCodeUpper + ')' : ''));
-      if (g.region)  lines.push('  Région   : ' + g.region);
-      if (g.city)    lines.push('  Ville    : ' + g.city);
-      if (g.timezone)lines.push('  Fuseau   : ' + g.timezone);
+      var code = (g.countryCode || '').toUpperCase();
+      lines.push('  Pays     : ' + g.country + (code ? ' (' + code + ')' : ''));
+      if (g.region)   lines.push('  Région   : ' + g.region);
+      if (g.city)     lines.push('  Ville    : ' + g.city);
+      if (g.timezone) lines.push('  Fuseau   : ' + g.timezone);
       if (g.lat != null) lines.push('  Coords   : ' + g.lat + ', ' + g.lon);
-      if (g.range)   lines.push('  Plage IP : ' + g.range);
+      if (g.range)    lines.push('  Plage IP : ' + g.range);
     }
+    var _isp = estimateISP(d.ip);
+    if (_isp)  lines.push('  FAI estimé: ' + _isp);
     lines.push('');
 
     lines.push('── Navigateur / Système');
@@ -373,10 +434,16 @@
     lines.push('');
 
     lines.push('── Origine / Trafic');
-    lines.push('  Source        : ' + (d.topRef || 'Accès direct'));
-    if (d.topRefUrl)   lines.push('  URL origine   : ' + d.topRefUrl);
-    lines.push('  Pages visitées: ' + d.pageCount);
-    lines.push('  Profil        : ' + (d.userId ? 'Connecté #' + d.userId : 'Anonyme'));
+    lines.push('  Pages visitées : ' + d.pageCount);
+    lines.push('  Profil         : ' + (d.userId ? 'Connecté #' + d.userId : 'Anonyme'));
+    if (d.directCount) lines.push('  Accès direct  : ' + d.directCount + ' requête' + (d.directCount > 1 ? 's' : ''));
+    if (d.refList && d.refList.length) {
+      d.refList.forEach(function(src) {
+        var kind = _SEARCH_RE.test(src.label.toLowerCase()) ? 'Recherche' : 'Référant';
+        lines.push('  ' + kind + '       : ' + src.label + ' (' + src.count + ' req.)');
+        if (src.url !== src.label) lines.push('    ' + src.url.slice(0, 100));
+      });
+    }
     lines.push('');
 
     if (d.devices.length > 1) {

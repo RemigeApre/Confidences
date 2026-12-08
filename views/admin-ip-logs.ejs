@@ -60,7 +60,11 @@
 .ipl-model{font-size:.72rem;color:rgba(255,255,255,.5);white-space:nowrap}
 .ipl-isp{font-size:.7rem;color:rgba(255,255,255,.4);white-space:nowrap}
 .ipl-new{display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;margin-right:.3rem;vertical-align:middle}
-.ipl-origin{font-size:.7rem;color:rgba(255,255,255,.45);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ipl-origin{font-size:.7rem;color:rgba(255,255,255,.45);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ipl-orig-direct{color:rgba(255,255,255,.18);font-size:.65rem;font-style:italic}
+.ipl-orig-search{color:#86efac;font-size:.68rem}
+.ipl-orig-ref{color:#7dd3fc;font-size:.68rem}
+.ipl-orig-raw{color:#fdba74;font-size:.64rem;font-family:monospace}
 .ipl-lang{font-size:.72rem;color:rgba(255,255,255,.5);font-variant:small-caps;letter-spacing:.04em}
 .ipl-type--manual{outline:2px solid rgba(255,255,255,.3);outline-offset:1px}
 .ipl-analysed-badge{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:#4ade80;margin-left:.35rem;vertical-align:middle;flex-shrink:0}
@@ -237,16 +241,27 @@
         <td class="ipl-isp-cell ipl-isp" data-geo-isp="<%= row.ip %>">…</td>
         <%
           var _ref = row.referer || '';
-          var _refLabel = '';
+          var _origType = 'direct', _origLabel = '';
           if (_ref) {
             try {
-              var _u = new URL(_ref);
-              _refLabel = _u.hostname.replace(/^www\./, '');
-            } catch(e) { _refLabel = _ref.slice(0, 30); }
+              var _ou = new URL(_ref);
+              _origLabel = _ou.hostname.replace(/^www\./, '');
+              var _oh = _ou.hostname.toLowerCase();
+              if (/google\.|bing\.|duckduckgo\.|yahoo\.|qwant\.|ecosia\.|yandex\./.test(_oh)) _origType = 'search';
+              else _origType = 'ref';
+            } catch(e) {
+              _origLabel = _ref.slice(0, 28);
+              _origType = 'raw';
+            }
           }
           var _lang = (row.accept_language || '').split(',')[0].split(';')[0].trim().slice(0, 5);
         %>
-        <td class="ipl-origin" title="<%= _ref %>"><%= _refLabel || '<span class="ipl-anon">direct</span>' %></td>
+        <td class="ipl-origin" title="<%= _ref %>">
+          <% if (_origType === 'direct') { %><span class="ipl-orig-direct">direct</span>
+          <% } else if (_origType === 'search') { %><span class="ipl-orig-search">&#9679; <%= _origLabel %></span>
+          <% } else if (_origType === 'ref') { %><span class="ipl-orig-ref">&#8594; <%= _origLabel %></span>
+          <% } else { %><span class="ipl-orig-raw"><%= _origLabel %></span><% } %>
+        </td>
         <td class="ipl-lang"><%= _lang || '' %></td>
         <td class="ipl-geo-cell" data-geo-ip="<%= row.ip %>">
           <div class="ipl-geo"><span style="color:rgba(255,255,255,.15);font-size:.65rem">…</span></div>
