@@ -164,6 +164,7 @@
     </details>
 
     <%# ─ Strips ─ %>
+    <div id="wiki-reveal">
     <% if (locals.partnerLoved && partnerLoved.length && locals.partnerUser) { %>
       <div class="wiki-index-strip-section">
         <h2 class="wiki-index-strip-title wiki-partner-strip-title">
@@ -250,6 +251,8 @@
   </div>
   <div class="wiki-pagination" id="wiki-pagination" hidden></div>
 
+    </div><%# /wiki-reveal %>
+
   <% if (currentUser && currentUser.isAdmin) { %>
     <button type="button" class="wiki-fab-list" id="wiki-fab-list-btn" title="Pages \u00e0 cr\u00e9er">&#9776;</button>
     <a href="/wiki/ajouter" class="wiki-fab-add" title="Ajouter une page">+</a>
@@ -306,6 +309,18 @@
 <script nonce="<%= nonce %>" src="/wiki.js?v=<%= assetVersion %>"></script>
 <%- include('partials/codex-offline') %>
 <style>
+/* ── Entrée page Codex ── */
+@keyframes _wcat { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:none; } }
+.wiki-entrance-cat { animation: _wcat 220ms ease both; }
+#wiki-reveal { transition: opacity 300ms ease; }
+#wiki-reveal.wiki-reveal-hidden { opacity: 0; pointer-events: none; }
+.wiki-entrance-spinner {
+  position: absolute; top: 6rem; left: 50%; transform: translateX(-50%);
+  width: 32px; height: 32px; pointer-events: none; transition: opacity 250ms ease; z-index: 2;
+}
+.wiki-entrance-spinner svg { width: 32px; height: 32px; animation: _wspin .9s linear infinite; }
+@keyframes _wspin { to { transform: rotate(360deg); } }
+
 /* ── Overlay transition dé ── */
 .wiki-roue-overlay {
   position: fixed;
@@ -628,6 +643,55 @@
       applyPartnerFilter();
     });
   }
+
+  // ── Animation d'entrée page Codex ────────────────────────────────────
+  (function() {
+    var sidebar  = document.getElementById('mobile-filter-sidebar');
+    var catCards = Array.from(document.querySelectorAll('.wiki-index-cat-card'));
+    var reveal   = document.getElementById('wiki-reveal');
+    if (!sidebar && !catCards.length && !reveal) return;
+
+    // 1. État initial — cacher les éléments avant le premier paint
+    if (sidebar) {
+      sidebar.style.transform  = 'translateX(-110%)';
+      sidebar.style.opacity    = '0';
+      sidebar.style.transition = 'transform 370ms cubic-bezier(.25,.46,.45,.94), opacity 370ms ease';
+    }
+    catCards.forEach(function(c) { c.style.opacity = '0'; });
+    if (reveal) reveal.classList.add('wiki-reveal-hidden');
+
+    // 2. Spinner discret dans la zone de contenu
+    var spinner = null;
+    if (reveal) {
+      spinner = document.createElement('div');
+      spinner.className = 'wiki-entrance-spinner';
+      spinner.innerHTML = '<svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"><circle cx="16" cy="16" r="12"/></svg>';
+      // second arc coloré par-dessus
+      spinner.innerHTML += '<svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round" stroke-dasharray="20 56" style="position:absolute;top:0;left:0"><circle cx="16" cy="16" r="12"/></svg>';
+      reveal.parentNode.insertBefore(spinner, reveal);
+    }
+
+    // 3. Lancer les animations au prochain frame (éléments cachés peints d'abord)
+    requestAnimationFrame(function() {
+      // Sidebar slide
+      if (sidebar) {
+        sidebar.style.transform = 'translateX(0)';
+        sidebar.style.opacity   = '1';
+      }
+      // Cat cards — cascade 50ms/card
+      catCards.forEach(function(c, i) {
+        c.classList.add('wiki-entrance-cat');
+        c.style.animationDelay = (40 + i * 48) + 'ms';
+      });
+      // Révélation du contenu après que sidebar + cats soient terminés
+      var revealAt = 40 + catCards.length * 48 + 220; // fin du dernier card
+      revealAt = Math.max(revealAt, 400);
+      setTimeout(function() {
+        if (spinner) { spinner.style.opacity = '0'; setTimeout(function() { spinner.remove(); }, 260); }
+        if (reveal)  reveal.classList.remove('wiki-reveal-hidden');
+      }, revealAt);
+    });
+  })();
 })();
 </script>
 <%- include('partials/ai-nav', { aiNavPages: locals.aiNavPages || [] }) %>
