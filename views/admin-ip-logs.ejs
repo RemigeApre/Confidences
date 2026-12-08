@@ -241,7 +241,9 @@
       'modatscanner', 'modat.io', 'visionheight', 'visionheight.com/scan',
       'internetmeasurement', 'googlebot', 'bingbot', 'ahrefsbot',
       'semrushbot', 'duckduckbot', 'yandexbot', 'facebookexternalhit',
-      'twitterbot', 'linkedinbot', 'uptimerobot', 'pingdom'
+      'twitterbot', 'linkedinbot', 'uptimerobot', 'pingdom',
+      'gptbot', 'claudebot', 'anthropic-ai', 'perplexitybot',
+      'reflectionbot', 'applebot', 'bot/', 'spider/', 'crawler/'
     ];
     for (var i = 0; i < legitPatterns.length; i++) {
       if (u.indexOf(legitPatterns[i]) !== -1) return 'legit';
@@ -394,8 +396,10 @@
     var analysed   = !!row.dataset.analysed;
     var referer    = row.dataset.referer || '';
 
-    // Type fourni par le serveur (classification SQL) — fallback JS si absent
-    var type     = row.dataset.type || classifyUA(ua, hits, IPL_HOURS, hasUserId, referer);
+    // Type fourni par le serveur (classification SQL) — le JS peut affiner si le serveur dit 'human'
+    var serverType = row.dataset.type || 'human';
+    var clientType = classifyUA(ua, hits, IPL_HOURS, hasUserId, referer);
+    var type = (serverType === 'human' && clientType !== 'human') ? clientType : serverType;
     var isManual = !!manualType;
     row.classList.add('ipl-row--' + type);
     row.dataset.typeOrder = typeOrder(type);

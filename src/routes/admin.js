@@ -443,12 +443,12 @@ function buildAdminRouter(config) {
       return res.render("inscription", { csrfToken: ensureCsrf(req), error: `Trop de tentatives. Réessaie dans ${wait}s.`, blocked: false });
     }
 
-    const nom         = String(req.body.nom || "").trim();
+    const nom         = String(req.body.nom || "").trim().slice(0, 60);
     const username     = nom.toLowerCase();
     const displayName = nom;
-    const email       = String(req.body.email || "").trim();
-    const password    = String(req.body.password || "");
-    const password2   = String(req.body.password2 || "");
+    const email       = String(req.body.email || "").trim().slice(0, 254);
+    const password    = String(req.body.password || "").slice(0, 1024);
+    const password2   = String(req.body.password2 || "").slice(0, 1024);
 
     if (!nom || !email || !password) {
       signupThrottle.recordFailure(key);

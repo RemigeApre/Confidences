@@ -3775,7 +3775,13 @@ function getIpSummary(hours, page, filters = {}) {
       OR lower(user_agent) LIKE '%ahrefsbot%' OR lower(user_agent) LIKE '%semrushbot%'
       OR lower(user_agent) LIKE '%uptimerobot%' OR lower(user_agent) LIKE '%pingdom%'
       OR lower(user_agent) LIKE '%censysinspect%' OR lower(user_agent) LIKE '%yandexbot%'
-      OR lower(user_agent) LIKE '%duckduckbot%' THEN 'legit'
+      OR lower(user_agent) LIKE '%duckduckbot%' OR lower(user_agent) LIKE '%facebookexternalhit%'
+      OR lower(user_agent) LIKE '%twitterbot%' OR lower(user_agent) LIKE '%linkedinbot%'
+      OR lower(user_agent) LIKE '%gptbot%' OR lower(user_agent) LIKE '%claudebot%'
+      OR lower(user_agent) LIKE '%anthropic-ai%' OR lower(user_agent) LIKE '%perplexitybot%'
+      OR lower(user_agent) LIKE '%reflectionbot%' OR lower(user_agent) LIKE '%applebot%'
+      OR lower(user_agent) LIKE '%bot/%' OR lower(user_agent) LIKE '%spider/%'
+      OR lower(user_agent) LIKE '%crawler/%' THEN 'legit'
     WHEN user_agent = '' OR lower(user_agent) LIKE 'curl/%' OR lower(user_agent) LIKE 'wget/%'
       OR lower(user_agent) LIKE 'python/%' OR lower(user_agent) LIKE 'python-requests%'
       OR lower(user_agent) LIKE '%go-http-client%' OR lower(user_agent) LIKE '%aiohttp%'
@@ -3786,6 +3792,10 @@ function getIpSummary(hours, page, filters = {}) {
       AND lower(user_agent) NOT LIKE '%iphone%'
       AND lower(user_agent) NOT LIKE '%android%'
       AND CAST(hits AS REAL) / ${h} > 10 THEN 'scraper'
+    WHEN lower(user_agent) LIKE '%chrome/%'
+      AND CAST(SUBSTR(lower(user_agent), INSTR(lower(user_agent), 'chrome/') + 7,
+               INSTR(SUBSTR(lower(user_agent), INSTR(lower(user_agent), 'chrome/') + 7), '.') - 1
+             ) AS INTEGER) > 150 THEN 'strange'
     ELSE 'human'
   END`;
 
