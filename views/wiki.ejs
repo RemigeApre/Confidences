@@ -21,7 +21,7 @@
     <%# ─── SIDEBAR CATÉGORIE ────────────────────────────────────────────── %>
     <%# Sur desktop : panneau fixe à gauche, pleine hauteur, sans pousser  %>
     <%# la grille centrale. Sur mobile : tiroir rétracté depuis la gauche. %>
-    <aside class="wiki-cat-sidebar" id="mobile-filter-sidebar">
+    <aside class="wiki-cat-sidebar wiki-cat-entrance-init" id="mobile-filter-sidebar">
       <button type="button" class="mobile-filter-close" id="mobile-filter-close" aria-label="Fermer les filtres">&times;</button>
 
       <%# ─ En-tête : flèche retour + nom + nombre ─ %>
@@ -155,10 +155,7 @@
           <% if (currentUser) { %>
             <button type="button" id="wiki-save-filter-btn" class="wiki-filter-reset-btn filter-profile-save-btn" hidden data-fr="Enregistrer le filtre" data-en="Save filter">Enregistrer le filtre</button>
           <% } %>
-          <button type="button" id="wiki-reset-filters" class="wiki-filter-reset-btn wiki-filter-reset-btn--danger" data-fr="Réinitialiser les filtres" data-en="Reset filters">R&eacute;initialiser les filtres</button>
-          <% if (currentUser) { %>
-            <button type="button" id="wiki-explore-btn" class="wiki-filter-reset-btn wiki-explore-btn" data-fr="Explorer l'inconnu" data-en="Explore the unknown">Explorer l&rsquo;inconnu</button>
-          <% } %>
+          <button type="button" id="wiki-reset-filters" class="wiki-filter-reset-btn wiki-filter-reset-btn--danger" data-fr="Réinitialiser" data-en="Reset">R&eacute;initialiser</button>
         </div>
 
       </div><%# /wiki-sidebar-body %>
@@ -261,7 +258,7 @@
 
   <%# ─── GRILLE ────────────────────────────────────────────────────────── %>
   <div class="wiki-pagination" id="wiki-pagination-top" hidden></div>
-  <div class="wiki-grid" id="wiki-list">
+  <div class="wiki-grid<%= lockedCategory ? ' wiki-cat-grid-init' : '' %>" id="wiki-list">
     <% if (!pages.length) { %>
       <p class="intro" data-fr="Aucune page pour l'instant." data-en="No pages yet.">Aucune page pour l&apos;instant.</p>
     <% } %>
@@ -304,6 +301,91 @@
     </aside>
   <% } %>
 </main>
+<style>
+/* ── Entrée page Codex catégorie — état initial via CSS (pas de flash) ── */
+.wiki-cat-entrance-init {
+  transform: translateX(-110%);
+  opacity: 0;
+}
+.wiki-cat-grid-init {
+  opacity: 0;
+}
+.wiki-cat-entrance-spinner {
+  display: flex; justify-content: center; align-items: center;
+  height: 54px; pointer-events: none;
+  transition: opacity 250ms ease; position: relative;
+}
+.wiki-cat-entrance-spinner svg { width: 32px; height: 32px; animation: _wcatspin .9s linear infinite; }
+@keyframes _wcatspin { to { transform: rotate(360deg); } }
+</style>
+<script nonce="<%= nonce %>">
+(function() {
+  'use strict';
+  // ── Transition smooth pour <details> ─────────────────────────────────
+  var DUR = 280;
+  function animateDetails(el) {
+    el.addEventListener('click', function(e) {
+      if (!e.target.closest('summary')) return;
+      e.preventDefault();
+      var isOpen = el.open;
+      var summary = el.querySelector('summary');
+      var content = summary ? summary.nextElementSibling : null;
+      if (!content) { el.open = !isOpen; return; }
+      summary.classList.toggle('is-open', !isOpen);
+      if (isOpen) {
+        var h = content.scrollHeight;
+        content.style.overflow = 'hidden';
+        content.style.height = h + 'px';
+        content.style.opacity = '1';
+        requestAnimationFrame(function() {
+          content.style.transition = 'height ' + DUR + 'ms ease, opacity ' + (DUR - 60) + 'ms ease';
+          content.style.height = '0';
+          content.style.opacity = '0';
+          setTimeout(function() { el.open = false; content.style.cssText = ''; }, DUR);
+        });
+      } else {
+        el.open = true;
+        var h = content.scrollHeight;
+        content.style.overflow = 'hidden';
+        content.style.height = '0';
+        content.style.opacity = '0';
+        requestAnimationFrame(function() {
+          content.style.transition = 'height ' + DUR + 'ms ease, opacity ' + (DUR - 60) + 'ms ease';
+          content.style.height = h + 'px';
+          content.style.opacity = '1';
+          setTimeout(function() { content.style.cssText = ''; }, DUR);
+        });
+      }
+    });
+  }
+  document.querySelectorAll('.wiki-sidebar-filter-details, .wiki-subpanel-details').forEach(animateDetails);
+
+  // ── Animation d'entrée ───────────────────────────────────────────────
+  (function() {
+    var sidebar = document.querySelector('.wiki-cat-entrance-init');
+    var grid    = document.querySelector('.wiki-cat-grid-init');
+    if (!sidebar) return;
+    // Attacher les transitions maintenant (après le premier paint) et animer
+    sidebar.style.transition = 'transform 370ms cubic-bezier(.25,.46,.45,.94), opacity 370ms ease';
+    if (grid) grid.style.transition = 'opacity 320ms ease';
+    var spinner = null;
+    if (grid) {
+      spinner = document.createElement('div');
+      spinner.className = 'wiki-cat-entrance-spinner';
+      spinner.innerHTML = '<svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3"><circle cx="16" cy="16" r="12"/></svg>';
+      spinner.innerHTML += '<svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round" stroke-dasharray="20 56" style="position:absolute;top:0;left:0"><circle cx="16" cy="16" r="12"/></svg>';
+      grid.parentNode.insertBefore(spinner, grid);
+    }
+    requestAnimationFrame(function() {
+      sidebar.classList.remove('wiki-cat-entrance-init');
+      setTimeout(function() {
+        if (spinner) { spinner.style.opacity = '0'; setTimeout(function() { spinner.remove(); }, 260); }
+        if (grid) grid.classList.remove('wiki-cat-grid-init');
+      }, 400);
+    });
+  })();
+})();
+</script>
 <script nonce="<%= nonce %>">window.GALLERY_CAN_EDIT = <%= (currentUser && currentUser.isAdmin) ? 'true' : 'false' %>;</script>
 <script nonce="<%= nonce %>" src="/wiki.js?v=<%= assetVersion %>"></script>
 <%- include('partials/codex-offline') %>
