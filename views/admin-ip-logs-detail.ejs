@@ -1,4 +1,5 @@
 <%- include('partials/head', { title: 'Admin : IP ' + ip, extraCss: ['admin.css'] }) %>
+<% var safeJSON = function(v) { return JSON.stringify(v).replace(/<\//g, '<\\/'); }; %>
 
 <%- include('partials/admin-nav') %>
 
@@ -264,7 +265,7 @@
 
 <script nonce="<%= nonce %>">
 (function() {
-  var ip = '<%- JSON.stringify(ip) %>';
+  var ip = '<%- safeJSON(ip) %>';
   try { ip = JSON.parse(ip); } catch(_) {}
 
   var _dispNames = null;
@@ -325,21 +326,21 @@
 
 <script nonce="<%= nonce %>">
 (function() {
-  var IP = <%- JSON.stringify(ip) %>;
+  var IP = <%- safeJSON(ip) %>;
 
   // ── Données statiques (côté serveur) pour la copie profil ────────────────
   var _profileData = {
     ip:          IP,
-    ua:          <%- JSON.stringify((_first.user_agent || '')) %>,
-    secChUa:     <%- JSON.stringify((_first.sec_ch_ua || '')) %>,
-    secPlatform: <%- JSON.stringify(((_first.sec_ch_ua_platform || '').replace(/^"|"$/g, ''))) %>,
-    lang:        <%- JSON.stringify(_lang) %>,
-    topRef:      <%- JSON.stringify(_topRefLabel) %>,
-    topRefUrl:   <%- JSON.stringify(_topRef) %>,
+    ua:          <%- safeJSON((_first.user_agent || '')) %>,
+    secChUa:     <%- safeJSON((_first.sec_ch_ua || '')) %>,
+    secPlatform: <%- safeJSON(((_first.sec_ch_ua_platform || '').replace(/^"|"$/g, ''))) %>,
+    lang:        <%- safeJSON(_lang) %>,
+    topRef:      <%- safeJSON(_topRefLabel) %>,
+    topRefUrl:   <%- safeJSON(_topRef) %>,
     pageCount:   <%= detail.length %>,
-    userId:      <%- JSON.stringify(String(_first.user_id || '')) %>,
-    devices: <%- JSON.stringify((devices || []).map(function(d) { return { key: d.device_key, ua: d.user_agent, hits: d.hits }; })) %>,
-    notes:   <%- JSON.stringify((notes || []).map(function(n) { return { dk: n.device_key, text: n.note, at: n.created_at }; })) %>,
+    userId:      <%- safeJSON(String(_first.user_id || '')) %>,
+    devices: <%- safeJSON((devices || []).map(function(d) { return { key: d.device_key, ua: d.user_agent, hits: d.hits }; })) %>,
+    notes:   <%- safeJSON((notes || []).map(function(n) { return { dk: n.device_key, text: n.note, at: n.created_at }; })) %>,
   };
   var _geoData = {}; // rempli par le fetch
 

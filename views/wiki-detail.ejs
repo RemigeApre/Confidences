@@ -1,4 +1,7 @@
 <%
+  /* safeJSON : JSON.stringify avec échappement de </ pour éviter l'injection
+     hors des blocs <script> (ex: title contenant "</script>").         */
+  var safeJSON = function(v) { return JSON.stringify(v).replace(/<\//g, '<\\/'); };
   var _wdRawDesc = ((page.content || '')
     .replace(/^#+\s+/gm, '').replace(/\*\*?|__?/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -104,8 +107,8 @@
     var WD_CAT_EN = { partenaires: 'Partners', position: 'Position', fantasmes: 'Fantasies', pratique: 'Practice', objets: 'Objects', lieux: 'Places', classique: 'Classic', hardcore: 'Hardcore', bdsm: 'BDSM', jeux_role: 'Role-play', fantaisie: 'Fantasy' };
   %>
 
-  <script id="wiki-existing-pages" type="application/json"><%- JSON.stringify(pages.map(function(p){ return { id: p.id, title: p.title, category: p.category, extraCats: p.extraCategories || [], rating: p.rating || 0, date: new Date(p.updatedAt).getTime() }; })) %></script>
-  <script id="wiki-current-page-meta" type="application/json"><%- JSON.stringify({ id: page.id, category: page.category }) %></script>
+  <script id="wiki-existing-pages" type="application/json"><%- safeJSON(pages.map(function(p){ return { id: p.id, title: p.title, category: p.category, extraCats: p.extraCategories || [], rating: p.rating || 0, date: new Date(p.updatedAt).getTime() }; })) %></script>
+  <script id="wiki-current-page-meta" type="application/json"><%- safeJSON({ id: page.id, category: page.category }) %></script>
 
   <article class="wiki-detail" style="--ch-hue: <%= cat ? cat.hue : 220 %>">
 
@@ -1017,7 +1020,7 @@
               <ol class="wiki-sources-list wiki-ymyl-sources">
                 <% pm.medical_sources.forEach(function(src) { %>
                   <li class="wiki-sources-item">
-                    <% if (src.url) { %><a href="<%= src.url %>" class="wiki-sources-link" target="_blank" rel="noopener noreferrer"><%- src.label || src.url %></a><% } else { %><span class="wiki-sources-label"><%- src.label %></span><% } %>
+                    <% if (src.url) { %><a href="<%= src.url %>" class="wiki-sources-link" target="_blank" rel="noopener noreferrer"><%= src.label || src.url %></a><% } else { %><span class="wiki-sources-label"><%= src.label %></span><% } %>
                     <% if (src.authors || src.year) { %><span class="wiki-sources-meta"><% if (src.authors) { %><span class="wiki-sources-authors"><%= src.authors %></span><% } %><% if (src.year) { %><span class="wiki-sources-year">(<%= src.year %>)</span><% } %></span><% } %>
                   </li>
                 <% }) %>
@@ -1035,7 +1038,7 @@
               <ol class="wiki-sources-list wiki-ymyl-sources">
                 <% pm.psychologique_sources.forEach(function(src) { %>
                   <li class="wiki-sources-item">
-                    <% if (src.url) { %><a href="<%= src.url %>" class="wiki-sources-link" target="_blank" rel="noopener noreferrer"><%- src.label || src.url %></a><% } else { %><span class="wiki-sources-label"><%- src.label %></span><% } %>
+                    <% if (src.url) { %><a href="<%= src.url %>" class="wiki-sources-link" target="_blank" rel="noopener noreferrer"><%= src.label || src.url %></a><% } else { %><span class="wiki-sources-label"><%= src.label %></span><% } %>
                     <% if (src.authors || src.year) { %><span class="wiki-sources-meta"><% if (src.authors) { %><span class="wiki-sources-authors"><%= src.authors %></span><% } %><% if (src.year) { %><span class="wiki-sources-year">(<%= src.year %>)</span><% } %></span><% } %>
                   </li>
                 <% }) %>
@@ -1052,9 +1055,9 @@
               <% pm.sources.forEach(function(src, i) { %>
                 <li class="wiki-sources-item">
                   <% if (src.url) { %>
-                    <a href="<%= src.url %>" class="wiki-sources-link" target="_blank" rel="noopener noreferrer"><%- src.label || src.url %></a>
+                    <a href="<%= src.url %>" class="wiki-sources-link" target="_blank" rel="noopener noreferrer"><%= src.label || src.url %></a>
                   <% } else { %>
-                    <span class="wiki-sources-label"><%- src.label %></span>
+                    <span class="wiki-sources-label"><%= src.label %></span>
                   <% } %>
                   <% if (src.authors || src.year) { %>
                     <span class="wiki-sources-meta">
@@ -1384,7 +1387,7 @@
   </article>
 </main>
 <script nonce="<%= nonce %>">window.GALLERY_CAN_EDIT = <%= (currentUser && currentUser.isAdmin) ? 'true' : 'false' %>;</script>
-<script id="wiki-pos-images-data" type="application/json"><%- JSON.stringify(pm.positional_images || []) %></script>
+<script id="wiki-pos-images-data" type="application/json"><%- safeJSON(pm.positional_images || []) %></script>
 <script nonce="<%= nonce %>">
 (function () {
   try {
@@ -1463,7 +1466,7 @@ window.IRREALISTE_MODE = 'visible';
 
 <script nonce="<%= nonce %>">
 (function () {
-  var _sfwPaths = <%- JSON.stringify(page.sfwImagePaths || []) %>;
+  var _sfwPaths = <%- safeJSON(page.sfwImagePaths || []) %>;
 
   // Ouvre le lightbox galerie complet (favoris, note, infos…) pour n'importe quelle src.
   function openGalleryLightbox(src) {
@@ -1692,7 +1695,7 @@ window.IRREALISTE_MODE = 'visible';
 </script>
 
 <script nonce="<%= nonce %>">
-window.WIKI_CONTENT = <%- JSON.stringify({
+window.WIKI_CONTENT = <%- safeJSON({
   content:           { fr: page.content || '', en: (translationsEn && translationsEn.content) || '' },
   meta_scenario:     { fr: (page.meta && page.meta.scenario) || '', en: (translationsEn && translationsEn.meta_scenario) || '' },
   meta_orce_content: { fr: (page.meta && page.meta.orce_content) || '', en: (translationsEn && translationsEn.meta_orce_content) || '' },
@@ -1703,9 +1706,9 @@ window.WIKI_CONTENT = <%- JSON.stringify({
 <script nonce="<%= nonce %>">
 (function () {
   var PAGE_ID   = <%= page.id %>;
-  var PAGE_TITLE = <%- JSON.stringify(page.title) %>;
-  var PAGE_CAT  = <%- JSON.stringify((cat && cat.label) || page.category) %>;
-  var PAGE_TAGS = <%- JSON.stringify(page.tags || []) %>;
+  var PAGE_TITLE = <%- safeJSON(page.title) %>;
+  var PAGE_CAT  = <%- safeJSON((cat && cat.label) || page.category) %>;
+  var PAGE_TAGS = <%- safeJSON(page.tags || []) %>;
   var PAGE_URL  = window.location.origin + '/wiki/' + PAGE_ID;
   var PAGE_MD_URL = window.location.origin + '/wiki/' + PAGE_ID + '.md';
 
@@ -1821,7 +1824,12 @@ window.WIKI_CONTENT = <%- JSON.stringify({
       });
       cu(); return out.join('\n');
     }
-    if(/^\s*<[a-zA-Z]/.test(text)||/<(?:h[1-6]|p|div|ul|ol|li|strong|em|a\s|hr|br)\b/i.test(text)) return text;
+    if(/^\s*<[a-zA-Z]/.test(text)||/<(?:h[1-6]|p|div|ul|ol|li|strong|em|a\s|hr|br)\b/i.test(text)) {
+      // HTML legacy — retirer attributs d'événements et javascript: URLs avant innerHTML
+      return text
+        .replace(/\s+on\w+\s*=\s*(['"])[^'"]*\1/gi, '')
+        .replace(/(href|src|action)\s*=\s*(['"])javascript:[^'"]*\2/gi, '$1=$2#$2');
+    }
     var ls=text.split('\n'), sects=[{h:null,ls:[]}];
     ls.forEach(function(l){ var el=esc(l); if(/^## /.test(el)){sects.push({h:inl(el.slice(3)),ls:[]});}else{sects[sects.length-1].ls.push(el);} });
     return sects.map(function(s,i){ var b=renderLines(s.ls); return i===0?b:'<details class="wiki-section"><summary class="wiki-section-summary">'+s.h+'</summary><div class="wiki-section-body">'+b+'</div></details>'; }).join('\n');
@@ -1974,8 +1982,8 @@ window.WIKI_CONTENT = <%- JSON.stringify({
     ]
   };
 %>
-<script type="application/ld+json"><%- JSON.stringify(_wdJsonLd) %></script>
-<script type="application/ld+json"><%- JSON.stringify(_wdBreadcrumb) %></script>
+<script type="application/ld+json"><%- safeJSON(_wdJsonLd) %></script>
+<script type="application/ld+json"><%- safeJSON(_wdBreadcrumb) %></script>
 <%
   // ── Schema.org MedicalWebPage ──────────────────────────────────────────────
   // Activé si l'article contient une note médicale ou psychologique : signale
@@ -2002,7 +2010,7 @@ window.WIKI_CONTENT = <%- JSON.stringify({
       };
     }
 %>
-<script type="application/ld+json"><%- JSON.stringify(_wdMedPage) %></script>
+<script type="application/ld+json"><%- safeJSON(_wdMedPage) %></script>
 <% } %>
 <%
   // ── Schema.org QAPage ──────────────────────────────────────────────────────
@@ -2028,7 +2036,7 @@ window.WIKI_CONTENT = <%- JSON.stringify({
     },
   };
 %>
-<script type="application/ld+json"><%- JSON.stringify(_wdQA) %></script>
+<script type="application/ld+json"><%- safeJSON(_wdQA) %></script>
 
 <script nonce="<%= nonce %>">
 (function () {
@@ -2087,7 +2095,7 @@ window.WIKI_CONTENT = <%- JSON.stringify({
   var submitBtn = document.getElementById('wiki-poll-submit');
   var slug    = block.dataset.slug;
   var needSex = !!document.getElementById('wiki-poll-sex-row');
-  var userSexFixed = <%- JSON.stringify(userSex || '') %>;
+  var userSexFixed = <%- safeJSON(userSex || '') %>;
 
   var answers = { sex: userSexFixed || null, age_range: null, fantasme: null, pratique: null, pratique_recoit: null, pratique_donne: null };
 

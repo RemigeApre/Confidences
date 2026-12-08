@@ -55,6 +55,7 @@ const {
 const { requireUser, requireUserJson, requireAdmin } = require("../auth");
 const { generateThumb, deleteThumb } = require("../thumbs");
 const { filterOff, specialTagOf, isOffForUser } = require("../specialContent");
+const { sanitizeUploadsMiddleware } = require("../strip-exif");
 
 const CATEGORIES = [
   { key: "position",    label: "Positions",   hue: 270 },
@@ -245,7 +246,7 @@ function buildGalleryRouter(config) {
   // chacun devient une fiche indépendante (notable/masquable/collectionnable
   // séparément). Le seul regroupement possible reste manuel et explicite,
   // via les Séries (voir /galerie/series) — jamais automatique à l'upload.
-  router.post("/", requireAdmin, upload.array("images", 30), (req, res) => {
+  router.post("/", requireAdmin, upload.array("images", 30), sanitizeUploadsMiddleware, (req, res) => {
     const files = req.files || [];
     if (!files.length) return res.redirect("/galerie");
     const title = String(req.body.title || "").trim();
@@ -361,7 +362,7 @@ function buildGalleryRouter(config) {
     res.render("gallery-batch", { config, allTags, authors, parodies, categories: CATEGORIES });
   });
 
-  router.post("/batch", requireAdmin, upload.any(), (req, res) => {
+  router.post("/batch", requireAdmin, upload.any(), sanitizeUploadsMiddleware, (req, res) => {
     const imgFiles = (req.files || []).filter((f) => f.fieldname === "images");
     if (!imgFiles.length) return res.redirect("/galerie/batch");
 
@@ -587,7 +588,7 @@ function buildGalleryRouter(config) {
   // fichier dans la fiche éditée, il devient sa propre fiche indépendante
   // (mêmes métadonnées que celle en cours d'édition). Cette fiche-ci ne
   // fait que retirer les images décochées, jamais en accueillir de nouvelles.
-  router.post("/:id", requireAdmin, upload.array("images", 30), (req, res) => {
+  router.post("/:id", requireAdmin, upload.array("images", 30), sanitizeUploadsMiddleware, (req, res) => {
     const id = Number(req.params.id);
     const image = Number.isInteger(id) ? getGalleryImage(id) : null;
     if (!image) return res.redirect("/galerie");

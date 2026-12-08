@@ -70,6 +70,7 @@ const _POLL_SALT = process.env.POLL_SALT || "lq-poll-2025";
 const { requireUser, requireUserJson, requireAdmin } = require("../auth");
 const { generateThumb } = require("../thumbs");
 const { filterOff, isOffForUser, specialTagOf } = require("../specialContent");
+const { sanitizeUploadsMiddleware } = require("../strip-exif");
 
 // ── Rate limiter par utilisateur pour les routes d'action ────────────────
 // Limite les routes /react et /note à 60 appels/min par userId
@@ -333,12 +334,22 @@ function parseSources(raw) {
   let arr = [];
   try { arr = JSON.parse(raw); } catch (_) { return []; }
   if (!Array.isArray(arr)) return [];
-  return arr.slice(0, 20).map((s) => ({
-    label:   String(s.label   || "").slice(0, 500).trim(),
-    url:     String(s.url     || "").slice(0, 500).trim(),
-    authors: String(s.authors || "").slice(0, 300).trim(),
-    year:    String(s.year    || "").slice(0,  10).trim(),
-  })).filter((s) => s.label || s.url);
+  return arr.slice(0, 20).map((s) => {
+    const rawUrl = String(s.url || "").slice(0, 500).trim();
+    let safeUrl = "";
+    if (rawUrl) {
+      try {
+        const u = new URL(rawUrl);
+        if (/^https?:$/.test(u.protocol)) safeUrl = rawUrl;
+      } catch (_) {}
+    }
+    return {
+      label:   String(s.label   || "").slice(0, 500).trim(),
+      url:     safeUrl,
+      authors: String(s.authors || "").slice(0, 300).trim(),
+      year:    String(s.year    || "").slice(0,  10).trim(),
+    };
+  }).filter((s) => s.label || s.url);
 }
 
 // Valide les auteurs secondaires : [{slug, role}], max 10 entrées.
@@ -892,7 +903,7 @@ function buildWikiRouter(config) {
     res.send(out);
   });
 
-  router.post("/", requireAdmin, upload.any(), (req, res) => {
+  router.post("/", requireAdmin, upload.any(), sanitizeUploadsMiddleware, (req, res) => {
     const title = String(req.body.title || "").trim();
     if (!title) return res.redirect("/wiki");
 
@@ -1212,7 +1223,7 @@ function buildWikiRouter(config) {
     res.render("wiki-form", { config, page, pages, allTags, returnTo, editLang, translations, codexAuthors, codexAuthorMain, parentPage: parentPage || null, ...CTX });
   });
 
-  router.post("/:id", requireAdmin, upload.any(), (req, res) => {
+  router.post("/:id", requireAdmin, upload.any(), sanitizeUploadsMiddleware, (req, res) => {
     const { page: existing } = findPageByParam(req.params.id);
     if (!existing) return res.redirect("/wiki");
     const id = existing.id;

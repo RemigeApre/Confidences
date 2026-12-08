@@ -1,5 +1,6 @@
 <%- include('partials/head', { title: lockedCategory ? (lockedCategory.label + ' — Codex Confidence') : 'Codex — Recherche | Confidence' }) %>
 <%
+  var safeJSON = function(v) { return JSON.stringify(v).replace(/<\//g, '<\\/'); };
   var WK_CAT_EN = {
     partenaires: 'Partners', position: 'Position', fantasmes: 'Fantasies',
     pratique: 'Practice', objets: 'Objects', lieux: 'Places',
@@ -268,7 +269,7 @@
   </div>
   <div class="wiki-pagination" id="wiki-pagination" hidden></div>
   <%# Sous-catégories par catégorie (pour la recherche côté client) %>
-  <script id="wiki-subcats-data" type="application/json"><%- JSON.stringify({
+  <script id="wiki-subcats-data" type="application/json"><%- safeJSON({
     pratique:  (pratiquesSubs  || []).map(function(s){ return { key: s.key, label: s.label }; }),
     objets:    (objetsSubs     || []).map(function(s){ return { key: s.key, label: s.label }; }),
     fantasmes: (fantasmesSubs  || []).map(function(s){ return { key: s.key, label: s.label }; }),
@@ -276,7 +277,7 @@
   }) %></script>
 
   <% if (currentUser && currentUser.isAdmin && lockedCategory) { %>
-    <script id="wiki-existing-pages" type="application/json"><%- JSON.stringify(allPagesMin) %></script>
+    <script id="wiki-existing-pages" type="application/json"><%- safeJSON(allPagesMin) %></script>
 
     <%
       var TODO_CAT_ORDER = ['position','lieux','partenaires','jeu_de_role','tenues','objets','pratique','fantasmes','autre'];
@@ -284,7 +285,7 @@
         return categories.find(function(c){ return c.key === k; });
       }).filter(Boolean);
     %>
-    <script id="wiki-todo-cats" type="application/json"><%- JSON.stringify(todoCategories.map(function(c){
+    <script id="wiki-todo-cats" type="application/json"><%- safeJSON(todoCategories.map(function(c){
       return { key: c.key, label: c.label, hue: c.hue };
     })) %></script>
 

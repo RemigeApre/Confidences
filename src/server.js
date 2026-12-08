@@ -158,8 +158,8 @@ app.use(function servePrecompressed(req, res, next) {
 // fourni), donc tout partait "brut" sur le reseau.
 app.use(compression());
 
-app.use(express.urlencoded({ extended: false }));
-app.use(express.json());
+app.use(express.urlencoded({ extended: false, limit: '2mb' }));
+app.use(express.json({ limit: '2mb' }));
 
 // Version des assets = hash du contenu reel de public/, calcule une seule
 // fois au demarrage. Avant, c'etait `Date.now()` : ca cassait le cache a
