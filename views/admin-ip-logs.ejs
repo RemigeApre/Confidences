@@ -4,16 +4,25 @@
 
 <style>
 /* ── Layout ─────────────────────────────────────────────────────────────── */
-.ipl-sidebar{position:fixed;left:0;top:var(--adm-nav-h);bottom:0;width:calc((100vw - 1060px)/2);min-width:210px;max-width:320px;display:flex;flex-direction:column;background:linear-gradient(180deg,#1a1a2e 0%,#141420 100%);border-right:1px solid rgba(255,255,255,.07);overflow-y:auto;z-index:5;padding:1.25rem 1rem 3rem}
-.ipl-wrap{padding:1.25rem 1.5rem 5rem;max-width:1060px;margin:0 auto}
+.ipl-sidebar{position:fixed;left:0;top:var(--adm-nav-h);bottom:0;width:calc((100vw - 1180px)/2);min-width:210px;max-width:320px;display:flex;flex-direction:column;background:linear-gradient(180deg,#1a1a2e 0%,#141420 100%);border-right:1px solid rgba(255,255,255,.07);overflow-y:auto;z-index:5;padding:1.25rem 1rem 3rem}
+.ipl-wrap{padding:1.25rem 1.5rem 5rem;max-width:1180px;margin:0 auto}
+/* ── Score bot ───────────────────────────────────────────────────────────── */
+.ipl-bot-score{display:inline-block;font-size:.6rem;font-weight:700;padding:.1rem .35rem;border-radius:3px;margin-left:.3rem;vertical-align:middle;font-variant-numeric:tabular-nums}
+.ipl-bot-score--low{background:rgba(74,222,128,.12);color:#4ade80}
+.ipl-bot-score--mid{background:rgba(249,115,22,.15);color:#fb923c}
+.ipl-bot-score--high{background:rgba(239,68,68,.18);color:#f87171}
+/* ── Badge navigation privée ─────────────────────────────────────────────── */
+.ipl-priv{display:inline-block;font-size:.58rem;font-weight:700;padding:.1rem .35rem;border-radius:3px;background:rgba(167,139,250,.15);color:#a78bfa;margin-left:.3rem;vertical-align:middle;letter-spacing:.02em;white-space:nowrap}
 /* ── Sidebar content ─────────────────────────────────────────────────────── */
-.ipl-sb-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin:0 0 .6rem}
+.ipl-sb-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin:0 0 .6rem;text-align:center}
 .ipl-sb-section{margin-bottom:1.4rem}
 .ipl-range-btn{display:block;width:100%;text-align:left;font-size:.78rem;padding:.35rem .6rem;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:rgba(255,255,255,.5);cursor:pointer;text-decoration:none;transition:background .1s,color .1s;margin-bottom:.3rem}
 .ipl-range-btn:hover,.ipl-range-btn.active{background:rgba(255,255,255,.1);color:#e2e8f0;border-color:rgba(255,255,255,.18)}
-.ipl-filter-btn{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;font-size:.78rem;padding:.35rem .6rem;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:rgba(255,255,255,.5);cursor:pointer;transition:background .1s,color .1s;margin-bottom:.3rem}
+.ipl-type-filter-wrap{display:flex;flex-direction:column;gap:.3rem}
+.ipl-filter-btn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;text-align:center;font-size:.78rem;padding:.35rem .6rem;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:rgba(255,255,255,.5);cursor:pointer;transition:background .1s,color .1s,border-color .1s}
 .ipl-filter-btn:hover{background:rgba(255,255,255,.08);color:#e2e8f0}
 .ipl-filter-btn.active{background:rgba(99,179,237,.12);border-color:rgba(99,179,237,.3);color:#7dd3fc}
+.ipl-filter-btn[data-type-filter="all"].active{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18);color:#e2e8f0}
 .ipl-filter-btn .ipl-type{font-size:.6rem;padding:.1rem .4rem}
 .ipl-country-select{width:100%;font-size:.78rem;padding:.35rem .5rem;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:#1e1e2e;color:#e2e8f0;cursor:pointer;outline:none}
 .ipl-sb-count{font-size:.68rem;color:rgba(255,255,255,.3);margin-top:.5rem}
@@ -23,14 +32,14 @@
 /* ── Table ───────────────────────────────────────────────────────────────── */
 .ipl-empty{color:rgba(255,255,255,.3);font-size:.9rem;text-align:center;padding:3rem 0}
 .ipl-table{width:100%;border-collapse:collapse}
-.ipl-table th{border-bottom:1px solid rgba(255,255,255,.07);padding:.45rem .6rem;text-align:center;white-space:nowrap}
-.ipl-sort-btn{background:none;border:none;cursor:pointer;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.45);padding:0;display:inline-flex;align-items:center;gap:.3rem;transition:color .1s}
+.ipl-table th{border-bottom:1px solid rgba(255,255,255,.07);padding:.6rem .9rem;text-align:center;white-space:nowrap}
+.ipl-sort-btn{background:none;border:none;cursor:pointer;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.45);padding:0;display:inline-flex;align-items:center;gap:.3rem;transition:color .1s}
 .ipl-sort-btn:hover{color:#e2e8f0}
 .ipl-sort-btn.active{color:#7dd3fc}
 .ipl-sort-arrow{font-size:.6rem;opacity:.5}
 .ipl-sort-btn.active .ipl-sort-arrow{opacity:1}
-.ipl-table th.no-sort{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.35)}
-.ipl-table td{padding:.42rem .6rem;border-bottom:1px solid rgba(255,255,255,.04);font-size:.78rem;color:rgba(255,255,255,.65);vertical-align:middle;text-align:center}
+.ipl-table th.no-sort{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.35)}
+.ipl-table td{padding:.6rem .9rem;border-bottom:1px solid rgba(255,255,255,.04);font-size:.83rem;color:rgba(255,255,255,.65);vertical-align:middle;text-align:center}
 .ipl-table td.ipl-ip,.ipl-table td.ipl-model-cell,.ipl-table td.ipl-isp-cell,.ipl-table td.ipl-ua{text-align:left}
 .ipl-table tr:hover td{background:rgba(255,255,255,.025)}
 /* ── Type badges — couleur pleine, rectangulaire, sans icone ────────────── */
@@ -107,13 +116,14 @@
 
   <div class="ipl-sb-section">
     <p class="ipl-sb-title">Type</p>
-    <% var _fbase = '?h=' + hours + '&sort=' + sort + '&dir=' + dir; %>
-    <a href="<%= _fbase %>&type=all"       class="ipl-filter-btn<%= type==='all'       ? ' active':'' %>">Tous</a>
-    <a href="<%= _fbase %>&type=confirmed" class="ipl-filter-btn<%= type==='confirmed' ? ' active':'' %>"><span class="ipl-type ipl-type--confirmed">★ Utilisateur</span></a>
-    <a href="<%= _fbase %>&type=human"     class="ipl-filter-btn<%= type==='human'     ? ' active':'' %>"><span class="ipl-type ipl-type--human">● Visiteur</span></a>
-    <a href="<%= _fbase %>&type=legit"     class="ipl-filter-btn<%= type==='legit'     ? ' active':'' %>"><span class="ipl-type ipl-type--legit">✓ Bot l&eacute;gitime</span></a>
-    <a href="<%= _fbase %>&type=scraper"   class="ipl-filter-btn<%= type==='scraper'   ? ' active':'' %>"><span class="ipl-type ipl-type--scraper">⚡ Scraper</span></a>
-    <a href="<%= _fbase %>&type=strange"   class="ipl-filter-btn<%= type==='strange'   ? ' active':'' %>"><span class="ipl-type ipl-type--strange">⚠ IP &Eacute;trange</span></a>
+    <div class="ipl-type-filter-wrap" id="ipl-type-filters">
+      <button class="ipl-filter-btn active" data-type-filter="all">Tous</button>
+      <button class="ipl-filter-btn" data-type-filter="confirmed"><span class="ipl-type ipl-type--confirmed">★ Utilisateur</span></button>
+      <button class="ipl-filter-btn" data-type-filter="human"><span class="ipl-type ipl-type--human">&#9679; Visiteur</span></button>
+      <button class="ipl-filter-btn" data-type-filter="legit"><span class="ipl-type ipl-type--legit">&#10003; Bot l&eacute;gitime</span></button>
+      <button class="ipl-filter-btn" data-type-filter="scraper"><span class="ipl-type ipl-type--scraper">&#9889; Scraper</span></button>
+      <button class="ipl-filter-btn" data-type-filter="strange"><span class="ipl-type ipl-type--strange">&#9888; IP &Eacute;trange</span></button>
+    </div>
   </div>
 
   <div class="ipl-sb-section" id="ipl-country-group" style="display:none">
@@ -236,7 +246,7 @@
         var _langMap = {fr:'fr',en:'gb',de:'de',es:'es',it:'it',pt:'pt',nl:'nl',pl:'pl',ru:'ru',ar:'sa',zh:'cn',ja:'jp',ko:'kr',sv:'se',da:'dk',fi:'fi',nb:'no',tr:'tr',cs:'cz',ro:'ro',hu:'hu',uk:'ua',el:'gr',vi:'vn',th:'th'};
         var _langFlag = _langMap[_langCode] || '';
       %>
-      <tr class="ipl-row" data-ip="<%= row.ip %>" data-ua="<%= (row.user_agent || '').replace(/"/g,'&quot;') %>" data-hits="<%= row.hits %>" data-userid="<%= row.user_id || '' %>" data-lastseen="<%= row.last_seen %>" data-type="<%= row.computed_type %>" data-manualtype="<%= row.manual_type || '' %>" data-analysed="<%= row.analysed ? '1' : '' %>" data-referer="<%= (row.referer || '').replace(/"/g,'&quot;').slice(0,200) %>">
+      <tr class="ipl-row" data-ip="<%= row.ip %>" data-ua="<%= (row.user_agent || '').replace(/"/g,'&quot;') %>" data-hits="<%= row.hits %>" data-userid="<%= row.user_id || '' %>" data-lastseen="<%= row.last_seen %>" data-type="<%= row.computed_type %>" data-manualtype="<%= row.manual_type || '' %>" data-analysed="<%= row.analysed ? '1' : '' %>" data-referer="<%= (row.referer || '').replace(/"/g,'&quot;').slice(0,200) %>" data-private="<%= row.is_private ? '1' : '' %>">
         <td class="ipl-type-cell"></td>
         <td class="ipl-ip">
           <a href="/ponhgup/ip-logs/<%= encodeURIComponent(row.ip) %>"><%= row.ip %></a>
@@ -366,12 +376,17 @@
     return 'human';
   }
 
-  function typeLabel(type) {
-    if (type === 'strange')   return '<span class="ipl-type ipl-type--strange">Etrange</span>';
-    if (type === 'scraper')   return '<span class="ipl-type ipl-type--scraper">Scraper</span>';
-    if (type === 'legit')     return '<span class="ipl-type ipl-type--legit">Bot</span>';
-    if (type === 'confirmed') return '<span class="ipl-type ipl-type--confirmed">Utilisateur</span>';
-    return '<span class="ipl-type ipl-type--human">Visiteur</span>';
+  function typeLabel(type, score, isPrivate) {
+    var badge = '';
+    if (type === 'strange')   badge = '<span class="ipl-type ipl-type--strange">Etrange</span>';
+    else if (type === 'scraper')   badge = '<span class="ipl-type ipl-type--scraper">Scraper</span>';
+    else if (type === 'legit')     badge = '<span class="ipl-type ipl-type--legit">Bot</span>';
+    else if (type === 'confirmed') badge = '<span class="ipl-type ipl-type--confirmed">Utilisateur</span>';
+    else                           badge = '<span class="ipl-type ipl-type--human">Visiteur</span>';
+    var scoreClass = score >= 8 ? 'high' : score >= 4 ? 'mid' : 'low';
+    var scoreBadge = '<span class="ipl-bot-score ipl-bot-score--' + scoreClass + '">' + score + '</span>';
+    var privBadge = isPrivate ? '<span class="ipl-priv">Priv.</span>' : '';
+    return badge + scoreBadge + privBadge;
   }
 
   function typeOrder(type) {
@@ -431,11 +446,14 @@
     var clientType = classifyUA(ua, hits, IPL_HOURS, hasUserId, referer, ip);
     var type = (serverType === 'human' && clientType !== 'human') ? clientType : serverType;
     var isManual = !!manualType;
+    var isPrivate = row.dataset.private === '1';
+    var score = botScore(ua, hits, IPL_HOURS, referer, ip);
     row.classList.add('ipl-row--' + type);
     row.dataset.typeOrder = typeOrder(type);
+    row.dataset.finalType = type;
 
     var typeCell = row.querySelector('.ipl-type-cell');
-    typeCell.innerHTML = typeLabel(type);
+    typeCell.innerHTML = typeLabel(type, score, isPrivate);
     if (isManual) typeCell.querySelector('.ipl-type').classList.add('ipl-type--manual');
 
     row.querySelector('.ipl-model-cell').textContent = parseDeviceType(ua);
@@ -443,16 +461,41 @@
     row.querySelector('.ipl-isp-cell').textContent = ispVal === '—' ? '' : ispVal;
   });
 
-  // ── 5. Filtre pays (client-side — geo async uniquement) ───────────────────
+  // ── 5. Filtres client-side (pays + type) ─────────────────────────────────
 
   var currentCountry = '';
+  var activeTypes = new Set();
 
-  function applyCountryFilter() {
+  function applyFilters() {
     rows.forEach(function(r) {
       var countryOk = !currentCountry || r.dataset.country === currentCountry;
-      r.classList.toggle('ipl-row--hidden', !countryOk);
+      var t = r.dataset.finalType || r.dataset.type || 'human';
+      var typeOk = activeTypes.size === 0 || activeTypes.has(t);
+      r.classList.toggle('ipl-row--hidden', !(countryOk && typeOk));
     });
   }
+
+  // Type filter multi-select
+  var typeFilterBtns = document.querySelectorAll('[data-type-filter]');
+  typeFilterBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var t = btn.dataset.typeFilter;
+      if (t === 'all') {
+        activeTypes.clear();
+      } else {
+        if (activeTypes.has(t)) activeTypes.delete(t);
+        else activeTypes.add(t);
+      }
+      // Update button states
+      typeFilterBtns.forEach(function(b) {
+        if (b.dataset.typeFilter === 'all') b.classList.toggle('active', activeTypes.size === 0);
+        else b.classList.toggle('active', activeTypes.has(b.dataset.typeFilter));
+      });
+      applyFilters();
+    });
+  });
+
+  function applyCountryFilter() { applyFilters(); }
 
   // ── 6. Géolocalisation ───────────────────────────────────────────────────
 
@@ -558,7 +601,7 @@
   if (countrySelect) {
     countrySelect.addEventListener('change', function() {
       currentCountry = countrySelect.value;
-      applyCountryFilter();
+      applyFilters();
     });
   }
 

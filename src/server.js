@@ -33,6 +33,7 @@ const {
   getUserById, isScanPath,
   getTranslation, getTranslationsForEntity, getFieldTranslationsByEntity,
   recordIpLog,
+  setIpPrivate,
   getLootboxCount,
   listCodexAuthors,
   getCodexAuthorBySlug,
@@ -347,6 +348,13 @@ app.use((req, res, next) => {
     }
   }
   next();
+});
+
+// Détection mode navigation privée : POST depuis le client, sans auth requise
+app.post('/ip-private', (req, res) => {
+  const ip = (req.ip || '').replace(/^::ffff:/, '');
+  if (ip) setIpPrivate(ip);
+  res.json({ ok: true });
 });
 
 // Compte les lootboxes en attente une seule fois par requête GET et l'injecte

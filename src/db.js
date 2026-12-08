@@ -3703,6 +3703,7 @@ try { db.exec("ALTER TABLE ip_logs ADD COLUMN accept_language    TEXT NOT NULL D
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua          TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua_platform TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN device_key         TEXT NOT NULL DEFAULT ''"); } catch(_) {}
+try { db.exec("ALTER TABLE ip_logs ADD COLUMN is_private         INTEGER"); } catch(_) {}
 
 // Rétroactif : tout IP dont un referer commence par "<span class=" → bot_unknown (priorité absolue)
 try {
@@ -3723,6 +3724,11 @@ const _crypto = require('crypto');
 function _deviceKey(ua) {
   if (!ua) return '';
   return _crypto.createHash('sha1').update(ua).digest('hex').slice(0, 8);
+}
+
+function setIpPrivate(ip) {
+  if (!ip) return;
+  db.prepare(`UPDATE ip_logs SET is_private = 1 WHERE ip = ? AND created_at >= datetime('now', '-15 minutes') AND (is_private IS NULL OR is_private = 0)`).run(ip);
 }
 
 function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secChUa, secChUaPlatform) {
@@ -3821,6 +3827,7 @@ function getIpSummary(hours, page, filters = {}) {
              MAX(l.accept_language) AS accept_language,
              MAX(l.sec_ch_ua)       AS sec_ch_ua,
              MAX(l.sec_ch_ua_platform) AS sec_ch_ua_platform,
+             MAX(CASE WHEN l.is_private = 1 THEN 1 ELSE 0 END) AS is_private,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
              m.manual_type AS manual_type,
              COALESCE(m.analysed, 0) AS analysed
@@ -3859,6 +3866,7 @@ function getIpSummary(hours, page, filters = {}) {
       computed_type: r.computed_type || 'human',
       manual_type: r.manual_type || null,
       analysed: !!r.analysed,
+      is_private: r.is_private === 1,
     })),
     total,
     page: pg,
@@ -8040,6 +8048,7 @@ module.exports = {
   getAnonVisitorList,
   isScanPath,
   recordIpLog,
+  setIpPrivate,
   getIpSummary,
   getIpTypeCounts,
   getIpWeeklyChart,

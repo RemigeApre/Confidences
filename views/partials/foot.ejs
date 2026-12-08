@@ -30,6 +30,16 @@
     });
   }
 
+  // Détection navigation privée : une seule fois par session
+  if (!sessionStorage.getItem('_priv_chk') && navigator.storage && navigator.storage.estimate) {
+    sessionStorage.setItem('_priv_chk', '1');
+    navigator.storage.estimate().then(function(est) {
+      if (est.quota > 0 && est.quota < 200 * 1024 * 1024) {
+        fetch('/ip-private', { method: 'POST' }).catch(function() {});
+      }
+    }).catch(function() {});
+  }
+
   var btn = document.getElementById('pc-lang-btn');
   if (btn) btn.addEventListener('click', toggleLang);
 
