@@ -469,6 +469,26 @@
   var currentCountry = '';
   var activeTypes = new Set();
 
+  var IPL_FILTER_KEY = 'ipl-type-filter';
+
+  function saveTypeFilter() {
+    try { localStorage.setItem(IPL_FILTER_KEY, JSON.stringify(Array.from(activeTypes))); } catch(_) {}
+  }
+
+  function loadTypeFilter() {
+    try {
+      var saved = localStorage.getItem(IPL_FILTER_KEY);
+      if (saved) JSON.parse(saved).forEach(function(t) { activeTypes.add(t); });
+    } catch(_) {}
+  }
+
+  function syncTypeButtons() {
+    typeFilterBtns.forEach(function(b) {
+      if (b.dataset.typeFilter === 'all') b.classList.toggle('active', activeTypes.size === 0);
+      else b.classList.toggle('active', activeTypes.has(b.dataset.typeFilter));
+    });
+  }
+
   function applyFilters() {
     rows.forEach(function(r) {
       var countryOk = !currentCountry || r.dataset.country === currentCountry;
@@ -480,6 +500,12 @@
 
   // Type filter multi-select
   var typeFilterBtns = document.querySelectorAll('[data-type-filter]');
+
+  // Restore saved filter on load
+  loadTypeFilter();
+  syncTypeButtons();
+  applyFilters();
+
   typeFilterBtns.forEach(function(btn) {
     btn.addEventListener('click', function() {
       var t = btn.dataset.typeFilter;
@@ -489,11 +515,8 @@
         if (activeTypes.has(t)) activeTypes.delete(t);
         else activeTypes.add(t);
       }
-      // Update button states
-      typeFilterBtns.forEach(function(b) {
-        if (b.dataset.typeFilter === 'all') b.classList.toggle('active', activeTypes.size === 0);
-        else b.classList.toggle('active', activeTypes.has(b.dataset.typeFilter));
-      });
+      syncTypeButtons();
+      saveTypeFilter();
       applyFilters();
     });
   });
