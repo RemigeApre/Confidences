@@ -9,10 +9,15 @@
 
   <%# ── Sidebar gauche ── %>
   <aside class="roue-sidebar">
-
     <div class="roue-sidebar-body">
 
-      <p class="roue-sidebar-title">Roues</p>
+      <div class="roue-sidebar-top-row">
+        <p class="roue-sidebar-title">Cat&eacute;gories</p>
+        <div class="roue-sel-row">
+          <button type="button" class="roue-sel-btn" id="roue-sel-all">Toutes</button>
+          <button type="button" class="roue-sel-btn" id="roue-sel-none">Aucune</button>
+        </div>
+      </div>
 
       <nav class="roue-cat-list">
         <% categories.forEach(function(c) { %>
@@ -51,9 +56,13 @@
 
     <%# ── Bouton Lancer ── %>
     <div class="roue-sidebar-foot">
+      <div class="roue-available" id="roue-available" hidden>
+        <span id="roue-available-n">0</span> fiches disponibles
+      </div>
       <button type="button" class="roue-spin-btn" id="roue-spin-btn" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6"/><path d="M2.5 12a10 10 0 0 1 17.8-6.3L21.5 8"/><path d="M2.5 22v-6h6"/><path d="M21.5 12a10 10 0 0 1-17.8 6.3L2.5 16"/></svg>
-        Lancer
+        <span class="roue-spin-label">Lancer</span>
+        <kbd class="roue-spin-kbd">Espace</kbd>
       </button>
     </div>
 
@@ -64,9 +73,29 @@
     <%- include('partials/top-nav', { config: config, navTitle: 'Roue du hasard', navTitleEn: 'Wheel of Fortune', navBack: '/wiki' }) %>
 
     <div class="roue-stage" id="roue-stage">
-      <div class="roue-drums" id="roue-drums"></div>
-      <div class="roue-results" id="roue-results" hidden></div>
+
       <p class="roue-empty" id="roue-empty">S&eacute;lectionne au moins une cat&eacute;gorie pour commencer.</p>
+
+      <div class="roue-drums" id="roue-drums"></div>
+
+      <div class="roue-results-wrap" id="roue-results-wrap" hidden>
+        <div class="roue-results-header">
+          <span class="roue-results-label">R&eacute;sultat</span>
+          <button type="button" class="roue-replay-btn" id="roue-replay-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><path d="M21.5 2v6h-6"/><path d="M2.5 12a10 10 0 0 1 17.8-6.3L21.5 8"/></svg>
+            Rejouer
+          </button>
+        </div>
+        <div class="roue-results" id="roue-results"></div>
+      </div>
+
+      <div class="roue-history-wrap" id="roue-history-wrap" hidden>
+        <details class="roue-history-details">
+          <summary class="roue-history-summary">Historique <span id="roue-history-count" class="roue-history-badge">0</span></summary>
+          <ul class="roue-history-list" id="roue-history-list"></ul>
+        </details>
+      </div>
+
     </div>
   </main>
 
@@ -77,136 +106,124 @@
 .roue-layout{display:flex;min-height:calc(100dvh - var(--topnav-height))}
 
 /* ── Sidebar ── */
-.roue-sidebar{
-  width:210px;flex-shrink:0;
-  display:flex;flex-direction:column;
-  border-right:1px solid rgba(255,255,255,.08);
-  position:sticky;top:0;height:100dvh;
-  background:hsl(220,14%,9%)
-}
-.roue-sidebar-body{flex:1;overflow-y:auto;padding:.9rem .75rem;display:flex;flex-direction:column;gap:1.1rem}
+.roue-sidebar{width:220px;flex-shrink:0;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);position:sticky;top:0;height:100dvh;background:hsl(220,14%,9%)}
+.roue-sidebar-body{flex:1;overflow-y:auto;padding:.9rem .75rem;display:flex;flex-direction:column;gap:1rem}
+.roue-sidebar-top-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .roue-sidebar-title{font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3);margin:0}
+.roue-sel-row{display:flex;gap:.3rem}
+.roue-sel-btn{font-size:.62rem;padding:.18rem .45rem;border-radius:4px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:rgba(255,255,255,.4);cursor:pointer;transition:color .1s,background .1s}
+.roue-sel-btn:hover{color:rgba(255,255,255,.8);background:rgba(255,255,255,.08)}
 
 /* ── Liste des catégories ── */
 .roue-cat-list{display:flex;flex-direction:column;gap:.2rem}
-.roue-cat-btn{
-  display:flex;align-items:center;gap:.6rem;
-  width:100%;padding:.42rem .6rem;border-radius:7px;cursor:pointer;
-  border:1px solid transparent;background:transparent;
-  text-align:left;transition:background .12s,border-color .12s;
-  color:rgba(255,255,255,.45)
-}
+.roue-cat-btn{display:flex;align-items:center;gap:.6rem;width:100%;padding:.42rem .6rem;border-radius:7px;cursor:pointer;border:1px solid transparent;background:transparent;text-align:left;transition:background .12s,border-color .12s;color:rgba(255,255,255,.45)}
 .roue-cat-btn:hover{background:rgba(255,255,255,.05);color:rgba(255,255,255,.75)}
-.roue-cat-btn.active{
-  background:hsl(var(--ch),28%,15%);
-  border-color:hsl(var(--ch),40%,28%);
-  color:hsl(var(--ch),55%,72%)
-}
-.roue-cat-dot{
-  width:7px;height:7px;border-radius:50%;flex-shrink:0;
-  background:rgba(255,255,255,.18);
-  transition:background .12s
-}
+.roue-cat-btn.active{background:hsl(var(--ch),28%,15%);border-color:hsl(var(--ch),40%,28%);color:hsl(var(--ch),55%,72%)}
+.roue-cat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:rgba(255,255,255,.18);transition:background .12s}
 .roue-cat-btn.active .roue-cat-dot{background:hsl(var(--ch),55%,55%)}
 .roue-cat-name{flex:1;font-size:.82rem;font-weight:600}
 .roue-cat-n{font-size:.68rem;color:rgba(255,255,255,.25);font-weight:400}
+.roue-cat-btn.active .roue-cat-n{color:hsl(var(--ch),40%,45%)}
 
 /* ── Paramètres ── */
 .roue-params{display:flex;flex-direction:column;gap:.85rem}
 .roue-param-group{display:flex;flex-direction:column;gap:.4rem}
 .roue-param-label{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:rgba(255,255,255,.28);margin:0}
 .roue-param-chips{display:flex;flex-wrap:wrap;gap:.3rem}
-.roue-param-chip{
-  padding:.25rem .6rem;border-radius:5px;font-size:.73rem;font-weight:600;cursor:pointer;
-  border:1px solid rgba(255,255,255,.12);background:transparent;
-  color:rgba(255,255,255,.5);transition:color .12s,border-color .12s,opacity .12s
-}
+.roue-param-chip{padding:.25rem .6rem;border-radius:5px;font-size:.73rem;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:transparent;color:rgba(255,255,255,.5);transition:color .12s,border-color .12s,opacity .12s}
 .roue-param-chip:hover{color:rgba(255,255,255,.85);border-color:rgba(255,255,255,.25)}
 .roue-param-chip[data-active="0"]{opacity:.25;text-decoration:line-through}
 
+/* ── Pied sidebar ── */
+.roue-sidebar-foot{padding:.85rem .75rem;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:.6rem}
+.roue-available{font-size:.68rem;color:rgba(255,255,255,.35);text-align:center}
+.roue-available span{font-weight:700;color:rgba(255,255,255,.55)}
+
 /* ── Bouton Lancer ── */
-.roue-sidebar-foot{padding:.85rem .75rem;border-top:1px solid rgba(255,255,255,.07)}
-.roue-spin-btn{
-  width:100%;display:flex;align-items:center;justify-content:center;gap:.55rem;
-  padding:.65rem 1rem;border-radius:8px;cursor:pointer;
-  border:1px solid rgba(255,255,255,.18);
-  background:rgba(255,255,255,.07);
-  color:#fff;font-size:.9rem;font-weight:700;letter-spacing:.04em;
-  transition:background .12s,border-color .12s
-}
-.roue-spin-btn:hover:not(:disabled){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}
+.roue-spin-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:.55rem;padding:.7rem 1rem;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-size:.9rem;font-weight:700;letter-spacing:.04em;transition:background .12s,border-color .12s,box-shadow .12s}
+.roue-spin-btn:hover:not(:disabled){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
 .roue-spin-btn:disabled{opacity:.3;cursor:default}
 .roue-spin-btn svg{width:15px;height:15px;flex-shrink:0}
-.roue-spin-btn.spinning svg{animation:rspin .6s linear infinite}
+.roue-spin-btn.spinning svg{animation:rspin .55s linear infinite}
+.roue-spin-label{flex:1;text-align:center}
+.roue-spin-kbd{font-size:.6rem;font-family:monospace;padding:.1rem .3rem;border:1px solid rgba(255,255,255,.18);border-radius:3px;color:rgba(255,255,255,.3);font-weight:400;letter-spacing:0}
 @keyframes rspin{to{transform:rotate(360deg)}}
 
 /* ── Zone principale ── */
 .roue-main{flex:1;min-width:0;display:flex;flex-direction:column}
-.roue-main>.top-nav-wrap,
-.roue-main>header{flex-shrink:0}
-.roue-stage{flex:1;padding:2rem 1.75rem;display:flex;flex-direction:column;gap:2rem}
+.roue-main>.top-nav-wrap,.roue-main>header{flex-shrink:0}
+.roue-stage{flex:1;padding:2rem 1.75rem;display:flex;flex-direction:column;gap:1.75rem}
 
 /* ── Vide ── */
 .roue-empty{color:rgba(255,255,255,.2);font-size:.85rem;margin:3rem auto;text-align:center}
 
 /* ── Drums ── */
 .roue-drums{display:flex;flex-wrap:wrap;gap:1rem}
-.roue-drum{display:flex;flex-direction:column;gap:.5rem;min-width:155px;max-width:210px;flex:1}
-.roue-drum-label{
-  font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;
-  color:hsl(var(--dh),45%,55%)
-}
-.roue-drum-window{
-  width:100%;height:156px;overflow:hidden;position:relative;
-  border:1px solid hsl(var(--dh),25%,22%);border-radius:8px;
-  background:hsl(var(--dh),20%,9%)
-}
-.roue-drum-window::before,.roue-drum-window::after{
-  content:'';position:absolute;left:0;right:0;height:52px;z-index:2;pointer-events:none
-}
+.roue-drum{display:flex;flex-direction:column;gap:.5rem;min-width:155px;max-width:220px;flex:1}
+.roue-drum-header{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.roue-drum-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:hsl(var(--dh),45%,55%)}
+.roue-drum-count{font-size:.6rem;color:hsl(var(--dh),30%,40%)}
+.roue-drum-window{width:100%;height:156px;overflow:hidden;position:relative;border:1px solid hsl(var(--dh),25%,22%);border-radius:8px;background:hsl(var(--dh),20%,9%)}
+.roue-drum-window::before,.roue-drum-window::after{content:'';position:absolute;left:0;right:0;height:52px;z-index:2;pointer-events:none}
 .roue-drum-window::before{top:0;background:linear-gradient(to bottom,hsl(var(--dh),20%,9%),transparent)}
 .roue-drum-window::after{bottom:0;background:linear-gradient(to top,hsl(var(--dh),20%,9%),transparent)}
-.roue-drum-cursor{
-  position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);
-  height:52px;z-index:1;pointer-events:none;
-  border-top:1px solid hsl(var(--dh),35%,28%);
-  border-bottom:1px solid hsl(var(--dh),35%,28%);
-  background:hsl(var(--dh),25%,13%)
-}
+.roue-drum-cursor{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:52px;z-index:1;pointer-events:none;border-top:1px solid hsl(var(--dh),35%,28%);border-bottom:1px solid hsl(var(--dh),35%,28%);background:hsl(var(--dh),25%,13%);transition:background .3s}
+.roue-drum-window.landed .roue-drum-cursor{background:hsl(var(--dh),45%,18%);border-color:hsl(var(--dh),55%,38%);box-shadow:0 0 14px hsl(var(--dh),60%,30%)}
 .roue-drum-track{display:flex;flex-direction:column}
-.roue-drum-item{
-  height:52px;display:flex;align-items:center;justify-content:center;
-  padding:0 .75rem;text-align:center;
-  font-size:.8rem;font-weight:500;color:hsl(var(--dh),20%,55%);
-  line-height:1.3;flex-shrink:0
-}
+.roue-drum-item{height:52px;display:flex;align-items:center;justify-content:center;padding:0 .75rem;text-align:center;font-size:.8rem;font-weight:500;color:hsl(var(--dh),20%,55%);line-height:1.3;flex-shrink:0}
+.roue-drum-item.winner{color:hsl(var(--dh),60%,78%);font-weight:700}
 
 /* ── Résultats ── */
-.roue-results{display:flex;flex-wrap:wrap;gap:.7rem;animation:rfadein .35s ease}
-@keyframes rfadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
-.roue-result-card{
-  display:flex;flex-direction:column;gap:.3rem;
-  flex:1;min-width:140px;max-width:220px;
-  padding:.85rem 1rem;border-radius:8px;text-decoration:none;
-  border:1px solid hsl(var(--dh),30%,22%);
-  background:hsl(var(--dh),20%,11%);
-  transition:background .12s,border-color .12s
-}
-.roue-result-card:hover{background:hsl(var(--dh),25%,15%);border-color:hsl(var(--dh),40%,32%)}
-.roue-result-cat{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:hsl(var(--dh),40%,50%)}
-.roue-result-title{font-size:.92rem;font-weight:700;color:#fff;line-height:1.3}
+.roue-results-wrap{display:flex;flex-direction:column;gap:.75rem}
+.roue-results-header{display:flex;align-items:center;gap:1rem}
+.roue-results-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.3)}
+.roue-replay-btn{display:flex;align-items:center;gap:.35rem;font-size:.75rem;font-weight:600;padding:.3rem .7rem;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:rgba(255,255,255,.55);cursor:pointer;transition:color .1s,background .1s}
+.roue-replay-btn:hover{color:#fff;background:rgba(255,255,255,.1)}
+.roue-results{display:flex;flex-wrap:wrap;gap:.85rem;animation:rfadein .4s ease}
+@keyframes rfadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.roue-result-card{display:flex;flex-direction:column;flex:1;min-width:160px;max-width:260px;border-radius:10px;text-decoration:none;border:1px solid hsl(var(--dh),30%,22%);background:hsl(var(--dh),20%,11%);overflow:hidden;transition:background .15s,border-color .15s,transform .15s}
+.roue-result-card:hover{background:hsl(var(--dh),25%,15%);border-color:hsl(var(--dh),45%,35%);transform:translateY(-2px)}
+.roue-result-img{width:100%;height:110px;object-fit:cover;display:block}
+.roue-result-img-placeholder{width:100%;height:110px;background:hsl(var(--dh),20%,14%);display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:hsl(var(--dh),30%,30%)}
+.roue-result-body{padding:.7rem .85rem .85rem;display:flex;flex-direction:column;gap:.35rem}
+.roue-result-cat{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:hsl(var(--dh),45%,55%)}
+.roue-result-title{font-size:.95rem;font-weight:700;color:#fff;line-height:1.3}
+.roue-result-special{display:inline-block;font-size:.6rem;font-weight:700;padding:.1rem .4rem;border-radius:3px;text-transform:uppercase;letter-spacing:.05em;margin-top:.1rem}
+.roue-result-special--ultra{background:rgba(239,68,68,.2);color:#fca5a5}
+.roue-result-special--irrealiste{background:rgba(139,92,246,.2);color:#c4b5fd}
+.roue-result-open{margin-top:.5rem;font-size:.72rem;font-weight:600;color:hsl(var(--dh),50%,60%);display:flex;align-items:center;gap:.3rem}
+.roue-result-open svg{width:11px;height:11px}
+
+/* ── Historique ── */
+.roue-history-wrap{}
+.roue-history-details{}
+.roue-history-summary{font-size:.7rem;font-weight:600;color:rgba(255,255,255,.3);cursor:pointer;list-style:none;display:flex;align-items:center;gap:.5rem;padding:.3rem 0;user-select:none}
+.roue-history-summary::-webkit-details-marker{display:none}
+.roue-history-summary::before{content:'▶';font-size:.5rem;transition:transform .15s}
+details[open] .roue-history-summary::before{transform:rotate(90deg)}
+.roue-history-badge{background:rgba(255,255,255,.08);border-radius:99px;padding:.05rem .4rem;font-size:.62rem;font-weight:700;color:rgba(255,255,255,.4)}
+.roue-history-list{list-style:none;margin:.5rem 0 0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.roue-history-row{display:flex;flex-wrap:wrap;gap:.35rem .6rem;padding:.55rem .75rem;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
+.roue-history-item{font-size:.75rem;color:rgba(255,255,255,.5)}
+.roue-history-item a{color:rgba(255,255,255,.65);text-decoration:none}
+.roue-history-item a:hover{text-decoration:underline}
+.roue-history-item strong{color:rgba(255,255,255,.35);font-weight:600;font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;margin-right:.2rem}
 
 /* ── Mobile ── */
 @media(max-width:640px){
   .roue-sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;border-right:none;border-bottom:1px solid rgba(255,255,255,.08)}
-  .roue-sidebar-body{flex-direction:row;flex-wrap:wrap;padding:.65rem .75rem}
+  .roue-sidebar-body{flex-direction:row;flex-wrap:wrap;padding:.65rem .75rem;gap:.65rem}
   .roue-cat-list{flex-direction:row;flex-wrap:wrap;gap:.3rem}
   .roue-cat-btn{width:auto;padding:.3rem .65rem}
   .roue-cat-n{display:none}
-  .roue-sidebar-foot{padding:.65rem .75rem;border-top:none;border-left:1px solid rgba(255,255,255,.07)}
-  .roue-spin-btn{width:auto;padding:.5rem 1.2rem}
+  .roue-sidebar-foot{padding:.65rem .75rem;border-top:none;border-left:1px solid rgba(255,255,255,.07);flex-direction:row;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .roue-spin-btn{width:auto;padding:.5rem 1.2rem;flex:none}
+  .roue-spin-kbd{display:none}
+  .roue-available{font-size:.65rem}
   .roue-layout{flex-direction:column}
   .roue-stage{padding:1.25rem .9rem}
+  .roue-sel-row{display:none}
+  .roue-sidebar-top-row{width:100%}
 }
 </style>
 
@@ -219,28 +236,65 @@
   var allowUltra      = true;
   var allowIrrealiste = true;
   var lieuActive      = { prive: true, public: true, cache: true, '': true };
+  var history         = [];
 
-  var spinBtn    = document.getElementById('roue-spin-btn');
-  var drumsEl    = document.getElementById('roue-drums');
-  var resultsEl  = document.getElementById('roue-results');
-  var emptyEl    = document.getElementById('roue-empty');
-  var lieuGroup  = document.getElementById('roue-param-lieu');
+  var spinBtn       = document.getElementById('roue-spin-btn');
+  var spinLabel     = spinBtn.querySelector('.roue-spin-label');
+  var drumsEl       = document.getElementById('roue-drums');
+  var resultsWrap   = document.getElementById('roue-results-wrap');
+  var resultsEl     = document.getElementById('roue-results');
+  var emptyEl       = document.getElementById('roue-empty');
+  var lieuGroup     = document.getElementById('roue-param-lieu');
+  var availableEl   = document.getElementById('roue-available');
+  var availableN    = document.getElementById('roue-available-n');
+  var histWrap      = document.getElementById('roue-history-wrap');
+  var histList      = document.getElementById('roue-history-list');
+  var histCount     = document.getElementById('roue-history-count');
 
   // ── Paramètres ──────────────────────────────────────────────────────────
   document.getElementById('tog-ultra').addEventListener('click', function () {
     allowUltra = !allowUltra;
     this.dataset.active = allowUltra ? '1' : '0';
+    updateAvailableCount();
+    rebuildDrums();
   });
   document.getElementById('tog-irrealiste').addEventListener('click', function () {
     allowIrrealiste = !allowIrrealiste;
     this.dataset.active = allowIrrealiste ? '1' : '0';
+    updateAvailableCount();
+    rebuildDrums();
   });
   document.querySelectorAll('.roue-param-chip[data-lieu]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var v = btn.dataset.lieu;
       lieuActive[v] = !lieuActive[v];
       btn.dataset.active = lieuActive[v] ? '1' : '0';
+      updateAvailableCount();
+      rebuildDrums();
     });
+  });
+
+  // ── Sélection rapide ─────────────────────────────────────────────────────
+  document.getElementById('roue-sel-all').addEventListener('click', function () {
+    document.querySelectorAll('.roue-cat-btn').forEach(function (btn) {
+      var cat = btn.dataset.cat;
+      if (activeCats.indexOf(cat) === -1) activeCats.push(cat);
+      btn.classList.add('active');
+    });
+    spinBtn.disabled = false;
+    lieuGroup.hidden = activeCats.indexOf('lieux') === -1;
+    emptyEl.hidden = true;
+    updateAvailableCount();
+    rebuildDrums();
+  });
+  document.getElementById('roue-sel-none').addEventListener('click', function () {
+    activeCats = [];
+    document.querySelectorAll('.roue-cat-btn').forEach(function (btn) { btn.classList.remove('active'); });
+    spinBtn.disabled = true;
+    lieuGroup.hidden = true;
+    emptyEl.hidden = false;
+    availableEl.hidden = true;
+    rebuildDrums();
   });
 
   // ── Filtre ───────────────────────────────────────────────────────────────
@@ -253,6 +307,14 @@
     });
   }
 
+  function updateAvailableCount() {
+    if (!activeCats.length) { availableEl.hidden = true; return; }
+    var total = 0;
+    activeCats.forEach(function (k) { total += filteredItems(k).length; });
+    availableN.textContent = total;
+    availableEl.hidden = false;
+  }
+
   // ── Chips catégories ─────────────────────────────────────────────────────
   document.querySelectorAll('.roue-cat-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -263,6 +325,7 @@
       spinBtn.disabled = !activeCats.length;
       lieuGroup.hidden = activeCats.indexOf('lieux') === -1;
       emptyEl.hidden   = activeCats.length > 0;
+      updateAvailableCount();
       rebuildDrums();
     });
   });
@@ -270,7 +333,7 @@
   // ── Drums ────────────────────────────────────────────────────────────────
   function rebuildDrums() {
     drumsEl.innerHTML = '';
-    resultsEl.hidden  = true;
+    resultsWrap.hidden = true;
     resultsEl.innerHTML = '';
 
     activeCats.forEach(function (key) {
@@ -282,13 +345,24 @@
       drum.className = 'roue-drum';
       drum.style.setProperty('--dh', cat ? cat.hue : 220);
 
+      var hdr = document.createElement('div');
+      hdr.className = 'roue-drum-header';
+
       var lbl = document.createElement('div');
       lbl.className = 'roue-drum-label';
       lbl.textContent = cat ? cat.label : key;
-      drum.appendChild(lbl);
+
+      var cnt = document.createElement('div');
+      cnt.className = 'roue-drum-count';
+      cnt.textContent = items.length + ' fiches';
+
+      hdr.appendChild(lbl);
+      hdr.appendChild(cnt);
+      drum.appendChild(hdr);
 
       var win = document.createElement('div');
       win.className = 'roue-drum-window';
+      win.id = 'win-' + key;
       win.appendChild(Object.assign(document.createElement('div'), { className: 'roue-drum-cursor' }));
 
       var track = document.createElement('div');
@@ -313,13 +387,18 @@
   // ── Spin ─────────────────────────────────────────────────────────────────
   var ITEM_H = 52;
 
-  spinBtn.addEventListener('click', function () {
+  function doSpin() {
     if (isSpinning || !activeCats.length) return;
     isSpinning = true;
     spinBtn.classList.add('spinning');
     spinBtn.disabled = true;
-    resultsEl.hidden = true;
+    spinLabel.textContent = 'En cours\u2026';
+    resultsWrap.hidden = true;
     resultsEl.innerHTML = '';
+
+    // Effacer les anciens highlights
+    document.querySelectorAll('.roue-drum-window').forEach(function (w) { w.classList.remove('landed'); });
+    document.querySelectorAll('.roue-drum-item').forEach(function (el) { el.classList.remove('winner'); });
 
     var winners = {};
 
@@ -339,36 +418,95 @@
 
       var targetIdx = items.length * 3 + winIdx;
       var finalY    = -(targetIdx * ITEM_H) + 52;
-      var delay     = i * 300;
-      var duration  = 3000 + i * 300;
+      var delay     = i * 250;
+      var duration  = 2800 + i * 350;
 
-      setTimeout(function () {
-        track.style.transition = 'transform ' + duration + 'ms cubic-bezier(0.17, 0.67, 0.12, 0.99)';
-        track.style.transform  = 'translateY(' + finalY + 'px)';
-      }, delay);
+      setTimeout(function (d, f, k) {
+        return function () {
+          var t = document.getElementById('drum-' + k);
+          if (!t) return;
+          t.style.transition = 'transform ' + d + 'ms cubic-bezier(0.17, 0.67, 0.08, 1.0)';
+          t.style.transform  = 'translateY(' + f + 'px)';
+          // Landing highlight
+          setTimeout(function () {
+            var win = document.getElementById('win-' + k);
+            if (win) win.classList.add('landed');
+            // Marquer l'élément gagnant
+            var els = t.querySelectorAll('.roue-drum-item');
+            var idx = Math.round(-f / ITEM_H);
+            if (els[idx]) els[idx].classList.add('winner');
+          }, d + 50);
+        };
+      }(duration, finalY, key), delay);
     });
 
-    var total = 3000 + (activeCats.length - 1) * 600 + 500;
+    var total = 2800 + (activeCats.length - 1) * 600 + 400;
     setTimeout(function () {
       showResults(winners);
+      addHistory(winners);
       isSpinning = false;
       spinBtn.classList.remove('spinning');
       spinBtn.disabled = false;
+      spinLabel.textContent = 'Relancer';
     }, total);
+  }
+
+  spinBtn.addEventListener('click', doSpin);
+
+  // Raccourci espace
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !e.target.matches('input,textarea,select,button')) {
+      e.preventDefault();
+      if (!spinBtn.disabled) doSpin();
+    }
   });
 
+  // Bouton Rejouer
+  document.getElementById('roue-replay-btn').addEventListener('click', doSpin);
+
   // ── Résultats ────────────────────────────────────────────────────────────
+  function specialBadge(special) {
+    if (!special) return '';
+    var label = special === 'ultra' ? 'Ultra' : 'Irr\u00e9aliste';
+    var div = document.createElement('span');
+    div.className = 'roue-result-special roue-result-special--' + special;
+    div.textContent = label;
+    return div;
+  }
+
   function showResults(winners) {
     resultsEl.innerHTML = '';
+    var hasAny = false;
     activeCats.forEach(function (key) {
       var item = winners[key];
       if (!item) return;
+      hasAny = true;
       var cat = ROUE_CATS.find(function (c) { return c.key === key; });
 
       var card = document.createElement('a');
       card.className = 'roue-result-card';
       card.href = '/wiki/' + item.slug;
+      card.target = '_blank';
+      card.rel = 'noopener';
       card.style.setProperty('--dh', cat ? cat.hue : 220);
+
+      // Image
+      if (item.cover) {
+        var img = document.createElement('img');
+        img.className = 'roue-result-img';
+        img.src = item.cover;
+        img.alt = item.title;
+        img.loading = 'lazy';
+        card.appendChild(img);
+      } else {
+        var ph = document.createElement('div');
+        ph.className = 'roue-result-img-placeholder';
+        ph.textContent = '\uD83D\uDCD6';
+        card.appendChild(ph);
+      }
+
+      var body = document.createElement('div');
+      body.className = 'roue-result-body';
 
       var cl = document.createElement('div');
       cl.className = 'roue-result-cat';
@@ -378,11 +516,64 @@
       tl.className = 'roue-result-title';
       tl.textContent = item.title;
 
-      card.appendChild(cl);
-      card.appendChild(tl);
+      body.appendChild(cl);
+      body.appendChild(tl);
+
+      if (item.special) {
+        var badge = document.createElement('span');
+        badge.className = 'roue-result-special roue-result-special--' + item.special;
+        badge.textContent = item.special === 'ultra' ? 'Ultra' : 'Irr\u00e9aliste';
+        body.appendChild(badge);
+      }
+
+      var open = document.createElement('span');
+      open.className = 'roue-result-open';
+      open.innerHTML = 'Ouvrir la fiche <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+      body.appendChild(open);
+
+      card.appendChild(body);
       resultsEl.appendChild(card);
     });
-    resultsEl.hidden = false;
+    if (hasAny) resultsWrap.hidden = false;
+  }
+
+  // ── Historique ───────────────────────────────────────────────────────────
+  function addHistory(winners) {
+    var items = [];
+    activeCats.forEach(function (key) {
+      if (winners[key]) {
+        var cat = ROUE_CATS.find(function (c) { return c.key === key; });
+        items.push({ cat: cat ? cat.label : key, item: winners[key] });
+      }
+    });
+    if (!items.length) return;
+    history.unshift(items);
+    if (history.length > 8) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (!history.length) { histWrap.hidden = true; return; }
+    histCount.textContent = history.length;
+    histList.innerHTML = '';
+    history.forEach(function (tirage) {
+      var li = document.createElement('li');
+      li.className = 'roue-history-row';
+      tirage.forEach(function (entry) {
+        var span = document.createElement('span');
+        span.className = 'roue-history-item';
+        var a = document.createElement('a');
+        a.href = '/wiki/' + entry.item.slug;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = entry.item.title;
+        span.innerHTML = '<strong>' + entry.cat + '</strong>';
+        span.appendChild(a);
+        li.appendChild(span);
+      });
+      histList.appendChild(li);
+    });
+    histWrap.hidden = false;
   }
 
   // Init
