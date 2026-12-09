@@ -39,7 +39,7 @@
 .ipl-sort-arrow{font-size:.6rem;opacity:.5}
 .ipl-sort-btn.active .ipl-sort-arrow{opacity:1}
 .ipl-table th.no-sort{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.35)}
-.ipl-table td{padding:.6rem .9rem;border-bottom:1px solid rgba(255,255,255,.04);font-size:.83rem;color:rgba(255,255,255,.65);vertical-align:middle;text-align:center}
+.ipl-table td{padding:.6rem .9rem;border-bottom:1px solid rgba(255,255,255,.04);font-size:.83rem;font-weight:600;color:rgba(255,255,255,.65);vertical-align:middle;text-align:center}
 .ipl-table td.ipl-ip,.ipl-table td.ipl-model-cell,.ipl-table td.ipl-isp-cell,.ipl-table td.ipl-ua{text-align:left}
 .ipl-table tr:hover td{background:rgba(255,255,255,.025)}
 /* ── Type badges — couleur pleine, rectangulaire, sans icone ────────────── */
@@ -213,6 +213,7 @@
         <th class="no-sort">Origine</th>
         <th class="no-sort">FAI</th>
         <th><a class="ipl-sort-btn<%= sort==='recent'?' active':'' %>" href="<%= _sortLink('recent') %>">Activit&eacute;<%= _sortArrow('recent') %></a></th>
+        <th class="no-sort">Score</th>
       </tr>
     </thead>
     <tbody id="ipl-tbody">
@@ -268,6 +269,7 @@
         </td>
         <td class="ipl-isp-cell ipl-isp" data-geo-isp="<%= row.ip %>"></td>
         <td class="ipl-time"><% if (isRecent) { %><span class="ipl-new" title="Actif r&eacute;cemment"></span><% } %><%= fmtTime(row.last_seen) %></td>
+        <td class="ipl-score-cell"></td>
       </tr>
       <% }) %>
     </tbody>
@@ -383,10 +385,8 @@
     else if (type === 'legit')     badge = '<span class="ipl-type ipl-type--legit">Bot</span>';
     else if (type === 'confirmed') badge = '<span class="ipl-type ipl-type--confirmed">Utilisateur</span>';
     else                           badge = '<span class="ipl-type ipl-type--human">Visiteur</span>';
-    var scoreClass = score >= 8 ? 'high' : score >= 4 ? 'mid' : 'low';
-    var scoreBadge = '<span class="ipl-bot-score ipl-bot-score--' + scoreClass + '">' + score + '</span>';
     var privBadge = isPrivate ? '<span class="ipl-priv">Priv.</span>' : '';
-    return badge + scoreBadge + privBadge;
+    return badge + privBadge;
   }
 
   function typeOrder(type) {
@@ -455,6 +455,9 @@
     var typeCell = row.querySelector('.ipl-type-cell');
     typeCell.innerHTML = typeLabel(type, score, isPrivate);
     if (isManual) typeCell.querySelector('.ipl-type').classList.add('ipl-type--manual');
+
+    var scoreClass = score >= 8 ? 'high' : score >= 4 ? 'mid' : 'low';
+    row.querySelector('.ipl-score-cell').innerHTML = '<span class="ipl-bot-score ipl-bot-score--' + scoreClass + '">' + score + '</span>';
 
     row.querySelector('.ipl-model-cell').textContent = parseDeviceType(ua);
     var ispVal = estimateISP(ip);
