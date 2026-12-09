@@ -3802,7 +3802,9 @@ function _buildClassifyExpr(h) {
 function getIpSummary(hours, page, filters = {}) {
   const h       = Math.min(720, Math.max(1, parseInt(hours) || 48));
   const pg      = Math.max(1, parseInt(page) || 1);
-  const type    = _VALID_IP_TYPES.has(filters.type) ? filters.type : 'all';
+  // Support multi-types : filters.types = array, ou filters.type = single string legacy
+  const rawTypes = Array.isArray(filters.types) ? filters.types : (filters.type ? [filters.type] : []);
+  const validTypes = rawTypes.filter(t => _VALID_IP_TYPES.has(t) && t !== 'all');
   const sortCol = _SORT_COLS[filters.sort] || 'last_seen';
   const sortDir = filters.dir === 'asc' ? 'ASC' : 'DESC';
   const offset  = (pg - 1) * IP_SUMMARY_PAGE_SIZE;
@@ -3811,7 +3813,9 @@ function getIpSummary(hours, page, filters = {}) {
   // h est un entier validé 1-720, injection impossible
   const classifyExpr = _buildClassifyExpr(h);
 
-  const typeFilter = type === 'all' ? '' : `AND computed_type = '${type}'`;
+  // validTypes contient uniquement des valeurs de la whitelist, interpolation sûre
+  const typeFilter = validTypes.length === 0 ? '' :
+    `AND computed_type IN (${validTypes.map(t => `'${t}'`).join(',')})`;
 
   const cteSql = `
     WITH raw AS (

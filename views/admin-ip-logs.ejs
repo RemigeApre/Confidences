@@ -116,13 +116,24 @@
 
   <div class="ipl-sb-section">
     <p class="ipl-sb-title">Type</p>
-    <div class="ipl-type-filter-wrap" id="ipl-type-filters">
-      <button class="ipl-filter-btn active" data-type-filter="all">Tous</button>
-      <button class="ipl-filter-btn" data-type-filter="confirmed"><span class="ipl-type ipl-type--confirmed">★ Utilisateur</span></button>
-      <button class="ipl-filter-btn" data-type-filter="human"><span class="ipl-type ipl-type--human">&#9679; Visiteur</span></button>
-      <button class="ipl-filter-btn" data-type-filter="legit"><span class="ipl-type ipl-type--legit">&#10003; Bot l&eacute;gitime</span></button>
-      <button class="ipl-filter-btn" data-type-filter="scraper"><span class="ipl-type ipl-type--scraper">&#9889; Scraper</span></button>
-      <button class="ipl-filter-btn" data-type-filter="strange"><span class="ipl-type ipl-type--strange">&#9888; IP &Eacute;trange</span></button>
+    <%
+      var _activeTypes = new (function(){ this._s = new Set(types); this.has = function(t){ return this._s.has(t); }; })();
+      var _baseQ = '?h=' + hours + '&sort=' + sort + '&dir=' + dir;
+      function _typeLink(t) {
+        var cur = types.slice();
+        if (t === 'all') return _baseQ;
+        var idx = cur.indexOf(t);
+        if (idx === -1) cur.push(t); else cur.splice(idx, 1);
+        return _baseQ + (cur.length ? '&types=' + cur.join(',') : '');
+      }
+    %>
+    <div class="ipl-type-filter-wrap">
+      <a href="<%= _baseQ %>" class="ipl-filter-btn<%= types.length === 0 ? ' active' : '' %>">Tous</a>
+      <a href="<%= _typeLink('confirmed') %>" class="ipl-filter-btn<%= types.indexOf('confirmed')!==-1 ? ' active' : '' %>"><span class="ipl-type ipl-type--confirmed">★ Utilisateur</span></a>
+      <a href="<%= _typeLink('human') %>" class="ipl-filter-btn<%= types.indexOf('human')!==-1 ? ' active' : '' %>"><span class="ipl-type ipl-type--human">&#9679; Visiteur</span></a>
+      <a href="<%= _typeLink('legit') %>" class="ipl-filter-btn<%= types.indexOf('legit')!==-1 ? ' active' : '' %>"><span class="ipl-type ipl-type--legit">&#10003; Bot l&eacute;gitime</span></a>
+      <a href="<%= _typeLink('scraper') %>" class="ipl-filter-btn<%= types.indexOf('scraper')!==-1 ? ' active' : '' %>"><span class="ipl-type ipl-type--scraper">&#9889; Scraper</span></a>
+      <a href="<%= _typeLink('strange') %>" class="ipl-filter-btn<%= types.indexOf('strange')!==-1 ? ' active' : '' %>"><span class="ipl-type ipl-type--strange">&#9888; IP &Eacute;trange</span></a>
     </div>
   </div>
 
@@ -192,7 +203,8 @@
     <thead>
       <tr>
         <%
-          var _sbase = '?h=' + hours + '&type=' + type;
+          var _typesQ = types.length ? '&types=' + types.join(',') : '';
+          var _sbase = '?h=' + hours + _typesQ;
           function _sortLink(key) {
             var d = (sort === key && dir === 'asc') ? 'desc' : (sort === key && dir === 'desc') ? 'asc' : 'desc';
             if (key === 'recent' || key === 'hits' || key === 'pages') d = (sort === key && dir === 'desc') ? 'asc' : 'desc';
@@ -278,7 +290,7 @@
 
   <% if (pages > 1) { %>
   <nav class="ipl-pagination" aria-label="Pages">
-    <% var baseQ = '?h=' + hours + '&type=' + type + '&sort=' + sort + '&dir=' + dir; %>
+    <% var baseQ = '?h=' + hours + (types.length ? '&types=' + types.join(',') : '') + '&sort=' + sort + '&dir=' + dir; %>
     <% if (page > 1) { %><a href="<%= baseQ %>&page=<%= page - 1 %>" class="ipl-pg-btn">&#8592; Préc.</a><% } else { %><span class="ipl-pg-btn ipl-pg-btn--disabled">&#8592; Préc.</span><% } %>
     <span class="ipl-pg-info">Page <%= page %> / <%= pages %></span>
     <% if (page < pages) { %><a href="<%= baseQ %>&page=<%= page + 1 %>" class="ipl-pg-btn">Suiv. &#8594;</a><% } else { %><span class="ipl-pg-btn ipl-pg-btn--disabled">Suiv. &#8594;</span><% } %>
@@ -464,62 +476,16 @@
     row.querySelector('.ipl-isp-cell').textContent = ispVal === '—' ? '' : ispVal;
   });
 
-  // ── 5. Filtres client-side (pays + type) ─────────────────────────────────
+  // ── 5. Filtres client-side (pays uniquement — type géré côté serveur via URL) ──
 
   var currentCountry = '';
-  var activeTypes = new Set();
-
-  var IPL_FILTER_KEY = 'ipl-type-filter';
-
-  function saveTypeFilter() {
-    try { localStorage.setItem(IPL_FILTER_KEY, JSON.stringify(Array.from(activeTypes))); } catch(_) {}
-  }
-
-  function loadTypeFilter() {
-    try {
-      var saved = localStorage.getItem(IPL_FILTER_KEY);
-      if (saved) JSON.parse(saved).forEach(function(t) { activeTypes.add(t); });
-    } catch(_) {}
-  }
-
-  function syncTypeButtons() {
-    typeFilterBtns.forEach(function(b) {
-      if (b.dataset.typeFilter === 'all') b.classList.toggle('active', activeTypes.size === 0);
-      else b.classList.toggle('active', activeTypes.has(b.dataset.typeFilter));
-    });
-  }
 
   function applyFilters() {
     rows.forEach(function(r) {
       var countryOk = !currentCountry || r.dataset.country === currentCountry;
-      var t = r.dataset.finalType || r.dataset.type || 'human';
-      var typeOk = activeTypes.size === 0 || activeTypes.has(t);
-      r.classList.toggle('ipl-row--hidden', !(countryOk && typeOk));
+      r.classList.toggle('ipl-row--hidden', !countryOk);
     });
   }
-
-  // Type filter multi-select
-  var typeFilterBtns = document.querySelectorAll('[data-type-filter]');
-
-  // Restore saved filter on load
-  loadTypeFilter();
-  syncTypeButtons();
-  applyFilters();
-
-  typeFilterBtns.forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var t = btn.dataset.typeFilter;
-      if (t === 'all') {
-        activeTypes.clear();
-      } else {
-        if (activeTypes.has(t)) activeTypes.delete(t);
-        else activeTypes.add(t);
-      }
-      syncTypeButtons();
-      saveTypeFilter();
-      applyFilters();
-    });
-  });
 
   function applyCountryFilter() { applyFilters(); }
 

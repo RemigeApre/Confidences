@@ -1889,13 +1889,16 @@ function buildAdminRouter(config) {
   router.get('/ip-logs', requireAdmin, (req, res) => {
     const hours = Math.min(720, Math.max(1, parseInt(req.query.h) || 48));
     const page  = Math.max(1, parseInt(req.query.page) || 1);
-    const type  = req.query.type  || 'all';
     const sort  = req.query.sort  || 'recent';
     const dir   = req.query.dir   || 'desc';
-    const { rows: logs, total, pages } = getIpSummary(hours, page, { type, sort, dir });
+    // types = virgule-séparé ex. "human,confirmed" ou vide pour tout
+    const typesRaw = String(req.query.types || '');
+    const VALID = new Set(['confirmed','human','legit','scraper','strange']);
+    const types = typesRaw.split(',').map(t => t.trim()).filter(t => VALID.has(t));
+    const { rows: logs, total, pages } = getIpSummary(hours, page, { types, sort, dir });
     const typeCounts  = getIpTypeCounts(hours);
     const weeklyChart = getIpWeeklyChart();
-    res.render('admin-ip-logs', { config, hours, logs, total, page, pages, type, sort, dir, typeCounts, weeklyChart });
+    res.render('admin-ip-logs', { config, hours, logs, total, page, pages, types, sort, dir, typeCounts, weeklyChart });
   });
 
   router.get('/ip-logs/:ip', requireAdmin, (req, res) => {
