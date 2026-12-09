@@ -1063,6 +1063,14 @@ function buildAdminRouter(config) {
     res.render("admin-user-codex", { config, detail, items, topViews, readLater, interested, practiced, notes, featuredIds, allPages, roleHue: roleHue(detail.user) });
   });
 
+  router.get("/utilisateur/:id/commentaires", requireAdmin, (req, res) => {
+    const id = Number(req.params.id);
+    const detail = Number.isInteger(id) ? getUserDetail(id) : null;
+    if (!detail) return res.redirect("/ponhgup#tab-utilisateurs");
+    const notes = listUserWikiNotes(id);
+    res.render("admin-user-commentaires", { config, detail, notes, roleHue: roleHue(detail.user) });
+  });
+
   router.post("/utilisateur/:id/codex-featured/add", requireAdmin, (req, res) => {
     const id = Number(req.params.id);
     const pageId = Number(req.body.pageId);
