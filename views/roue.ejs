@@ -52,6 +52,12 @@
 
       </div>
 
+      <%# ── Panel faux hasard (caché par défaut) ── %>
+      <div id="roue-fix-panel" hidden>
+        <p class="roue-param-label">Sortie forc&eacute;e</p>
+        <div id="roue-fix-fields"></div>
+      </div>
+
     </div>
 
     <%# ── Bouton Lancer ── %>
@@ -59,6 +65,10 @@
       <div class="roue-available" id="roue-available" hidden>
         <span id="roue-available-n">0</span> fiches disponibles
       </div>
+      <button type="button" class="roue-fix-btn" id="roue-fix-btn" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="1"/><line x1="12" y1="23" x2="12" y2="21"/><line x1="3" y1="12" x2="1" y2="12"/><line x1="23" y1="12" x2="21" y2="12"/></svg>
+        Faux hasard
+      </button>
       <button type="button" class="roue-spin-btn" id="roue-spin-btn" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6"/><path d="M2.5 12a10 10 0 0 1 17.8-6.3L21.5 8"/><path d="M2.5 22v-6h6"/><path d="M21.5 12a10 10 0 0 1-17.8 6.3L2.5 16"/></svg>
         <span class="roue-spin-label">Lancer</span>
@@ -209,6 +219,28 @@ details[open] .roue-history-summary::before{transform:rotate(90deg)}
 .roue-history-item a:hover{text-decoration:underline}
 .roue-history-item strong{color:rgba(255,255,255,.35);font-weight:600;font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;margin-right:.2rem}
 
+/* ── Faux hasard ── */
+.roue-fix-btn{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;padding:.45rem .75rem;border-radius:7px;cursor:pointer;border:1px solid rgba(255,255,255,.1);background:transparent;color:rgba(255,255,255,.35);font-size:.75rem;font-weight:600;transition:color .12s,border-color .12s,background .12s}
+.roue-fix-btn:hover:not(:disabled){color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.2)}
+.roue-fix-btn:disabled{opacity:.25;cursor:default}
+.roue-fix-btn.active{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.35);color:#fbbf24}
+.roue-fix-panel{display:flex;flex-direction:column;gap:.6rem;padding-top:.2rem}
+.roue-fix-row{display:flex;flex-direction:column;gap:.3rem}
+.roue-fix-row-label{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.3)}
+.roue-fix-input-wrap{position:relative}
+.roue-fix-input{width:100%;box-sizing:border-box;padding:.35rem .6rem;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#e2e8f0;font-size:.78rem;outline:none;transition:border-color .1s}
+.roue-fix-input:focus{border-color:rgba(251,191,36,.4)}
+.roue-fix-input::placeholder{color:rgba(255,255,255,.2)}
+.roue-fix-chosen{display:flex;align-items:center;gap:.4rem;padding:.3rem .55rem;border-radius:5px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);font-size:.75rem;font-weight:600;color:#fde68a}
+.roue-fix-chosen-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roue-fix-clear{background:none;border:none;cursor:pointer;color:rgba(251,191,36,.5);font-size:.85rem;line-height:1;padding:0;flex-shrink:0;transition:color .1s}
+.roue-fix-clear:hover{color:#fbbf24}
+.roue-fix-dropdown{position:absolute;top:calc(100% + 3px);left:0;right:0;z-index:50;background:#1e1e2e;border:1px solid rgba(255,255,255,.12);border-radius:6px;max-height:160px;overflow-y:auto;display:none}
+.roue-fix-dropdown.open{display:block}
+.roue-fix-opt{padding:.35rem .6rem;font-size:.78rem;color:rgba(255,255,255,.65);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roue-fix-opt:hover,.roue-fix-opt.focused{background:rgba(255,255,255,.07);color:#fff}
+.roue-fix-opt-empty{padding:.35rem .6rem;font-size:.75rem;color:rgba(255,255,255,.25);font-style:italic}
+
 /* ── Mobile ── */
 @media(max-width:640px){
   .roue-sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;border-right:none;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -237,6 +269,8 @@ details[open] .roue-history-summary::before{transform:rotate(90deg)}
   var allowIrrealiste = true;
   var lieuActive      = { prive: true, public: true, cache: true, '': true };
   var history         = [];
+  var fixedMode       = false;
+  var fixedChoices    = {}; // catKey → item
 
   var spinBtn       = document.getElementById('roue-spin-btn');
   var spinLabel     = spinBtn.querySelector('.roue-spin-label');
@@ -250,6 +284,136 @@ details[open] .roue-history-summary::before{transform:rotate(90deg)}
   var histWrap      = document.getElementById('roue-history-wrap');
   var histList      = document.getElementById('roue-history-list');
   var histCount     = document.getElementById('roue-history-count');
+  var fixBtn        = document.getElementById('roue-fix-btn');
+  var fixPanel      = document.getElementById('roue-fix-panel');
+  var fixFields     = document.getElementById('roue-fix-fields');
+
+  // ── Faux hasard ──────────────────────────────────────────────────────────
+
+  fixBtn.addEventListener('click', function () {
+    fixedMode = !fixedMode;
+    fixBtn.classList.toggle('active', fixedMode);
+    fixPanel.hidden = !fixedMode;
+    if (fixedMode) renderFixPanel();
+  });
+
+  function renderFixPanel() {
+    fixFields.innerHTML = '';
+    activeCats.forEach(function (key) {
+      var cat   = ROUE_CATS.find(function (c) { return c.key === key; });
+      var items = filteredItems(key);
+      if (!items.length) return;
+
+      var row = document.createElement('div');
+      row.className = 'roue-fix-row';
+
+      var lbl = document.createElement('div');
+      lbl.className = 'roue-fix-row-label';
+      lbl.textContent = cat ? cat.label : key;
+      row.appendChild(lbl);
+
+      var wrap = document.createElement('div');
+      wrap.className = 'roue-fix-input-wrap';
+
+      // Si déjà un choix, montrer le badge "choisi"
+      if (fixedChoices[key]) {
+        wrap.appendChild(buildChosenBadge(key, fixedChoices[key], items, wrap));
+      } else {
+        wrap.appendChild(buildSearchInput(key, items, wrap));
+      }
+
+      row.appendChild(wrap);
+      fixFields.appendChild(row);
+    });
+  }
+
+  function buildChosenBadge(key, chosen, items, wrap) {
+    var div = document.createElement('div');
+    div.className = 'roue-fix-chosen';
+
+    var name = document.createElement('span');
+    name.className = 'roue-fix-chosen-name';
+    name.textContent = chosen.title;
+
+    var clr = document.createElement('button');
+    clr.type = 'button';
+    clr.className = 'roue-fix-clear';
+    clr.textContent = '\u00d7';
+    clr.addEventListener('click', function () {
+      delete fixedChoices[key];
+      wrap.innerHTML = '';
+      wrap.appendChild(buildSearchInput(key, items, wrap));
+    });
+
+    div.appendChild(name);
+    div.appendChild(clr);
+    return div;
+  }
+
+  function buildSearchInput(key, items, wrap) {
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'roue-fix-input';
+    input.placeholder = 'Rechercher\u2026';
+    input.autocomplete = 'off';
+
+    var dropdown = document.createElement('div');
+    dropdown.className = 'roue-fix-dropdown';
+    wrap.appendChild(dropdown);
+
+    var focusedIdx = -1;
+
+    function populateDropdown(q) {
+      dropdown.innerHTML = '';
+      focusedIdx = -1;
+      var filtered = q
+        ? items.filter(function (p) { return p.title.toLowerCase().indexOf(q.toLowerCase()) !== -1; })
+        : items;
+      if (!filtered.length) {
+        var empty = document.createElement('div');
+        empty.className = 'roue-fix-opt-empty';
+        empty.textContent = 'Aucun r\u00e9sultat';
+        dropdown.appendChild(empty);
+      } else {
+        filtered.slice(0, 30).forEach(function (p) {
+          var opt = document.createElement('div');
+          opt.className = 'roue-fix-opt';
+          opt.textContent = p.title;
+          opt.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            fixedChoices[key] = p;
+            wrap.innerHTML = '';
+            wrap.appendChild(buildChosenBadge(key, p, items, wrap));
+          });
+          dropdown.appendChild(opt);
+        });
+      }
+      dropdown.classList.add('open');
+    }
+
+    input.addEventListener('input', function () { populateDropdown(input.value); });
+    input.addEventListener('focus',  function () { populateDropdown(input.value); });
+    input.addEventListener('blur',   function () { setTimeout(function () { dropdown.classList.remove('open'); }, 150); });
+
+    input.addEventListener('keydown', function (e) {
+      var opts = dropdown.querySelectorAll('.roue-fix-opt');
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        focusedIdx = Math.min(focusedIdx + 1, opts.length - 1);
+        opts.forEach(function (o, i) { o.classList.toggle('focused', i === focusedIdx); });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        focusedIdx = Math.max(focusedIdx - 1, 0);
+        opts.forEach(function (o, i) { o.classList.toggle('focused', i === focusedIdx); });
+      } else if (e.key === 'Enter' && focusedIdx >= 0 && opts[focusedIdx]) {
+        opts[focusedIdx].dispatchEvent(new MouseEvent('mousedown'));
+      } else if (e.key === 'Escape') {
+        dropdown.classList.remove('open');
+      }
+    });
+
+    return input;
+  }
 
   // ── Paramètres ──────────────────────────────────────────────────────────
   document.getElementById('tog-ultra').addEventListener('click', function () {
@@ -282,19 +446,24 @@ details[open] .roue-history-summary::before{transform:rotate(90deg)}
       btn.classList.add('active');
     });
     spinBtn.disabled = false;
+    fixBtn.disabled  = false;
     lieuGroup.hidden = activeCats.indexOf('lieux') === -1;
     emptyEl.hidden = true;
     updateAvailableCount();
     rebuildDrums();
+    if (fixedMode) renderFixPanel();
   });
   document.getElementById('roue-sel-none').addEventListener('click', function () {
     activeCats = [];
+    fixedChoices = {};
     document.querySelectorAll('.roue-cat-btn').forEach(function (btn) { btn.classList.remove('active'); });
     spinBtn.disabled = true;
+    fixBtn.disabled  = true;
     lieuGroup.hidden = true;
     emptyEl.hidden = false;
     availableEl.hidden = true;
     rebuildDrums();
+    if (fixedMode) renderFixPanel();
   });
 
   // ── Filtre ───────────────────────────────────────────────────────────────
@@ -323,10 +492,12 @@ details[open] .roue-history-summary::before{transform:rotate(90deg)}
       if (idx === -1) { activeCats.push(cat); btn.classList.add('active'); }
       else            { activeCats.splice(idx, 1); btn.classList.remove('active'); }
       spinBtn.disabled = !activeCats.length;
+      fixBtn.disabled  = !activeCats.length;
       lieuGroup.hidden = activeCats.indexOf('lieux') === -1;
       emptyEl.hidden   = activeCats.length > 0;
       updateAvailableCount();
       rebuildDrums();
+      if (fixedMode) renderFixPanel();
     });
   });
 
@@ -406,7 +577,10 @@ details[open] .roue-history-summary::before{transform:rotate(90deg)}
       var items = filteredItems(key);
       if (!items.length) return;
 
-      var winIdx    = Math.floor(Math.random() * items.length);
+      var forced = fixedMode && fixedChoices[key];
+      var winIdx = forced
+        ? (function () { var i = items.indexOf(fixedChoices[key]); return i >= 0 ? i : Math.floor(Math.random() * items.length); })()
+        : Math.floor(Math.random() * items.length);
       winners[key]  = items[winIdx];
 
       var track = document.getElementById('drum-' + key);
