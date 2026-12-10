@@ -32,9 +32,38 @@
       </div>
 
       <div class="adc-filter-block">
+        <div class="adc-filter-label">Maturité</div>
+        <select id="adc-mat-select" class="adc-select">
+          <option value="__all__">Toutes</option>
+          <option value="0">0 — Non classé</option>
+          <option value="1">1 — Suggestif</option>
+          <option value="2">2 — Modéré</option>
+          <option value="3">3 — Explicite</option>
+          <option value="4">4 — Très explicite</option>
+          <option value="5">5 — Extrême</option>
+        </select>
+      </div>
+
+      <div class="adc-filter-block adc-sel-block" id="adc-sel-block">
         <div class="adc-filter-label">Sélection <span id="adc-sel-count">0</span></div>
         <button class="adc-ctrl-btn" id="adc-select-all-btn">Tout sélectionner</button>
         <button class="adc-ctrl-btn" id="adc-deselect-btn">Tout désélectionner</button>
+
+        <div id="adc-bulk-actions" hidden>
+          <div class="adc-bulk-sep"></div>
+          <button class="adc-bulk-btn adc-bulk-btn--green" id="adc-bulk-publish">Publier</button>
+          <button class="adc-bulk-btn adc-bulk-btn--yellow" id="adc-bulk-draft">Mettre en brouillon</button>
+          <div class="adc-filter-label" style="margin-top:.5rem">Déplacer vers</div>
+          <select id="adc-bulk-cat-sel" class="adc-select">
+            <option value="">Choisir...</option>
+            <% categories.forEach(function(cat) { %>
+            <option value="<%= cat.key %>"><%= cat.label %></option>
+            <% }) %>
+          </select>
+          <button class="adc-bulk-btn" id="adc-bulk-move">Déplacer</button>
+          <div class="adc-bulk-sep"></div>
+          <button class="adc-bulk-btn adc-bulk-btn--red" id="adc-bulk-delete">Supprimer</button>
+        </div>
       </div>
 
     </div>
@@ -52,7 +81,8 @@
         data-id="<%= p.id %>"
         data-title="<%= p.title.toLowerCase() %>"
         data-category="<%= p.category %>"
-        data-stage="<%= p.stage || 'published' %>">
+        data-stage="<%= p.stage || 'published' %>"
+        data-maturity="<%= p.maturity || 0 %>">
 
         <div class="adc-card-thumb">
           <% if (cover) { %>
@@ -83,7 +113,7 @@
 
 <style>
 .adc-layout{display:flex;min-height:calc(100vh - var(--adm-nav-h,98px))}
-.adc-sidebar{width:185px;flex-shrink:0;background:#0d1117;border-right:1px solid rgba(255,255,255,.07);position:sticky;top:var(--adm-nav-h,98px);height:calc(100vh - var(--adm-nav-h,98px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
+.adc-sidebar{width:190px;flex-shrink:0;background:#0d1117;border-right:1px solid rgba(255,255,255,.07);position:sticky;top:var(--adm-nav-h,98px);height:calc(100vh - var(--adm-nav-h,98px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
 .adc-sidebar-inner{padding:.85rem .75rem;display:flex;flex-direction:column;gap:.85rem}
 .adc-main{flex:1;min-width:0;padding:.85rem 1rem 3rem}
 
@@ -100,22 +130,32 @@
 .adc-select{background:#161b27;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e2e8f0;font-size:.8rem;padding:.42rem .55rem;width:100%;cursor:pointer}
 .adc-select:focus{outline:none;border-color:rgba(255,255,255,.28)}
 
-.adc-filter-label+.adc-filter-label{margin-top:.1rem}
 #adc-sel-count{font-size:.7rem;font-weight:400;color:rgba(255,255,255,.4);margin-left:.25rem}
 .adc-ctrl-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:6px;color:rgba(255,255,255,.55);font-size:.72rem;padding:.28rem .55rem;cursor:pointer;text-align:left}
-.adc-ctrl-btn:hover{background:rgba(255,255,255,.09);color:rgba(255,255,255,.85)}
+.adc-ctrl-btn:hover{background:rgba(255,255,255,.09);color:#e2e8f0}
+
+.adc-bulk-sep{height:1px;background:rgba(255,255,255,.07);margin:.3rem 0}
+.adc-bulk-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:rgba(255,255,255,.7);font-size:.75rem;padding:.32rem .55rem;cursor:pointer;text-align:left;width:100%}
+.adc-bulk-btn:hover{background:rgba(255,255,255,.1)}
+.adc-bulk-btn--green{background:rgba(26,122,58,.3);border-color:rgba(26,122,58,.5);color:#4ade80}
+.adc-bulk-btn--green:hover{background:rgba(26,122,58,.45)}
+.adc-bulk-btn--yellow{background:rgba(234,179,8,.15);border-color:rgba(234,179,8,.35);color:#fbbf24}
+.adc-bulk-btn--yellow:hover{background:rgba(234,179,8,.25)}
+.adc-bulk-btn--red{background:rgba(185,28,28,.25);border-color:rgba(185,28,28,.45);color:#f87171}
+.adc-bulk-btn--red:hover{background:rgba(185,28,28,.4)}
+#adc-bulk-actions{display:flex;flex-direction:column;gap:.3rem}
 
 .adc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.32rem}
 @media(min-width:1600px){.adc-grid{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:1100px){.adc-grid{grid-template-columns:repeat(2,1fr)}}
 
-.adc-card{display:flex;align-items:center;gap:.45rem;background:#111827;border:1px solid rgba(255,255,255,.06);border-radius:7px;padding:.28rem .38rem .28rem .28rem;cursor:pointer;transition:border-color .12s,background .12s;min-width:0;user-select:none}
+.adc-card{display:flex;align-items:center;gap:.5rem;background:#111827;border:1px solid rgba(255,255,255,.06);border-radius:7px;padding:.35rem .45rem .35rem .35rem;cursor:pointer;transition:border-color .12s,background .12s;min-width:0;user-select:none}
 .adc-card:hover{border-color:rgba(255,255,255,.15);background:#14202f}
 .adc-card.selected{border-color:#6366f1;background:rgba(99,102,241,.08)}
 .adc-card--draft{opacity:.65}
 .adc-card--scheduled{opacity:.8}
 
-.adc-card-thumb{width:34px;height:34px;flex-shrink:0;border-radius:4px;overflow:hidden;background:#1a1f2b}
+.adc-card-thumb{width:68px;height:68px;flex-shrink:0;border-radius:5px;overflow:hidden;background:#1a1f2b}
 .adc-card-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .adc-card-no-img{width:100%;height:100%;background:linear-gradient(135deg,#1e2535,#111827)}
 
@@ -133,22 +173,27 @@
 
 <script nonce="<%= nonce %>">
 (function() {
-  var grid      = document.getElementById('adc-grid');
-  var cards     = Array.from(grid.querySelectorAll('.adc-card'));
-  var search    = document.getElementById('adc-search');
-  var stageSel  = document.getElementById('adc-stage-select');
-  var catSel    = document.getElementById('adc-cat-select');
-  var selCount  = document.getElementById('adc-sel-count');
-  var empty     = document.getElementById('adc-empty');
-  var selected  = new Set();
+  var grid     = document.getElementById('adc-grid');
+  var cards    = Array.from(grid.querySelectorAll('.adc-card'));
+  var search   = document.getElementById('adc-search');
+  var stageSel = document.getElementById('adc-stage-select');
+  var catSel   = document.getElementById('adc-cat-select');
+  var matSel   = document.getElementById('adc-mat-select');
+  var selCount = document.getElementById('adc-sel-count');
+  var bulkPanel= document.getElementById('adc-bulk-actions');
+  var empty    = document.getElementById('adc-empty');
+  var selected = new Set();
 
+  /* ── Filtres ── */
   function applyFilters() {
     var q     = search.value.trim().toLowerCase();
     var stage = stageSel.value;
     var cat   = catSel.value;
+    var mat   = matSel.value;
     cards.forEach(function(c) {
       var show = (stage === '__all__' || c.dataset.stage === stage);
       if (show && cat !== '__all__') show = c.dataset.category === cat;
+      if (show && mat !== '__all__') show = c.dataset.maturity === mat;
       if (show && q) show = c.dataset.title.indexOf(q) !== -1;
       c.hidden = !show;
     });
@@ -158,8 +203,13 @@
   search.addEventListener('input', applyFilters);
   stageSel.addEventListener('change', applyFilters);
   catSel.addEventListener('change', applyFilters);
+  matSel.addEventListener('change', applyFilters);
 
-  function updateSelUI() { selCount.textContent = selected.size; }
+  /* ── Sélection ── */
+  function updateSelUI() {
+    selCount.textContent = selected.size;
+    bulkPanel.hidden = selected.size === 0;
+  }
 
   cards.forEach(function(card) {
     card.addEventListener('click', function() {
@@ -183,7 +233,48 @@
     updateSelUI();
   });
 
-  applyFilters();
+  /* ── Actions bulk ── */
+  function bulkAction(action, value) {
+    var ids = Array.from(selected);
+    if (!ids.length) return;
+    if (action === 'delete' && !confirm('Supprimer ' + ids.length + ' fiche(s) définitivement ?')) return;
+    fetch('/ponhgup/codex/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: action, ids: ids, value: value || '' })
+    }).then(function(r) { return r.json(); }).then(function(data) {
+      if (data.ok) {
+        if (action === 'delete') {
+          ids.forEach(function(id) {
+            var card = grid.querySelector('.adc-card[data-id="' + id + '"]');
+            if (card) card.remove();
+          });
+          cards = Array.from(grid.querySelectorAll('.adc-card'));
+        } else {
+          ids.forEach(function(id) {
+            var card = grid.querySelector('.adc-card[data-id="' + id + '"]');
+            if (!card) return;
+            if (action === 'publish') { card.dataset.stage = 'published'; card.className = card.className.replace(/adc-card--(draft|scheduled)/g,'').trim(); card.querySelector('.adc-stag') && card.querySelector('.adc-stag').remove(); }
+            if (action === 'draft')   { card.dataset.stage = 'draft';     card.classList.add('adc-card--draft'); }
+            if (action === 'move' && value) { card.dataset.category = value; }
+          });
+        }
+        selected.clear();
+        cards.forEach(function(card) { card.classList.remove('selected'); });
+        updateSelUI();
+        applyFilters();
+      } else { alert('Erreur : ' + (data.error || 'inconnue')); }
+    }).catch(function() { alert('Erreur réseau'); });
+  }
+
+  document.getElementById('adc-bulk-publish').addEventListener('click', function() { bulkAction('publish'); });
+  document.getElementById('adc-bulk-draft').addEventListener('click',   function() { bulkAction('draft'); });
+  document.getElementById('adc-bulk-delete').addEventListener('click',  function() { bulkAction('delete'); });
+  document.getElementById('adc-bulk-move').addEventListener('click', function() {
+    var val = document.getElementById('adc-bulk-cat-sel').value;
+    if (!val) return alert('Choisissez une catégorie.');
+    bulkAction('move', val);
+  });
 })();
 </script>
 

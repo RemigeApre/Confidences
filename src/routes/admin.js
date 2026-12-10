@@ -145,6 +145,7 @@ const {
   getAllUserCoffreAdmin,
   getAllCustomQuizAnswersForUser,
   listWikiPagesLight,
+  db: _db,
 } = require("../db");
 const { verifyLogin, requireAdmin, tokenForUser } = require("../auth");
 const { hashPassword } = require("../passwords");
@@ -1705,6 +1706,34 @@ function buildAdminRouter(config) {
     );
     const categories = res.locals.wikiCategories || [];
     res.render("admin-codex", { config, pages, categories });
+  });
+
+  router.post("/codex/bulk", requireAdmin, (req, res) => {
+    const { action, ids, value } = req.body;
+    const rawIds = Array.isArray(ids) ? ids : String(ids || '').split(',');
+    const safeIds = rawIds.map(Number).filter(n => Number.isInteger(n) && n > 0);
+    if (!safeIds.length) return res.json({ ok: false, error: 'no_ids' });
+
+    const ph = safeIds.map(() => '?').join(',');
+    const now = new Date().toISOString();
+
+    if (action === 'publish') {
+      _db.prepare(`UPDATE wiki_pages SET stage='published', publish_at=NULL, updated_at=? WHERE id IN (${ph})`).run(now, ...safeIds);
+    } else if (action === 'draft') {
+      _db.prepare(`UPDATE wiki_pages SET stage='draft', publish_at=NULL, updated_at=? WHERE id IN (${ph})`).run(now, ...safeIds);
+    } else if (action === 'delete') {
+      _db.prepare(`DELETE FROM wiki_pages WHERE id IN (${ph})`).run(...safeIds);
+    } else if (action === 'move' && value) {
+      _db.prepare(`UPDATE wiki_pages SET category=?, updated_at=? WHERE id IN (${ph})`).run(value, now, ...safeIds);
+    } else {
+      return res.json({ ok: false, error: 'unknown_action' });
+    }
+
+    // Invalider le cache wiki
+    const buildWikiRouter = require('./wiki');
+    if (typeof buildWikiRouter.invalidateWikiCache === 'function') buildWikiRouter.invalidateWikiCache();
+
+    res.json({ ok: true, affected: safeIds.length });
   });
 
   router.get("/jeux", requireAdmin, (req, res) => {
