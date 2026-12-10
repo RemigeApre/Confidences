@@ -93,6 +93,30 @@ setInterval(() => {
 }, 5 * 60 * 1000).unref();
 // ─────────────────────────────────────────────────────────────────────────
 
+// ── Timezone Paris (DST-aware, sans dépendance externe) ──────────────────
+// Renvoie l'offset Paris en minutes (+60 hiver, +120 été) pour une date UTC
+function _parisOffsetMin(utcDate) {
+  const u = new Date(utcDate.toLocaleString('en-US', { timeZone: 'UTC' }));
+  const p = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Europe/Paris' }));
+  return (p - u) / 60000;
+}
+// "2026-12-15T14:30" (saisie Paris) → ISO UTC stocké en DB
+function parisLocalToUtcIso(str) {
+  if (!str) return null;
+  const rough = new Date(str + ':00Z'); // traité comme UTC provisoirement
+  if (isNaN(rough.getTime())) return null;
+  const offset = _parisOffsetMin(rough);
+  return new Date(rough.getTime() - offset * 60000).toISOString();
+}
+// ISO UTC stocké en DB → "2026-12-15T14:30" (heure Paris, pour datetime-local)
+function utcIsoToParisLocal(isoStr) {
+  if (!isoStr) return '';
+  try {
+    return new Date(isoStr)
+      .toLocaleString('sv-SE', { timeZone: 'Europe/Paris' })
+      .replace(' ', 'T').slice(0, 16);
+  } catch (_) { return ''; }
+}
 // ── Cache léger (TTL 5 min) ───────────────────────────────────────────────
 const CACHE_TTL = 5 * 60 * 1000;
 let _pagesCache = null;      // { data, at }  — pages publiques uniquement
@@ -949,7 +973,7 @@ function buildWikiRouter(config) {
     const parentId = req.body.parent_id ? Number(req.body.parent_id) : null;
     const stage = ['published', 'draft', 'scheduled'].includes(req.body.stage) ? req.body.stage : 'published';
     const _rawPat = String(req.body.publish_at || '').trim();
-    const publishAt = stage === 'scheduled' ? (_rawPat ? new Date(_rawPat).toISOString() : null) : null;
+    const publishAt = stage === 'scheduled' ? parisLocalToUtcIso(_rawPat) : null;
     const { id: newId, slug: newSlug } = insertWikiPage({ title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, slug: req.body.meta_slug || '', parentId, stage, publishAt });
     invalidateSfwSet();
     invalidateWikiCache();
@@ -1052,7 +1076,7 @@ function buildWikiRouter(config) {
     };
     const returnTo = safeReturnTo(req.get("referer"), "/wiki");
     const codexAuthors = listCodexAuthors();
-    res.render("wiki-form", { config, page: blankPage, pages, allTags: getAllTags(pages), returnTo, codexAuthors, parentPage: parentPage || null, ...CTX });
+    res.render("wiki-form", { config, page: blankPage, pages, allTags: getAllTags(pages), returnTo, codexAuthors, parentPage: parentPage || null, publishAtParis: '', ...CTX });
   });
 
   // ── Route markdown publique (crawlers IA, clients texte) ────────────────────
@@ -1250,7 +1274,7 @@ function buildWikiRouter(config) {
     // Résoudre l'auteur principal pour l'affichage dans le formulaire (nom)
     const codexAuthorMain = page.meta && page.meta.author_main ? getCodexAuthorBySlug(page.meta.author_main) : null;
     const parentPage = page.parentId ? getWikiPage(page.parentId) : null;
-    res.render("wiki-form", { config, page, pages, allTags, returnTo, editLang, translations, codexAuthors, codexAuthorMain, parentPage: parentPage || null, ...CTX });
+    res.render("wiki-form", { config, page, pages, allTags, returnTo, editLang, translations, codexAuthors, codexAuthorMain, parentPage: parentPage || null, publishAtParis: utcIsoToParisLocal(page.publishAt), ...CTX });
   });
 
   router.post("/:id", requireAdmin, upload.any(), sanitizeUploadsMiddleware, (req, res) => {
@@ -1294,7 +1318,7 @@ function buildWikiRouter(config) {
     const cardSummary = req.body.card_summary !== undefined ? String(req.body.card_summary || '').trim() : undefined;
     const stage = ['published', 'draft', 'scheduled'].includes(req.body.stage) ? req.body.stage : undefined;
     const _rawPat2 = String(req.body.publish_at || '').trim();
-    const publishAt = stage === 'scheduled' ? (_rawPat2 ? new Date(_rawPat2).toISOString() : null) : (stage ? null : undefined);
+    const publishAt = stage === 'scheduled' ? parisLocalToUtcIso(_rawPat2) : (stage ? null : undefined);
     updateWikiPage(id, { title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, cardSummary: cardSummary || null, stage, publishAt });
     invalidateSfwSet();
     invalidateWikiCache();
