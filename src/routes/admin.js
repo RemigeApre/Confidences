@@ -144,6 +144,7 @@ const {
   listUserWikiNotes,
   getAllUserCoffreAdmin,
   getAllCustomQuizAnswersForUser,
+  listWikiPagesLight,
 } = require("../db");
 const { verifyLogin, requireAdmin, tokenForUser } = require("../auth");
 const { hashPassword } = require("../passwords");
@@ -1697,6 +1698,14 @@ function buildAdminRouter(config) {
 
     return warnings;
   }
+
+  router.get("/codex", requireAdmin, (req, res) => {
+    const pages = listWikiPagesLight().sort((a, b) =>
+      a.title.localeCompare(b.title, "fr", { sensitivity: "base" })
+    );
+    const categories = res.locals.wikiCategories || [];
+    res.render("admin-codex", { config, pages, categories });
+  });
 
   router.get("/jeux", requireAdmin, (req, res) => {
     res.render("admin-jeux", {
