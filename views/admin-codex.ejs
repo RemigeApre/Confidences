@@ -4,41 +4,42 @@
 
 <div class="adc-layout">
 
-  <%# ── Volet gauche : filtres ── %>
   <aside class="adc-sidebar">
     <div class="adc-sidebar-inner">
+
+      <a href="/wiki/ajouter" class="adc-new-btn">Nouvelle fiche</a>
 
       <input type="text" id="adc-search" class="adc-search-input" placeholder="Recherche..." autocomplete="off" />
 
       <div class="adc-filter-block">
         <div class="adc-filter-label">État</div>
-        <div class="adc-pills">
-          <button class="adc-pill adc-pill--active" data-stage="published">Publié <span id="cnt-published"></span></button>
-          <button class="adc-pill adc-pill--active" data-stage="draft">Brouillon <span id="cnt-draft"></span></button>
-          <button class="adc-pill adc-pill--active" data-stage="scheduled">Programmé <span id="cnt-scheduled"></span></button>
-        </div>
+        <select id="adc-stage-select" class="adc-select">
+          <option value="__all__">Tous</option>
+          <option value="published">Publié</option>
+          <option value="draft">Brouillon</option>
+          <option value="scheduled">Programmé</option>
+        </select>
       </div>
 
       <div class="adc-filter-block">
         <div class="adc-filter-label">Catégorie</div>
-        <button class="adc-cat-btn adc-cat-btn--active" data-cat="__all__" id="adc-cat-all-btn">Toutes <span id="cnt-all"></span></button>
-        <% categories.forEach(function(cat) { %>
-        <button class="adc-cat-btn" data-cat="<%= cat.key %>"><%= cat.label %> <span id="cnt-cat-<%= cat.key %>"></span></button>
-        <% }) %>
+        <select id="adc-cat-select" class="adc-select">
+          <option value="__all__">Toutes</option>
+          <% categories.forEach(function(cat) { %>
+          <option value="<%= cat.key %>"><%= cat.label %></option>
+          <% }) %>
+        </select>
       </div>
 
-      <div class="adc-filter-block adc-sel-block">
+      <div class="adc-filter-block">
         <div class="adc-filter-label">Sélection <span id="adc-sel-count">0</span></div>
         <button class="adc-ctrl-btn" id="adc-select-all-btn">Tout sélectionner</button>
         <button class="adc-ctrl-btn" id="adc-deselect-btn">Tout désélectionner</button>
       </div>
 
-      <a href="/wiki/ajouter" class="adc-new-btn">+ Nouvelle fiche</a>
-
     </div>
   </aside>
 
-  <%# ── Contenu principal ── %>
   <main class="adc-main">
 
     <div class="adc-grid" id="adc-grid">
@@ -67,14 +68,9 @@
           <% if (p.stage === 'scheduled') { %><em class="adc-stag adc-stag--sched">programmé</em><% } %>
         </span>
 
-        <div class="adc-card-actions">
-          <a href="/wiki/<%= p.slug || p.id %>/edit" class="adc-btn-ic" title="Éditer">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="12" height="12"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-          </a>
-          <button type="button" class="adc-btn-ic adc-sel-btn" title="Sélectionner" aria-pressed="false">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="12" height="12"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-          </button>
-        </div>
+        <a href="/wiki/<%= p.slug || p.id %>/edit" class="adc-btn-edit" title="Éditer" onclick="event.stopPropagation()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="12" height="12"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+        </a>
 
       </div>
       <% }) %>
@@ -86,172 +82,104 @@
 </div>
 
 <style>
-/* ── Layout ── */
 .adc-layout{display:flex;min-height:calc(100vh - var(--adm-nav-h,98px))}
-.adc-sidebar{width:190px;flex-shrink:0;background:#0d1117;border-right:1px solid rgba(255,255,255,.07);position:sticky;top:var(--adm-nav-h,98px);height:calc(100vh - var(--adm-nav-h,98px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
-.adc-sidebar-inner{padding:.85rem .75rem;display:flex;flex-direction:column;gap:.9rem}
+.adc-sidebar{width:185px;flex-shrink:0;background:#0d1117;border-right:1px solid rgba(255,255,255,.07);position:sticky;top:var(--adm-nav-h,98px);height:calc(100vh - var(--adm-nav-h,98px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
+.adc-sidebar-inner{padding:.85rem .75rem;display:flex;flex-direction:column;gap:.85rem}
 .adc-main{flex:1;min-width:0;padding:.85rem 1rem 3rem}
 
-/* ── Recherche ── */
+.adc-new-btn{display:block;background:#1a7a3a;color:#fff;border-radius:7px;padding:.45rem .7rem;font-size:.8rem;font-weight:600;text-decoration:none;text-align:center}
+.adc-new-btn:hover{background:#1f9444}
+
 .adc-search-input{background:#161b27;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e2e8f0;font-size:.8rem;padding:.42rem .65rem;width:100%;box-sizing:border-box}
 .adc-search-input:focus{outline:none;border-color:rgba(255,255,255,.28)}
 .adc-search-input::placeholder{color:rgba(255,255,255,.3)}
 
-/* ── Blocs filtre ── */
 .adc-filter-block{display:flex;flex-direction:column;gap:.3rem}
-.adc-filter-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.28);margin-bottom:.1rem}
+.adc-filter-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.28)}
 
-/* ── Pills état ── */
-.adc-pills{display:flex;flex-direction:column;gap:.22rem}
-.adc-pill{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:rgba(255,255,255,.4);font-size:.75rem;padding:.28rem .6rem;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;transition:background .1s,color .1s}
-.adc-pill span{font-size:.65rem;opacity:.7}
-.adc-pill--active{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.85)}
-.adc-pill:hover{background:rgba(255,255,255,.1)}
+.adc-select{background:#161b27;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e2e8f0;font-size:.8rem;padding:.42rem .55rem;width:100%;cursor:pointer}
+.adc-select:focus{outline:none;border-color:rgba(255,255,255,.28)}
 
-/* ── Catégories ── */
-.adc-cat-btn{background:transparent;border:none;border-radius:5px;color:rgba(255,255,255,.45);font-size:.75rem;padding:.22rem .4rem;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;width:100%;transition:background .1s,color .1s}
-.adc-cat-btn span{font-size:.65rem;opacity:.7}
-.adc-cat-btn--active{color:rgba(255,255,255,.85);background:rgba(255,255,255,.06)}
-.adc-cat-btn:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.9)}
-
-/* ── Sélection ── */
-.adc-sel-block .adc-filter-label{color:rgba(255,255,255,.35)}
-#adc-sel-count{font-size:.7rem;font-weight:400;color:rgba(255,255,255,.4);margin-left:.3rem}
+.adc-filter-label+.adc-filter-label{margin-top:.1rem}
+#adc-sel-count{font-size:.7rem;font-weight:400;color:rgba(255,255,255,.4);margin-left:.25rem}
 .adc-ctrl-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:6px;color:rgba(255,255,255,.55);font-size:.72rem;padding:.28rem .55rem;cursor:pointer;text-align:left}
 .adc-ctrl-btn:hover{background:rgba(255,255,255,.09);color:rgba(255,255,255,.85)}
 
-/* ── Nouvelle fiche ── */
-.adc-new-btn{display:block;background:#1a7a3a;color:#fff;border-radius:7px;padding:.42rem .7rem;font-size:.78rem;font-weight:600;text-decoration:none;text-align:center;margin-top:.2rem}
-.adc-new-btn:hover{background:#1f9444}
-
-/* ── Grille ── */
-.adc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem}
+.adc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.32rem}
 @media(min-width:1600px){.adc-grid{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:1100px){.adc-grid{grid-template-columns:repeat(2,1fr)}}
 
-/* ── Carte horizontale ── */
-.adc-card{display:flex;align-items:center;gap:.5rem;background:#111827;border:1px solid rgba(255,255,255,.06);border-radius:7px;padding:.3rem .4rem .3rem .3rem;transition:border-color .12s;min-width:0}
-.adc-card:hover{border-color:rgba(255,255,255,.15)}
-.adc-card.selected{border-color:#6366f1}
+.adc-card{display:flex;align-items:center;gap:.45rem;background:#111827;border:1px solid rgba(255,255,255,.06);border-radius:7px;padding:.28rem .38rem .28rem .28rem;cursor:pointer;transition:border-color .12s,background .12s;min-width:0;user-select:none}
+.adc-card:hover{border-color:rgba(255,255,255,.15);background:#14202f}
+.adc-card.selected{border-color:#6366f1;background:rgba(99,102,241,.08)}
 .adc-card--draft{opacity:.65}
 .adc-card--scheduled{opacity:.8}
 
-.adc-card-thumb{width:36px;height:36px;flex-shrink:0;border-radius:4px;overflow:hidden;background:#1a1f2b}
+.adc-card-thumb{width:34px;height:34px;flex-shrink:0;border-radius:4px;overflow:hidden;background:#1a1f2b}
 .adc-card-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .adc-card-no-img{width:100%;height:100%;background:linear-gradient(135deg,#1e2535,#111827)}
 
-.adc-card-title{flex:1;font-size:.75rem;font-weight:500;color:#cbd5e1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:.35rem}
+.adc-card-title{flex:1;font-size:.75rem;font-weight:500;color:#cbd5e1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:.3rem}
 
-.adc-stag{font-style:normal;font-size:.6rem;font-weight:700;padding:.1rem .35rem;border-radius:4px;flex-shrink:0}
+.adc-stag{font-style:normal;font-size:.58rem;font-weight:700;padding:.08rem .3rem;border-radius:3px;flex-shrink:0}
 .adc-stag--draft{background:rgba(234,179,8,.15);color:#fbbf24}
 .adc-stag--sched{background:rgba(99,102,241,.2);color:#a5b4fc}
 
-.adc-card-actions{display:flex;gap:.25rem;flex-shrink:0}
-.adc-btn-ic{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:5px;color:rgba(255,255,255,.4);width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:background .1s,color .1s;flex-shrink:0}
-.adc-btn-ic:hover{background:rgba(255,255,255,.12);color:#e2e8f0}
-.adc-sel-btn[aria-pressed="true"]{background:#6366f1;color:#fff;border-color:#6366f1}
+.adc-btn-edit{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:5px;color:rgba(255,255,255,.4);width:24px;height:24px;display:flex;align-items:center;justify-content:center;text-decoration:none;transition:background .1s,color .1s;flex-shrink:0}
+.adc-btn-edit:hover{background:rgba(255,255,255,.14);color:#e2e8f0}
 
 .adc-empty{color:rgba(255,255,255,.3);font-size:.85rem;text-align:center;padding:3rem 0}
 </style>
 
 <script nonce="<%= nonce %>">
 (function() {
-  var grid     = document.getElementById('adc-grid');
-  var cards    = Array.from(grid.querySelectorAll('.adc-card'));
-  var search   = document.getElementById('adc-search');
-  var selCount = document.getElementById('adc-sel-count');
-  var empty    = document.getElementById('adc-empty');
-  var selected = new Set();
+  var grid      = document.getElementById('adc-grid');
+  var cards     = Array.from(grid.querySelectorAll('.adc-card'));
+  var search    = document.getElementById('adc-search');
+  var stageSel  = document.getElementById('adc-stage-select');
+  var catSel    = document.getElementById('adc-cat-select');
+  var selCount  = document.getElementById('adc-sel-count');
+  var empty     = document.getElementById('adc-empty');
+  var selected  = new Set();
 
-  /* ── État actif ── */
-  var activeStages = new Set(['published','draft','scheduled']);
-  var activeCat = '__all__';
-
-  /* ── Compteurs ── */
-  function updateCounts() {
-    var visible = cards.filter(function(c) { return !c.hidden; });
-    var stageCnts = {published:0,draft:0,scheduled:0};
-    var catCnts = {};
-    visible.forEach(function(c) {
-      var s = c.dataset.stage; if (stageCnts[s]!==undefined) stageCnts[s]++;
-      var cat = c.dataset.category; catCnts[cat]=(catCnts[cat]||0)+1;
-    });
-    ['published','draft','scheduled'].forEach(function(s) {
-      var el = document.getElementById('cnt-'+s);
-      if (el) el.textContent = stageCnts[s]||'';
-    });
-    document.getElementById('cnt-all').textContent = visible.length||'';
-    document.querySelectorAll('.adc-cat-btn:not([data-cat="__all__"])').forEach(function(btn) {
-      var el = document.getElementById('cnt-cat-'+btn.dataset.cat);
-      if (el) el.textContent = catCnts[btn.dataset.cat]||'';
-    });
-  }
-
-  /* ── Filtre ── */
   function applyFilters() {
-    var q = search.value.trim().toLowerCase();
+    var q     = search.value.trim().toLowerCase();
+    var stage = stageSel.value;
+    var cat   = catSel.value;
     cards.forEach(function(c) {
-      var show = activeStages.has(c.dataset.stage);
-      if (show && activeCat !== '__all__') show = c.dataset.category === activeCat;
+      var show = (stage === '__all__' || c.dataset.stage === stage);
+      if (show && cat !== '__all__') show = c.dataset.category === cat;
       if (show && q) show = c.dataset.title.indexOf(q) !== -1;
       c.hidden = !show;
     });
-    empty.hidden = cards.some(function(c){return !c.hidden;});
-    updateCounts();
+    empty.hidden = cards.some(function(c) { return !c.hidden; });
   }
-
-  /* Pills état : toggle on/off */
-  document.querySelectorAll('.adc-pill').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var s = btn.dataset.stage;
-      if (activeStages.has(s)) { activeStages.delete(s); btn.classList.remove('adc-pill--active'); }
-      else                     { activeStages.add(s);    btn.classList.add('adc-pill--active'); }
-      applyFilters();
-    });
-  });
-
-  /* Catégories : sélection exclusive */
-  document.querySelectorAll('.adc-cat-btn').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      activeCat = btn.dataset.cat;
-      document.querySelectorAll('.adc-cat-btn').forEach(function(b) {
-        b.classList.toggle('adc-cat-btn--active', b === btn);
-      });
-      applyFilters();
-    });
-  });
 
   search.addEventListener('input', applyFilters);
+  stageSel.addEventListener('change', applyFilters);
+  catSel.addEventListener('change', applyFilters);
 
-  /* ── Sélection ── */
-  function updateSelUI() {
-    selCount.textContent = selected.size;
-  }
+  function updateSelUI() { selCount.textContent = selected.size; }
 
   cards.forEach(function(card) {
-    card.querySelector('.adc-sel-btn').addEventListener('click', function() {
+    card.addEventListener('click', function() {
       var id = card.dataset.id;
-      if (selected.has(id)) { selected.delete(id); card.classList.remove('selected'); this.setAttribute('aria-pressed','false'); }
-      else                  { selected.add(id);    card.classList.add('selected');    this.setAttribute('aria-pressed','true'); }
+      if (selected.has(id)) { selected.delete(id); card.classList.remove('selected'); }
+      else                  { selected.add(id);    card.classList.add('selected'); }
       updateSelUI();
     });
   });
 
   document.getElementById('adc-select-all-btn').addEventListener('click', function() {
-    cards.filter(function(c){return !c.hidden;}).forEach(function(card) {
-      selected.add(card.dataset.id);
-      card.classList.add('selected');
-      card.querySelector('.adc-sel-btn').setAttribute('aria-pressed','true');
+    cards.filter(function(c) { return !c.hidden; }).forEach(function(card) {
+      selected.add(card.dataset.id); card.classList.add('selected');
     });
     updateSelUI();
   });
 
   document.getElementById('adc-deselect-btn').addEventListener('click', function() {
     selected.clear();
-    cards.forEach(function(card) {
-      card.classList.remove('selected');
-      card.querySelector('.adc-sel-btn').setAttribute('aria-pressed','false');
-    });
+    cards.forEach(function(card) { card.classList.remove('selected'); });
     updateSelUI();
   });
 
