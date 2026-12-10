@@ -2466,14 +2466,18 @@ function updateWikiPage(id, { title, category, content, tags, imagePaths, sfwIma
   return true;
 }
 
-// Publie les articles programmés dont la date est passée. Retourne le nombre publié.
+// Publie les articles programmés dont la date est passée. Retourne un tableau {id, title}.
 function publishScheduledPages() {
   const now = new Date().toISOString();
-  const result = db.prepare(
-    `UPDATE wiki_pages SET stage = 'published', publish_at = NULL, updated_at = ?
-     WHERE stage = 'scheduled' AND publish_at IS NOT NULL AND publish_at <= ?`
-  ).run(now, now);
-  return result.changes;
+  const rows = db.prepare(
+    `SELECT id, title FROM wiki_pages WHERE stage = 'scheduled' AND publish_at IS NOT NULL AND publish_at <= ?`
+  ).all(now);
+  if (!rows.length) return [];
+  const ph = rows.map(() => '?').join(',');
+  db.prepare(
+    `UPDATE wiki_pages SET stage = 'published', publish_at = NULL, updated_at = ? WHERE id IN (${ph})`
+  ).run(now, ...rows.map(r => r.id));
+  return rows;
 }
 
 function getWikiSubPages(parentId) {
@@ -8241,6 +8245,9 @@ module.exports = {
   generateMcpToken,
   getUserByMcpToken,
   revokeMcpToken,
+  createAdminNotif,
+  listUnreadAdminNotifs,
+  markAdminNotifsRead,
 };
 
 // ── Nouvelles ──────────────────────────────────────────────────────────────
@@ -8338,6 +8345,31 @@ try { db.exec("UPDATE protagonistes SET prenom = name WHERE prenom = '' AND name
 // publish_at : ISO datetime — null sauf si stage = 'scheduled'
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN stage TEXT NOT NULL DEFAULT 'published'"); } catch (_) {}
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN publish_at TEXT"); } catch (_) {}
+
+// ── Notifications admin ───────────────────────────────────────────────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS admin_notifs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type TEXT NOT NULL,
+    message TEXT NOT NULL,
+    read INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )
+`);
+function createAdminNotif(type, message) {
+  db.prepare(`INSERT INTO admin_notifs (type, message) VALUES (?, ?)`).run(type, message);
+}
+function listUnreadAdminNotifs() {
+  return db.prepare(`SELECT id, type, message, created_at FROM admin_notifs WHERE read = 0 ORDER BY created_at DESC LIMIT 50`).all();
+}
+function markAdminNotifsRead(ids) {
+  if (!ids || !ids.length) {
+    db.prepare(`UPDATE admin_notifs SET read = 1`).run();
+    return;
+  }
+  const ph = ids.map(() => '?').join(',');
+  db.prepare(`UPDATE admin_notifs SET read = 1 WHERE id IN (${ph})`).run(...ids);
+}
 
 const VALID_SPECIALS = new Set(['', 'ultra', 'irrealiste']);
 const VALID_ORIENTATIONS = new Set(['', 'hetero', 'homo', 'bi', 'pan', 'ace', 'autre']);

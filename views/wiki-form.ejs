@@ -74,10 +74,13 @@
             <option value="draft"<%= page.stage === 'draft' ? ' selected' : '' %>>Brouillon</option>
             <option value="scheduled"<%= page.stage === 'scheduled' ? ' selected' : '' %>>Programmé</option>
           </select>
-          <input type="datetime-local" name="publish_at" id="wf-publish-at"
-            class="wf-publish-at"
-            value="<%= locals.publishAtParis || '' %>"
-            <%= page.stage === 'scheduled' ? '' : 'hidden' %> />
+          <span class="wf-publish-at-wrap" id="wf-publish-at-wrap" <%= page.stage === 'scheduled' ? '' : 'hidden' %>>
+            <input type="datetime-local" name="publish_at" id="wf-publish-at"
+              class="wf-publish-at"
+              value="<%= locals.publishAtParis || '' %>"
+              step="3600" />
+            <button type="button" class="wf-tz-hint" title="Heure de Paris" aria-label="Heure de Paris">!</button>
+          </span>
           <button type="submit" class="wf-sb-save-btn">Enregistrer</button>
         </div>
         <% if (page.id) { %><%- include('partials/lang-toggle', { editLang: locals.editLang || 'fr', editUrl: '/wiki/' + page.id + '/edit' }) %><% } %>
@@ -1143,14 +1146,38 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
   });
 })();
 
-// Affichage conditionnel du champ date selon l'état
+// Affichage conditionnel du champ date + min heure Paris
 (function() {
-  var sel = document.getElementById('wf-stage-select');
-  var dt  = document.getElementById('wf-publish-at');
-  if (!sel || !dt) return;
+  var sel  = document.getElementById('wf-stage-select');
+  var wrap = document.getElementById('wf-publish-at-wrap');
+  var dt   = document.getElementById('wf-publish-at');
+  if (!sel || !wrap || !dt) return;
+
+  function nextParisHour() {
+    // Calcule la prochaine heure pleine en heure de Paris
+    var now = new Date();
+    var parisStr = now.toLocaleString('sv-SE', { timeZone: 'Europe/Paris' });
+    var paris = new Date(parisStr.replace(' ', 'T') + ':00');
+    paris.setMinutes(0, 0, 0);
+    paris.setHours(paris.getHours() + 1);
+    // Reformater pour l'attribut min (YYYY-MM-DDTHH:MM)
+    var pad = function(n) { return String(n).padStart(2, '0'); };
+    return paris.getFullYear() + '-' + pad(paris.getMonth() + 1) + '-' + pad(paris.getDate())
+      + 'T' + pad(paris.getHours()) + ':00';
+  }
+
+  function showDatePicker(show) {
+    wrap.hidden = !show;
+    if (show) {
+      dt.min = nextParisHour();
+      if (!dt.value) dt.value = dt.min;
+    } else {
+      dt.value = '';
+    }
+  }
+
   sel.addEventListener('change', function() {
-    dt.hidden = sel.value !== 'scheduled';
-    if (dt.hidden) dt.value = '';
+    showDatePicker(sel.value === 'scheduled');
   });
 })();
 
@@ -1171,12 +1198,17 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
       return r.json().then(function(data) { return { status: r.status, data: data }; });
     }).then(function(res) {
       var data = res.data;
+      var isNew = !<%= page.id ? 'true' : 'false' %>;
       if (data.ok) {
         if (data.stage === 'published') {
           window.location = '/wiki/' + data.slug;
         } else if (data.stage === 'draft') {
           if (saveBtn) { saveBtn.textContent = '\u2713 Brouillon enregistr\u00e9'; }
-          setTimeout(function() { window.location = '/wiki'; }, 1400);
+          if (isNew && data.slug) {
+            setTimeout(function() { window.location = '/wiki/' + data.slug + '/edit'; }, 900);
+          } else {
+            setTimeout(function() { window.location = '/wiki'; }, 1400);
+          }
         } else if (data.stage === 'scheduled') {
           if (saveBtn) { saveBtn.textContent = '\u2713 Programm\u00e9 !'; }
           setTimeout(function() { window.location = '/wiki'; }, 1400);
@@ -1266,8 +1298,11 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
 .wf-sb-save-group{flex:1;display:flex;align-items:center;gap:.35rem;min-width:0}
 .wf-stage-select{background:#0f172a;color:#94a3b8;border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:.38rem .5rem;font-size:.75rem;font-weight:600;cursor:pointer;flex-shrink:0;max-width:98px}
 .wf-stage-select:focus{outline:none;border-color:rgba(255,255,255,.35)}
+.wf-publish-at-wrap{display:flex;align-items:center;gap:.25rem;flex:1;min-width:0}
 .wf-publish-at{background:#0f172a;color:#e2e8f0;border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:.38rem .5rem;font-size:.72rem;flex:1;min-width:0}
 .wf-publish-at:focus{outline:none;border-color:rgba(255,255,255,.35)}
+.wf-tz-hint{background:none;border:1px solid rgba(255,255,255,.25);border-radius:50%;width:16px;height:16px;font-size:.6rem;font-weight:700;color:#94a3b8;cursor:default;flex-shrink:0;padding:0;line-height:16px;text-align:center}
+.wf-tz-hint:hover{color:#e2e8f0;border-color:rgba(255,255,255,.5)}
 .wf-sb-save-group .wf-sb-save-btn{flex:0 0 auto}
 </style>
 <%- include('partials/foot') %>

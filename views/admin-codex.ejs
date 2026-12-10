@@ -78,6 +78,7 @@
         <span class="adc-cal-title" id="adc-cal-title"></span>
         <button class="adc-cal-nav" id="adc-cal-next" title="Semaine suivante">&#8250;</button>
         <button class="adc-cal-today" id="adc-cal-today">Aujourd'hui</button>
+        <button class="adc-cal-refresh" id="adc-cal-refresh" title="Rafraîchir">&#8635;</button>
         <button class="adc-cal-toggle" id="adc-cal-toggle">Masquer</button>
       </div>
       <div class="adc-cal-week" id="adc-cal-week"></div>
@@ -119,6 +120,12 @@
 
       </div>
       <% }) %>
+    </div>
+
+    <div class="adc-pagination" id="adc-pagination" hidden>
+      <button class="adc-page-btn" id="adc-page-prev">&#8249; Préc.</button>
+      <span class="adc-page-info" id="adc-page-info"></span>
+      <button class="adc-page-btn" id="adc-page-next">Suiv. &#8250;</button>
     </div>
 
     <p class="adc-empty" id="adc-empty" hidden>Aucune fiche ne correspond aux filtres.</p>
@@ -195,6 +202,13 @@
 .adc-cal-today:hover{background:rgba(255,255,255,.1);color:#e2e8f0}
 .adc-cal-toggle{background:none;border:none;color:rgba(255,255,255,.3);font-size:.7rem;cursor:pointer;padding:.22rem .4rem;border-radius:4px;margin-left:auto}
 .adc-cal-toggle:hover{color:rgba(255,255,255,.65)}
+.adc-cal-refresh{background:none;border:none;color:rgba(255,255,255,.35);font-size:1rem;cursor:pointer;padding:.1rem .3rem;border-radius:4px;line-height:1}
+.adc-cal-refresh:hover{color:#e2e8f0;background:rgba(255,255,255,.08)}
+.adc-pagination{display:flex;align-items:center;justify-content:center;gap:.75rem;padding:.6rem 0;margin:.25rem 0}
+.adc-page-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:rgba(255,255,255,.65);font-size:.78rem;padding:.28rem .75rem;cursor:pointer;transition:background .12s}
+.adc-page-btn:hover:not(:disabled){background:rgba(255,255,255,.12);color:#e2e8f0}
+.adc-page-btn:disabled{opacity:.3;cursor:default}
+.adc-page-info{font-size:.75rem;color:rgba(255,255,255,.4)}
 .adc-cal-show{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:7px;color:rgba(255,255,255,.45);font-size:.75rem;padding:.32rem .7rem;cursor:pointer;margin-bottom:.85rem}
 .adc-cal-show:hover{background:rgba(255,255,255,.09);color:#e2e8f0}
 
@@ -214,32 +228,65 @@
 
 <script nonce="<%= nonce %>">
 (function() {
-  var grid     = document.getElementById('adc-grid');
-  var cards    = Array.from(grid.querySelectorAll('.adc-card'));
-  var search   = document.getElementById('adc-search');
-  var stageSel = document.getElementById('adc-stage-select');
-  var catSel   = document.getElementById('adc-cat-select');
-  var matSel   = document.getElementById('adc-mat-select');
-  var selCount = document.getElementById('adc-sel-count');
-  var bulkPanel= document.getElementById('adc-bulk-actions');
-  var empty    = document.getElementById('adc-empty');
-  var selected = new Set();
+  var BULK_CAP   = 900;
+  var PAGE_SIZE  = 500;
+  var currentPage = 0;
 
-  /* ── Filtres ── */
+  var grid      = document.getElementById('adc-grid');
+  var cards     = Array.from(grid.querySelectorAll('.adc-card'));
+  var search    = document.getElementById('adc-search');
+  var stageSel  = document.getElementById('adc-stage-select');
+  var catSel    = document.getElementById('adc-cat-select');
+  var matSel    = document.getElementById('adc-mat-select');
+  var selCount  = document.getElementById('adc-sel-count');
+  var bulkPanel = document.getElementById('adc-bulk-actions');
+  var empty     = document.getElementById('adc-empty');
+  var pageNav   = document.getElementById('adc-pagination');
+  var pageInfo  = document.getElementById('adc-page-info');
+  var pagePrev  = document.getElementById('adc-page-prev');
+  var pageNext  = document.getElementById('adc-page-next');
+  var selected  = new Set();
+
+  /* ── Filtres + pagination ── */
+  var matchedCards = [];
+
   function applyFilters() {
+    currentPage = 0;
     var q     = search.value.trim().toLowerCase();
     var stage = stageSel.value;
     var cat   = catSel.value;
     var mat   = matSel.value;
-    cards.forEach(function(c) {
-      var show = (stage === '__all__' || c.dataset.stage === stage);
-      if (show && cat !== '__all__') show = c.dataset.category === cat;
-      if (show && mat !== '__all__') show = c.dataset.maturity === mat;
-      if (show && q) show = c.dataset.title.indexOf(q) !== -1;
-      c.hidden = !show;
+    matchedCards = cards.filter(function(c) {
+      if (stage !== '__all__' && c.dataset.stage !== stage) return false;
+      if (cat !== '__all__' && c.dataset.category !== cat) return false;
+      if (mat !== '__all__' && c.dataset.maturity !== mat) return false;
+      if (q && c.dataset.title.indexOf(q) === -1) return false;
+      return true;
     });
-    empty.hidden = cards.some(function(c) { return !c.hidden; });
+    renderPage();
   }
+
+  function renderPage() {
+    var total = matchedCards.length;
+    var totalPages = Math.ceil(total / PAGE_SIZE) || 1;
+    if (currentPage >= totalPages) currentPage = totalPages - 1;
+    var start = currentPage * PAGE_SIZE;
+    var end   = start + PAGE_SIZE;
+    cards.forEach(function(c) { c.hidden = true; });
+    matchedCards.forEach(function(c, i) { c.hidden = !(i >= start && i < end); });
+    empty.hidden = total > 0;
+    if (totalPages > 1) {
+      pageNav.hidden = false;
+      pageInfo.textContent = 'Page ' + (currentPage + 1) + ' / ' + totalPages + ' (' + total + ')';
+      pagePrev.disabled = currentPage === 0;
+      pageNext.disabled = currentPage >= totalPages - 1;
+    } else {
+      pageNav.hidden = true;
+    }
+  }
+
+  pagePrev.addEventListener('click', function() { if (currentPage > 0) { currentPage--; renderPage(); } });
+  pageNext.addEventListener('click', function() { currentPage++; renderPage(); });
 
   search.addEventListener('input', applyFilters);
   stageSel.addEventListener('change', applyFilters);
@@ -262,9 +309,9 @@
   });
 
   document.getElementById('adc-select-all-btn').addEventListener('click', function() {
-    cards.filter(function(c) { return !c.hidden; }).forEach(function(card) {
-      selected.add(card.dataset.id); card.classList.add('selected');
-    });
+    var visible = matchedCards.filter(function(c) { return !c.hidden; });
+    if (visible.length > BULK_CAP) visible = visible.slice(0, BULK_CAP);
+    visible.forEach(function(card) { selected.add(card.dataset.id); card.classList.add('selected'); });
     updateSelUI();
   });
 
@@ -278,6 +325,10 @@
   function bulkAction(action, value) {
     var ids = Array.from(selected);
     if (!ids.length) return;
+    if (ids.length > BULK_CAP) {
+      alert('Sélection limitée à ' + BULK_CAP + ' fiches. Désélectionnez-en ' + (ids.length - BULK_CAP) + '.');
+      return;
+    }
     if (action === 'delete' && !confirm('Supprimer ' + ids.length + ' fiche(s) définitivement ?')) return;
     fetch('/ponhgup/codex/bulk', {
       method: 'POST',
@@ -408,7 +459,29 @@
     calEl.hidden = false; calShow.hidden = true;
   });
 
+  document.getElementById('adc-cal-refresh').addEventListener('click', function() {
+    fetch(window.location.pathname, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function(r) { return r.text(); })
+      .then(function(html) {
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, 'text/html');
+        var newData = doc.getElementById('adc-scheduled-data');
+        if (newData) {
+          document.getElementById('adc-scheduled-data').textContent = newData.textContent;
+          scheduledPages = JSON.parse(newData.textContent || '[]');
+          byDay = {};
+          scheduledPages.forEach(function(p) {
+            var key = parisKey(new Date(p.publishAt));
+            if (!byDay[key]) byDay[key] = [];
+            byDay[key].push(p);
+          });
+          renderCalendar();
+        }
+      }).catch(function() {});
+  });
+
   renderCalendar();
+  applyFilters();
 })();
 </script>
 

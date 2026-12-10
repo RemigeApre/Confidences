@@ -26,6 +26,21 @@
       <button class="adm-grp<%= _activeGroup==='audit' ? ' active' : '' %>" data-grp="audit">Log admin</button>
     </div>
     <a href="/" class="adm-home">&#8617; Retour au site</a>
+    <div class="adm-notif-wrap" id="adm-notif-wrap">
+      <button class="adm-notif-bell" id="adm-notif-bell" aria-label="Notifications" type="button">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="17" height="17" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 0 0-5-5.91V4a1 1 0 0 0-2 0v1.09A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        <span class="adm-notif-count" id="adm-notif-count" hidden>0</span>
+      </button>
+      <div class="adm-notif-panel" id="adm-notif-panel" hidden>
+        <div class="adm-notif-header">
+          <span>Notifications</span>
+          <button class="adm-notif-mark-read" id="adm-notif-mark-read" type="button">Tout lire</button>
+        </div>
+        <ul class="adm-notif-list" id="adm-notif-list">
+          <li class="adm-notif-empty">Aucune notification</li>
+        </ul>
+      </div>
+    </div>
   </div>
 
   <%# ── Menu mobile (caché sur desktop, visible via burger) ── %>
@@ -196,6 +211,58 @@
       }
     })();
   }
+  // ── Notifications bell ────────────────────────────────────────
+  (function() {
+    var bell = document.getElementById('adm-notif-bell');
+    var panel = document.getElementById('adm-notif-panel');
+    var count = document.getElementById('adm-notif-count');
+    var list  = document.getElementById('adm-notif-list');
+    var markBtn = document.getElementById('adm-notif-mark-read');
+    if (!bell || !panel) return;
+
+    function formatDate(str) {
+      try {
+        return new Date(str).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      } catch(_) { return str; }
+    }
+
+    function loadNotifs() {
+      fetch('/ponhgup/api/notifs').then(function(r) { return r.json(); }).then(function(data) {
+        var notifs = data.notifs || [];
+        count.textContent = notifs.length;
+        count.hidden = notifs.length === 0;
+        if (notifs.length === 0) {
+          list.innerHTML = '<li class="adm-notif-empty">Aucune notification</li>';
+        } else {
+          list.innerHTML = notifs.map(function(n) {
+            return '<li class="adm-notif-item">'
+              + '<span class="adm-notif-msg">' + n.message.replace(/</g, '&lt;') + '</span>'
+              + '<span class="adm-notif-date">' + formatDate(n.created_at) + '</span>'
+              + '</li>';
+          }).join('');
+        }
+      }).catch(function() {});
+    }
+
+    bell.addEventListener('click', function(e) {
+      e.stopPropagation();
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) loadNotifs();
+    });
+
+    markBtn.addEventListener('click', function() {
+      fetch('/ponhgup/api/notifs/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [] }) })
+        .then(function() { loadNotifs(); panel.hidden = true; }).catch(function() {});
+    });
+
+    document.addEventListener('click', function(e) {
+      if (!document.getElementById('adm-notif-wrap').contains(e.target)) panel.hidden = true;
+    });
+
+    loadNotifs();
+    setInterval(loadNotifs, 60000);
+  })();
+
   // ── Burger mobile ─────────────────────────────────────────────
   var burger = document.getElementById('adm-burger');
   var mobMenu = document.getElementById('adm-mob-menu');

@@ -145,6 +145,8 @@ const {
   getAllUserCoffreAdmin,
   getAllCustomQuizAnswersForUser,
   listWikiPagesLight,
+  listUnreadAdminNotifs,
+  markAdminNotifsRead,
   db: _db,
 } = require("../db");
 const { verifyLogin, requireAdmin, tokenForUser } = require("../auth");
@@ -1699,6 +1701,19 @@ function buildAdminRouter(config) {
 
     return warnings;
   }
+
+  // ── Notifications admin ───────────────────────────────────────────────────
+  router.get("/api/notifs", requireAdmin, (req, res) => {
+    const notifs = listUnreadAdminNotifs();
+    res.json({ notifs });
+  });
+
+  router.post("/api/notifs/read", requireAdmin, (req, res) => {
+    const { ids } = req.body;
+    const safeIds = Array.isArray(ids) ? ids.map(Number).filter(n => Number.isInteger(n) && n > 0) : [];
+    markAdminNotifsRead(safeIds.length ? safeIds : null);
+    res.json({ ok: true });
+  });
 
   router.get("/codex", requireAdmin, (req, res) => {
     const pages = listWikiPagesLight().sort((a, b) =>

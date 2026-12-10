@@ -27,7 +27,7 @@ const { isFrenchIp } = require("./geo");
 const {
   db, getAllTagMeta, getAllTagCategories, getAllTagParents, getAllTagSubcategories, setTagType, setTagCategory, setTagParent, setTagSubcategory, createStandaloneTag, renameTagEverywhere,
   getAllCategories, getAllSubcategoriesList, getAllSubcategoriesByCategory, getAllCategoriesWithSubs, createCategory, updateCategory, deleteCategory, createSubcategoryEntry, updateSubcategoryEntry, deleteSubcategoryEntry,
-  listWikiPages, listGalleryImages, getGalleryImage, listBdBooks, recordActivityPing, recordAnonVisit, checkAndGrantDailyLoginLootbox, publishScheduledPages,
+  listWikiPages, listGalleryImages, getGalleryImage, listBdBooks, recordActivityPing, recordAnonVisit, checkAndGrantDailyLoginLootbox, publishScheduledPages, createAdminNotif,
   listBlacklistedTags, addBlacklistedTag, removeBlacklistedTag,
   listFilterProfiles, createFilterProfile, deleteFilterProfile,
   getUserById, isScanPath,
@@ -1477,7 +1477,11 @@ setInterval(() => { try { cleanupOldMessages(); } catch (_) {} }, 24 * 60 * 60 *
 setInterval(() => {
   try {
     const published = publishScheduledPages();
-    if (published > 0) buildWikiRouter.invalidateWikiCache();
+    if (published.length) {
+      buildWikiRouter.invalidateWikiCache();
+      const titles = published.map(p => p.title).join(', ');
+      createAdminNotif('auto_publish', `${published.length} article(s) publié(s) automatiquement : ${titles}`);
+    }
   } catch (_) {}
 }, 60 * 1000);
 
