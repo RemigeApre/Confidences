@@ -1082,6 +1082,9 @@ function buildWikiRouter(config) {
     const { page, redirectSlug } = findPageByParam(req.params.slug);
     if (redirectSlug) return res.redirect(301, `/wiki/${redirectSlug}.md`);
     if (!page) return res.status(404).type("text/plain").send("Not found");
+    if (page.stage === 'draft' || (page.stage === 'scheduled' && (!page.publishAt || page.publishAt > new Date().toISOString()))) {
+      return res.status(404).type("text/plain").send("Not found");
+    }
     const cat = CATEGORIES.find((c) => c.key === page.category);
     const tagLine = page.tags.length
       ? `tags: [${page.tags.map((t) => `"${t}"`).join(", ")}]`
@@ -1113,6 +1116,10 @@ function buildWikiRouter(config) {
     const { page, redirectSlug } = findPageByParam(req.params.slug);
     if (redirectSlug) return res.redirect(301, `/wiki/${redirectSlug}`);
     if (!page) return res.status(404).render("404", { config, ...CTX });
+    // Brouillons et articles programmés non encore publiés : admins seulement
+    if (page.stage === 'draft' || (page.stage === 'scheduled' && (!page.publishAt || page.publishAt > new Date().toISOString()))) {
+      if (!req.user || !req.user.isAdmin) return res.status(404).render("404", { config, ...CTX });
+    }
     if (isOffForUser(page.tags, req.user)) return res.redirect("/wiki");
     incrementWikiViews(page.id, req.user ? req.user.id : null);
     const userId = req.user ? req.user.id : null;
