@@ -27,7 +27,7 @@ const { isFrenchIp } = require("./geo");
 const {
   db, getAllTagMeta, getAllTagCategories, getAllTagParents, getAllTagSubcategories, setTagType, setTagCategory, setTagParent, setTagSubcategory, createStandaloneTag, renameTagEverywhere,
   getAllCategories, getAllSubcategoriesList, getAllSubcategoriesByCategory, getAllCategoriesWithSubs, createCategory, updateCategory, deleteCategory, createSubcategoryEntry, updateSubcategoryEntry, deleteSubcategoryEntry,
-  listWikiPages, listGalleryImages, getGalleryImage, listBdBooks, recordActivityPing, recordAnonVisit, checkAndGrantDailyLoginLootbox,
+  listWikiPages, listGalleryImages, getGalleryImage, listBdBooks, recordActivityPing, recordAnonVisit, checkAndGrantDailyLoginLootbox, publishScheduledPages,
   listBlacklistedTags, addBlacklistedTag, removeBlacklistedTag,
   listFilterProfiles, createFilterProfile, deleteFilterProfile,
   getUserById, isScanPath,
@@ -1472,6 +1472,14 @@ app.get("/llms-full.txt", (req, res) => {
 
 // Nettoyage nocturne des messages > 3 mois (toutes les 24h)
 setInterval(() => { try { cleanupOldMessages(); } catch (_) {} }, 24 * 60 * 60 * 1000);
+
+// Publication automatique des articles codex programmés (toutes les minutes)
+setInterval(() => {
+  try {
+    const published = publishScheduledPages();
+    if (published > 0) buildWikiRouter.invalidateWikiCache();
+  } catch (_) {}
+}, 60 * 1000);
 
 // Récap mail quotidien (messages/coffres non vus depuis 24h, voir src/recap.js)
 setInterval(() => { sendRecapEmails().catch(() => {}); }, 24 * 60 * 60 * 1000);

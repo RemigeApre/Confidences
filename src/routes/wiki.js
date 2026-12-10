@@ -64,6 +64,7 @@ const {
   getUserWikiStatus,
   setUserWikiStatus,
   getTopCommunityFlamed,
+  publishScheduledPages,
 } = require("../db");
 const crypto = require("crypto");
 const _POLL_SALT = process.env.POLL_SALT || "lq-poll-2025";
@@ -94,13 +95,28 @@ setInterval(() => {
 
 // ── Cache léger (TTL 5 min) ───────────────────────────────────────────────
 const CACHE_TTL = 5 * 60 * 1000;
-let _pagesCache = null;      // { data, at }
+let _pagesCache = null;      // { data, at }  — pages publiques uniquement
+let _allPagesCache = null;   // { data, at }  — toutes les pages (admin)
 let _suggestCache = null;    // Map<pageId, { data, at }>
 
+// Pages visibles du public : exclut brouillons et articles programmés non encore publiés
 function getCachedPages() {
   if (_pagesCache && Date.now() - _pagesCache.at < CACHE_TTL) return _pagesCache.data;
-  _pagesCache = { data: listWikiPagesLight(), at: Date.now() };
+  const now = new Date().toISOString();
+  const data = listWikiPagesLight().filter(p => {
+    if (p.stage === 'draft') return false;
+    if (p.stage === 'scheduled') return p.publishAt && p.publishAt <= now;
+    return true; // 'published' ou valeur manquante (défaut)
+  });
+  _pagesCache = { data, at: Date.now() };
   return _pagesCache.data;
+}
+
+// Toutes les pages (admin — brouillons + programmés inclus)
+function getAllCachedPages() {
+  if (_allPagesCache && Date.now() - _allPagesCache.at < CACHE_TTL) return _allPagesCache.data;
+  _allPagesCache = { data: listWikiPagesLight(), at: Date.now() };
+  return _allPagesCache.data;
 }
 
 function getCachedSuggestions(page, allPages) {
@@ -114,6 +130,7 @@ function getCachedSuggestions(page, allPages) {
 
 function invalidateWikiCache() {
   _pagesCache = null;
+  _allPagesCache = null;
   _suggestCache = null;
 }
 // ─────────────────────────────────────────────────────────────────────────
@@ -930,7 +947,10 @@ function buildWikiRouter(config) {
     const subParody = normalizeParody(String(req.body.sub_parody || ""));
 
     const parentId = req.body.parent_id ? Number(req.body.parent_id) : null;
-    const { id: newId, slug: newSlug } = insertWikiPage({ title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, slug: req.body.meta_slug || '', parentId });
+    const stage = ['published', 'draft', 'scheduled'].includes(req.body.stage) ? req.body.stage : 'published';
+    const _rawPat = String(req.body.publish_at || '').trim();
+    const publishAt = stage === 'scheduled' ? (_rawPat ? new Date(_rawPat).toISOString() : null) : null;
+    const { id: newId, slug: newSlug } = insertWikiPage({ title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, slug: req.body.meta_slug || '', parentId, stage, publishAt });
     invalidateSfwSet();
     invalidateWikiCache();
     syncPageGalleryImages(newId, title, imagePaths, meta);
@@ -1043,7 +1063,7 @@ function buildWikiRouter(config) {
   };
   // ── Roue du hasard ──────────────────────────────────────────────────────
   router.get("/roue", requireUser, (req, res) => {
-    const all = sortedPages().filter(p => !p.hidden && p.stage !== 'brouillon');
+    const all = sortedPages().filter(p => !p.hidden);
     const activeCats = CATEGORIES.filter(c => c.key !== 'biologie');
     const byCategory = {};
     activeCats.forEach(c => {
@@ -1262,7 +1282,10 @@ function buildWikiRouter(config) {
     const parody = normalizeParody(String(req.body.parody || ""));
     const subParody = normalizeParody(String(req.body.sub_parody || ""));
     const cardSummary = req.body.card_summary !== undefined ? String(req.body.card_summary || '').trim() : undefined;
-    updateWikiPage(id, { title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, cardSummary: cardSummary || null });
+    const stage = ['published', 'draft', 'scheduled'].includes(req.body.stage) ? req.body.stage : undefined;
+    const _rawPat2 = String(req.body.publish_at || '').trim();
+    const publishAt = stage === 'scheduled' ? (_rawPat2 ? new Date(_rawPat2).toISOString() : null) : (stage ? null : undefined);
+    updateWikiPage(id, { title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, cardSummary: cardSummary || null, stage, publishAt });
     invalidateSfwSet();
     invalidateWikiCache();
     syncPageGalleryImages(id, title, imagePaths, meta, existing.title.trim().toLowerCase());
@@ -1444,4 +1467,5 @@ function buildWikiRouter(config) {
 }
 
 buildWikiRouter.CATEGORIES = CATEGORIES;
+buildWikiRouter.invalidateWikiCache = invalidateWikiCache;
 module.exports = buildWikiRouter;

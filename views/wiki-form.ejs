@@ -68,7 +68,18 @@
       <%# ── Topbar : hors du scroll — toujours visible ── %>
       <div class="wf-sb-topbar">
         <a href="<%= returnTo || (page.id ? '/wiki/' + (page.slug || page.id) : '/wiki') %>" class="wiki-left-back-btn" title="Retour">&lsaquo;</a>
-        <button type="submit" class="wf-sb-save-btn">Enregistrer</button>
+        <div class="wf-sb-save-group">
+          <select name="stage" id="wf-stage-select" class="wf-stage-select">
+            <option value="published"<%= (page.stage || 'published') === 'published' ? ' selected' : '' %>>Publié</option>
+            <option value="draft"<%= page.stage === 'draft' ? ' selected' : '' %>>Brouillon</option>
+            <option value="scheduled"<%= page.stage === 'scheduled' ? ' selected' : '' %>>Programmé</option>
+          </select>
+          <input type="datetime-local" name="publish_at" id="wf-publish-at"
+            class="wf-publish-at"
+            value="<%= page.publishAt ? page.publishAt.slice(0,16) : '' %>"
+            <%= page.stage === 'scheduled' ? '' : 'hidden' %> />
+          <button type="submit" class="wf-sb-save-btn">Enregistrer</button>
+        </div>
         <% if (page.id) { %><%- include('partials/lang-toggle', { editLang: locals.editLang || 'fr', editUrl: '/wiki/' + page.id + '/edit' }) %><% } %>
       </div>
       <% if (locals.parentPage) { %>
@@ -1132,6 +1143,17 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
   });
 })();
 
+// Affichage conditionnel du champ date selon l'état
+(function() {
+  var sel = document.getElementById('wf-stage-select');
+  var dt  = document.getElementById('wf-publish-at');
+  if (!sel || !dt) return;
+  sel.addEventListener('change', function() {
+    dt.hidden = sel.value !== 'scheduled';
+    if (dt.hidden) dt.value = '';
+  });
+})();
+
 // Sauvegarde via fetch (feedback explicite)
 (function() {
   var form = document.getElementById('wiki-edit-form');
@@ -1233,4 +1255,12 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
   }
 })();
 </script>
+<style>
+.wf-sb-save-group{flex:1;display:flex;align-items:center;gap:.35rem;min-width:0}
+.wf-stage-select{background:#0f172a;color:#94a3b8;border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:.38rem .5rem;font-size:.75rem;font-weight:600;cursor:pointer;flex-shrink:0;max-width:98px}
+.wf-stage-select:focus{outline:none;border-color:rgba(255,255,255,.35)}
+.wf-publish-at{background:#0f172a;color:#e2e8f0;border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:.38rem .5rem;font-size:.72rem;flex:1;min-width:0}
+.wf-publish-at:focus{outline:none;border-color:rgba(255,255,255,.35)}
+.wf-sb-save-group .wf-sb-save-btn{flex:0 0 auto}
+</style>
 <%- include('partials/foot') %>

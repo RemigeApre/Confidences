@@ -2288,6 +2288,8 @@ function rowToWikiPage(row) {
     cardSummary: row.card_summary || null,
     cardRarity: row.card_rarity || 'rare',
     parentId: row.parent_id || null,
+    stage: row.stage || 'published',
+    publishAt: row.publish_at || null,
   };
 }
 
@@ -2301,8 +2303,11 @@ function setWikiPageMaturity(id, level) {
   db.prepare("UPDATE wiki_pages SET maturity = ?, maturity_set_at = ? WHERE id = ?").run(level, setAt, id);
 }
 
-function insertWikiPage({ title, category, content, tags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, slug: rawSlug, parentId }) {
+function insertWikiPage({ title, category, content, tags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, slug: rawSlug, parentId, stage, publishAt }) {
   const now = new Date().toISOString();
+  const validStages = new Set(['published', 'draft', 'scheduled']);
+  const finalStage = validStages.has(stage) ? stage : 'published';
+  const finalPublishAt = finalStage === 'scheduled' && publishAt ? publishAt : null;
   // Generate slug if not provided
   let base = rawSlug ? slugify(rawSlug) : slugify(title);
   if (!base) base = 'article';
@@ -2313,10 +2318,10 @@ function insertWikiPage({ title, category, content, tags, imagePaths, sfwImagePa
   }
   const info = db
     .prepare(
-      `INSERT INTO wiki_pages (title, category, content, tags, image_paths, sfw_image_paths, owned, meta, extra_categories, parody, sub_parody, slug, parent_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO wiki_pages (title, category, content, tags, image_paths, sfw_image_paths, owned, meta, extra_categories, parody, sub_parody, slug, parent_id, stage, publish_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(title, category, content, JSON.stringify(tags), JSON.stringify(imagePaths || []), JSON.stringify(sfwImagePaths || []), owned ? 1 : 0, JSON.stringify(meta || {}), JSON.stringify(extraCategories || []), parody || "", subParody || "", slug, parentId || null, now, now);
+    .run(title, category, content, JSON.stringify(tags), JSON.stringify(imagePaths || []), JSON.stringify(sfwImagePaths || []), owned ? 1 : 0, JSON.stringify(meta || {}), JSON.stringify(extraCategories || []), parody || "", subParody || "", slug, parentId || null, finalStage, finalPublishAt, now, now);
   return { id: info.lastInsertRowid, slug };
 }
 
@@ -2439,8 +2444,8 @@ function updateWikiPageSlug(id, rawSlug) {
   return slug;
 }
 
-function updateWikiPage(id, { title, category, content, tags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, cardSummary }) {
-  const existing = db.prepare("SELECT image_paths, image_path, sfw_image_paths FROM wiki_pages WHERE id = ?").get(id);
+function updateWikiPage(id, { title, category, content, tags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, cardSummary, stage, publishAt }) {
+  const existing = db.prepare("SELECT image_paths, image_path, sfw_image_paths, card_summary, stage, publish_at FROM wiki_pages WHERE id = ?").get(id);
   if (!existing) return false;
   let finalImagePaths = imagePaths;
   if (finalImagePaths === undefined) {
@@ -2448,11 +2453,24 @@ function updateWikiPage(id, { title, category, content, tags, imagePaths, sfwIma
     if (!finalImagePaths.length && existing.image_path) finalImagePaths = [existing.image_path];
   }
   const finalSfwPaths = sfwImagePaths !== undefined ? sfwImagePaths : JSON.parse(existing.sfw_image_paths || "[]");
+  const validStages = new Set(['published', 'draft', 'scheduled']);
+  const finalStage = stage !== undefined ? (validStages.has(stage) ? stage : existing.stage || 'published') : (existing.stage || 'published');
+  const finalPublishAt = finalStage === 'scheduled' && publishAt ? publishAt : (finalStage === 'scheduled' ? (existing.publish_at || null) : null);
   db.prepare(
-    `UPDATE wiki_pages SET title = ?, category = ?, content = ?, tags = ?, image_paths = ?, sfw_image_paths = ?, owned = ?, meta = ?, extra_categories = ?, parody = ?, sub_parody = ?, card_summary = ?, updated_at = ?
+    `UPDATE wiki_pages SET title = ?, category = ?, content = ?, tags = ?, image_paths = ?, sfw_image_paths = ?, owned = ?, meta = ?, extra_categories = ?, parody = ?, sub_parody = ?, card_summary = ?, stage = ?, publish_at = ?, updated_at = ?
      WHERE id = ?`
-  ).run(title, category, content, JSON.stringify(tags), JSON.stringify(finalImagePaths), JSON.stringify(finalSfwPaths), owned ? 1 : 0, JSON.stringify(meta || {}), JSON.stringify(extraCategories || []), parody || "", subParody || "", cardSummary !== undefined ? (cardSummary || null) : existing.card_summary, new Date().toISOString(), id);
+  ).run(title, category, content, JSON.stringify(tags), JSON.stringify(finalImagePaths), JSON.stringify(finalSfwPaths), owned ? 1 : 0, JSON.stringify(meta || {}), JSON.stringify(extraCategories || []), parody || "", subParody || "", cardSummary !== undefined ? (cardSummary || null) : existing.card_summary, finalStage, finalPublishAt, new Date().toISOString(), id);
   return true;
+}
+
+// Publie les articles programmés dont la date est passée. Retourne le nombre publié.
+function publishScheduledPages() {
+  const now = new Date().toISOString();
+  const result = db.prepare(
+    `UPDATE wiki_pages SET stage = 'published', publish_at = NULL, updated_at = ?
+     WHERE stage = 'scheduled' AND publish_at IS NOT NULL AND publish_at <= ?`
+  ).run(now, now);
+  return result.changes;
 }
 
 function getWikiSubPages(parentId) {
@@ -7763,6 +7781,7 @@ module.exports = {
   listLinks,
   deleteLink,
   insertWikiPage,
+  publishScheduledPages,
   listWikiPages,
   listWikiPagesLight,
   getTagImageCounts,
@@ -8310,6 +8329,12 @@ try { db.exec("ALTER TABLE protagonistes ADD COLUMN description_oeuvre TEXT NOT 
 try { db.exec("ALTER TABLE protagonistes ADD COLUMN parent_id INTEGER"); } catch (_) {}
 // Migration : mettre le name existant dans prenom pour les entrées déjà créées
 try { db.exec("UPDATE protagonistes SET prenom = name WHERE prenom = '' AND name != ''"); } catch (_) {}
+
+// ── Publication programmée — articles Codex ────────────────────────────────
+// stage : 'published' (défaut) | 'draft' | 'scheduled'
+// publish_at : ISO datetime — null sauf si stage = 'scheduled'
+try { db.exec("ALTER TABLE wiki_pages ADD COLUMN stage TEXT NOT NULL DEFAULT 'published'"); } catch (_) {}
+try { db.exec("ALTER TABLE wiki_pages ADD COLUMN publish_at TEXT"); } catch (_) {}
 
 const VALID_SPECIALS = new Set(['', 'ultra', 'irrealiste']);
 const VALID_ORIENTATIONS = new Set(['', 'hetero', 'homo', 'bi', 'pan', 'ace', 'autre']);
