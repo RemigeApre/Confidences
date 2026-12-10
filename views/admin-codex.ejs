@@ -71,6 +71,21 @@
 
   <main class="adc-main">
 
+    <%# ── Calendrier des publications programmées ── %>
+    <div class="adc-cal" id="adc-cal">
+      <div class="adc-cal-bar">
+        <button class="adc-cal-nav" id="adc-cal-prev" title="Semaine précédente">&#8249;</button>
+        <span class="adc-cal-title" id="adc-cal-title"></span>
+        <button class="adc-cal-nav" id="adc-cal-next" title="Semaine suivante">&#8250;</button>
+        <button class="adc-cal-today" id="adc-cal-today">Aujourd'hui</button>
+        <button class="adc-cal-toggle" id="adc-cal-toggle">Masquer</button>
+      </div>
+      <div class="adc-cal-week" id="adc-cal-week"></div>
+    </div>
+    <button class="adc-cal-show" id="adc-cal-show" hidden>Calendrier</button>
+
+    <script id="adc-scheduled-data" type="application/json"><%- JSON.stringify(pages.filter(function(p){ return p.stage === 'scheduled' && p.publishAt; }).map(function(p){ return { id: p.id, title: p.title, slug: p.slug, publishAt: p.publishAt }; })) %></script>
+
     <div class="adc-grid" id="adc-grid">
       <% pages.forEach(function(p) { %>
       <%
@@ -169,6 +184,32 @@
 .adc-btn-edit:hover{background:rgba(255,255,255,.14);color:#e2e8f0}
 
 .adc-empty{color:rgba(255,255,255,.3);font-size:.85rem;text-align:center;padding:3rem 0}
+
+/* ── Calendrier ── */
+.adc-cal{background:#0d1117;border:1px solid rgba(255,255,255,.08);border-radius:10px;margin-bottom:.85rem;overflow:hidden}
+.adc-cal-bar{display:flex;align-items:center;gap:.5rem;padding:.6rem .85rem;border-bottom:1px solid rgba(255,255,255,.07)}
+.adc-cal-title{flex:1;font-size:.82rem;font-weight:600;color:#e2e8f0;text-align:center}
+.adc-cal-nav{background:none;border:none;color:rgba(255,255,255,.45);font-size:1.3rem;line-height:1;cursor:pointer;padding:.1rem .3rem;border-radius:4px}
+.adc-cal-nav:hover{background:rgba(255,255,255,.08);color:#e2e8f0}
+.adc-cal-today{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:5px;color:rgba(255,255,255,.55);font-size:.7rem;padding:.22rem .5rem;cursor:pointer}
+.adc-cal-today:hover{background:rgba(255,255,255,.1);color:#e2e8f0}
+.adc-cal-toggle{background:none;border:none;color:rgba(255,255,255,.3);font-size:.7rem;cursor:pointer;padding:.22rem .4rem;border-radius:4px;margin-left:auto}
+.adc-cal-toggle:hover{color:rgba(255,255,255,.65)}
+.adc-cal-show{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:7px;color:rgba(255,255,255,.45);font-size:.75rem;padding:.32rem .7rem;cursor:pointer;margin-bottom:.85rem}
+.adc-cal-show:hover{background:rgba(255,255,255,.09);color:#e2e8f0}
+
+.adc-cal-week{display:grid;grid-template-columns:repeat(7,1fr)}
+.adc-cal-day{border-right:1px solid rgba(255,255,255,.05);padding:.5rem .45rem .6rem;min-height:72px}
+.adc-cal-day:last-child{border-right:none}
+.adc-cal-day--today .adc-cal-day-num{background:#6366f1;color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+.adc-cal-day--past{opacity:.45}
+.adc-cal-day-head{display:flex;align-items:center;gap:.35rem;margin-bottom:.4rem}
+.adc-cal-day-name{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.3)}
+.adc-cal-day-num{font-size:.8rem;font-weight:600;color:rgba(255,255,255,.65);min-width:22px;text-align:center}
+.adc-cal-items{display:flex;flex-direction:column;gap:.22rem}
+.adc-cal-item{background:rgba(99,102,241,.18);border:1px solid rgba(99,102,241,.3);border-radius:5px;padding:.18rem .4rem;font-size:.64rem;color:#a5b4fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;display:block;cursor:pointer}
+.adc-cal-item:hover{background:rgba(99,102,241,.3)}
+.adc-cal-item-time{font-size:.6rem;color:rgba(165,180,252,.6);display:block}
 </style>
 
 <script nonce="<%= nonce %>">
@@ -275,6 +316,99 @@
     if (!val) return alert('Choisissez une catégorie.');
     bulkAction('move', val);
   });
+
+  /* ══════════════════════════════════════════
+     CALENDRIER
+  ══════════════════════════════════════════ */
+  var scheduledPages = JSON.parse(document.getElementById('adc-scheduled-data').textContent || '[]');
+  var calEl    = document.getElementById('adc-cal');
+  var calWeek  = document.getElementById('adc-cal-week');
+  var calTitle = document.getElementById('adc-cal-title');
+  var calShow  = document.getElementById('adc-cal-show');
+  var DAYS_FR  = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  var MONTHS_FR= ['jan.','fév.','mar.','avr.','mai','juin','juil.','août','sep.','oct.','nov.','déc.'];
+
+  function parisParts(date) {
+    var parts = {};
+    new Intl.DateTimeFormat('fr-FR', {
+      timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit',
+      hour:'2-digit', minute:'2-digit', hour12:false
+    }).formatToParts(date).forEach(function(p) { parts[p.type] = p.value; });
+    return { year:+parts.year, month:+parts.month-1, day:+parts.day, hour:+parts.hour, min:+parts.minute };
+  }
+
+  function parisKey(date) {
+    var p = parisParts(date);
+    return p.year+'-'+String(p.month+1).padStart(2,'0')+'-'+String(p.day).padStart(2,'0');
+  }
+
+  function mondayOf(date) {
+    var d = new Date(date), dow = d.getUTCDay(), diff = dow===0?-6:1-dow;
+    d.setUTCDate(d.getUTCDate()+diff); d.setUTCHours(0,0,0,0);
+    return d;
+  }
+
+  var byDay = {};
+  scheduledPages.forEach(function(p) {
+    var key = parisKey(new Date(p.publishAt));
+    if (!byDay[key]) byDay[key] = [];
+    byDay[key].push(p);
+  });
+
+  var currentMonday = mondayOf(new Date());
+
+  function renderCalendar() {
+    var todayKey = parisKey(new Date());
+    calWeek.innerHTML = '';
+    var sun = new Date(currentMonday); sun.setUTCDate(currentMonday.getUTCDate()+6);
+    var mp = parisParts(currentMonday), sp = parisParts(sun);
+    var t = mp.day+' '+MONTHS_FR[mp.month];
+    if (mp.year!==sp.year) t += ' '+mp.year;
+    calTitle.textContent = t+' – '+sp.day+' '+MONTHS_FR[sp.month]+' '+sp.year;
+
+    for (var i=0;i<7;i++) {
+      var d = new Date(currentMonday); d.setUTCDate(currentMonday.getUTCDate()+i);
+      var dp = parisParts(d);
+      var key = dp.year+'-'+String(dp.month+1).padStart(2,'0')+'-'+String(dp.day).padStart(2,'0');
+      var isToday = key===todayKey, isPast = key<todayKey;
+      var col = document.createElement('div');
+      col.className = 'adc-cal-day'+(isToday?' adc-cal-day--today':'')+(isPast?' adc-cal-day--past':'');
+
+      var numHtml = isToday
+        ? '<span class="adc-cal-day-num" style="background:#6366f1;color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center">'+dp.day+'</span>'
+        : '<span class="adc-cal-day-num">'+dp.day+'</span>';
+
+      var items = '';
+      (byDay[key]||[]).forEach(function(p) {
+        var pp = parisParts(new Date(p.publishAt));
+        var t = String(pp.hour).padStart(2,'0')+'h'+String(pp.min).padStart(2,'0');
+        items += '<a class="adc-cal-item" href="/wiki/'+(p.slug||p.id)+'/edit" title="'+p.title+'">'
+               + '<span class="adc-cal-item-time">'+t+'</span>'+p.title+'</a>';
+      });
+
+      col.innerHTML = '<div class="adc-cal-day-head"><span class="adc-cal-day-name">'+DAYS_FR[i]+'</span>'+numHtml+'</div>'
+                    + '<div class="adc-cal-items">'+items+'</div>';
+      calWeek.appendChild(col);
+    }
+  }
+
+  document.getElementById('adc-cal-prev').addEventListener('click', function() {
+    currentMonday = new Date(currentMonday); currentMonday.setUTCDate(currentMonday.getUTCDate()-7); renderCalendar();
+  });
+  document.getElementById('adc-cal-next').addEventListener('click', function() {
+    currentMonday = new Date(currentMonday); currentMonday.setUTCDate(currentMonday.getUTCDate()+7); renderCalendar();
+  });
+  document.getElementById('adc-cal-today').addEventListener('click', function() {
+    currentMonday = mondayOf(new Date()); renderCalendar();
+  });
+  document.getElementById('adc-cal-toggle').addEventListener('click', function() {
+    calEl.hidden = true; calShow.hidden = false;
+  });
+  calShow.addEventListener('click', function() {
+    calEl.hidden = false; calShow.hidden = true;
+  });
+
+  renderCalendar();
 })();
 </script>
 
