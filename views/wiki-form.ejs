@@ -1157,15 +1157,20 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
 
   function nextParisHour() {
     // Calcule la prochaine heure pleine en heure de Paris
+    // sv-SE retourne "YYYY-MM-DD HH:MM:SS" — on parse par slices pour éviter le bug des secondes
     var now = new Date();
     var parisStr = now.toLocaleString('sv-SE', { timeZone: 'Europe/Paris' });
-    var paris = new Date(parisStr.replace(' ', 'T') + ':00');
-    paris.setMinutes(0, 0, 0);
-    paris.setHours(paris.getHours() + 1);
-    // Reformater pour l'attribut min (YYYY-MM-DDTHH:MM)
-    var pad = function(n) { return String(n).padStart(2, '0'); };
-    return paris.getFullYear() + '-' + pad(paris.getMonth() + 1) + '-' + pad(paris.getDate())
-      + 'T' + pad(paris.getHours()) + ':00';
+    var ymd = parisStr.slice(0, 10);
+    var h = parseInt(parisStr.slice(11, 13), 10);
+    var m = parseInt(parisStr.slice(14, 16), 10);
+    if (m > 0) h += 1;
+    if (h >= 24) {
+      h = 0;
+      var d = new Date(ymd);
+      d.setDate(d.getDate() + 1);
+      ymd = d.toISOString().slice(0, 10);
+    }
+    return ymd + 'T' + String(h).padStart(2, '0') + ':00';
   }
 
   function showDatePicker(show) {
@@ -1182,6 +1187,9 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
   sel.addEventListener('change', function() {
     showDatePicker(sel.value === 'scheduled');
   });
+
+  // Initialiser si déjà en mode "scheduled" au chargement
+  if (sel.value === 'scheduled') showDatePicker(true);
 })();
 
 // Sauvegarde via fetch (feedback explicite)
@@ -1193,6 +1201,16 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     var saveBtn = form.querySelector('.wf-sb-save-btn') || form.querySelector('[type=submit]');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Enregistrement\u2026'; }
     var fd = new FormData(form);
+    // Fallback : DataTransfer/input.files peut être en lecture seule dans certains navigateurs.
+    // Si un card a _wikiFile stocké mais que son input caché est vide, on ajoute le fichier manuellement.
+    form.querySelectorAll('.wf-img-card[data-token]').forEach(function(card) {
+      var token = card.dataset.token || '';
+      if (!token.startsWith('__new__') || card.dataset.removed === '1') return;
+      var inp = card.querySelector('input[type=file]');
+      if (inp && inp.files.length === 0 && card._wikiFile) {
+        fd.append('images', card._wikiFile);
+      }
+    });
     fetch(form.action, {
       method: 'POST',
       headers: { 'X-Save-Fetch': '1' },
