@@ -8,45 +8,38 @@
   <aside class="adc-sidebar">
     <div class="adc-sidebar-inner">
 
-      <div class="adc-filter-group">
-        <div class="adc-filter-label">Recherche</div>
-        <input type="text" id="adc-search" class="adc-search-input" placeholder="Titre..." autocomplete="off" />
-      </div>
+      <input type="text" id="adc-search" class="adc-search-input" placeholder="Recherche..." autocomplete="off" />
 
-      <div class="adc-filter-group">
+      <div class="adc-filter-block">
         <div class="adc-filter-label">État</div>
-        <label class="adc-check"><input type="checkbox" class="adc-stage-filter" value="published" checked> Publié <span class="adc-count" id="cnt-published"></span></label>
-        <label class="adc-check"><input type="checkbox" class="adc-stage-filter" value="draft" checked> Brouillon <span class="adc-count" id="cnt-draft"></span></label>
-        <label class="adc-check"><input type="checkbox" class="adc-stage-filter" value="scheduled" checked> Programmé <span class="adc-count" id="cnt-scheduled"></span></label>
+        <div class="adc-pills">
+          <button class="adc-pill adc-pill--active" data-stage="published">Publié <span id="cnt-published"></span></button>
+          <button class="adc-pill adc-pill--active" data-stage="draft">Brouillon <span id="cnt-draft"></span></button>
+          <button class="adc-pill adc-pill--active" data-stage="scheduled">Programmé <span id="cnt-scheduled"></span></button>
+        </div>
       </div>
 
-      <div class="adc-filter-group">
+      <div class="adc-filter-block">
         <div class="adc-filter-label">Catégorie</div>
-        <label class="adc-check"><input type="checkbox" class="adc-cat-filter" value="__all__" checked id="adc-cat-all"> Toutes <span class="adc-count" id="cnt-all"></span></label>
+        <button class="adc-cat-btn adc-cat-btn--active" data-cat="__all__" id="adc-cat-all-btn">Toutes <span id="cnt-all"></span></button>
         <% categories.forEach(function(cat) { %>
-        <label class="adc-check"><input type="checkbox" class="adc-cat-filter" value="<%= cat.key %>"> <%= cat.label %> <span class="adc-count" id="cnt-cat-<%= cat.key %>"></span></label>
+        <button class="adc-cat-btn" data-cat="<%= cat.key %>"><%= cat.label %> <span id="cnt-cat-<%= cat.key %>"></span></button>
         <% }) %>
       </div>
 
-      <div class="adc-filter-group">
-        <div class="adc-filter-label">Sélection (<span id="adc-sel-count">0</span>)</div>
-        <button class="adc-action-btn" id="adc-select-all-btn">Tout sélectionner</button>
-        <button class="adc-action-btn" id="adc-deselect-btn">Tout désélectionner</button>
-        <div class="adc-sel-actions" id="adc-sel-actions" hidden>
-          <a id="adc-edit-first-btn" class="adc-action-btn adc-action-btn--primary" href="#">Éditer</a>
-        </div>
+      <div class="adc-filter-block adc-sel-block">
+        <div class="adc-filter-label">Sélection <span id="adc-sel-count">0</span></div>
+        <button class="adc-ctrl-btn" id="adc-select-all-btn">Tout sélectionner</button>
+        <button class="adc-ctrl-btn" id="adc-deselect-btn">Tout désélectionner</button>
       </div>
+
+      <a href="/wiki/ajouter" class="adc-new-btn">+ Nouvelle fiche</a>
 
     </div>
   </aside>
 
   <%# ── Contenu principal ── %>
   <main class="adc-main">
-
-    <div class="adc-topbar">
-      <h1 class="adc-title">Codex <span class="adc-total-count" id="adc-visible-count"></span></h1>
-      <a href="/wiki/ajouter" class="adc-new-btn">+ Nouvelle fiche</a>
-    </div>
 
     <div class="adc-grid" id="adc-grid">
       <% pages.forEach(function(p) { %>
@@ -60,26 +53,26 @@
         data-category="<%= p.category %>"
         data-stage="<%= p.stage || 'published' %>">
 
-        <div class="adc-card-img">
+        <div class="adc-card-thumb">
           <% if (cover) { %>
             <img src="<%= thumbUrl(cover) %>" alt="" loading="lazy" />
           <% } else { %>
             <div class="adc-card-no-img"></div>
           <% } %>
-          <% if (p.stage === 'draft') { %><span class="adc-stage-badge adc-stage-badge--draft">Brouillon</span><% } %>
-          <% if (p.stage === 'scheduled') { %><span class="adc-stage-badge adc-stage-badge--scheduled">Programmé</span><% } %>
         </div>
 
-        <div class="adc-card-body">
-          <span class="adc-card-title"><%= p.title %></span>
-        </div>
+        <span class="adc-card-title">
+          <%= p.title %>
+          <% if (p.stage === 'draft') { %><em class="adc-stag adc-stag--draft">brouillon</em><% } %>
+          <% if (p.stage === 'scheduled') { %><em class="adc-stag adc-stag--sched">programmé</em><% } %>
+        </span>
 
-        <div class="adc-card-footer">
-          <a href="/wiki/<%= p.slug || p.id %>/edit" class="adc-edit-btn" title="Éditer">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="13" height="13"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+        <div class="adc-card-actions">
+          <a href="/wiki/<%= p.slug || p.id %>/edit" class="adc-btn-ic" title="Éditer">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="12" height="12"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
           </a>
-          <button type="button" class="adc-sel-btn" title="Sélectionner" aria-pressed="false">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="13" height="13"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+          <button type="button" class="adc-btn-ic adc-sel-btn" title="Sélectionner" aria-pressed="false">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="12" height="12"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
           </button>
         </div>
 
@@ -94,61 +87,71 @@
 
 <style>
 /* ── Layout ── */
-.adc-layout{display:flex;min-height:calc(100vh - var(--topnav-height));padding-top:var(--topnav-height)}
-.adc-sidebar{width:210px;flex-shrink:0;background:#0d1117;border-right:1px solid rgba(255,255,255,.07);position:sticky;top:var(--topnav-height);height:calc(100vh - var(--topnav-height));overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
-.adc-sidebar-inner{padding:1rem .85rem;display:flex;flex-direction:column;gap:1.1rem}
-.adc-main{flex:1;min-width:0;padding:1.25rem 1.4rem 3rem}
+.adc-layout{display:flex;min-height:calc(100vh - var(--adm-nav-h,98px))}
+.adc-sidebar{width:190px;flex-shrink:0;background:#0d1117;border-right:1px solid rgba(255,255,255,.07);position:sticky;top:var(--adm-nav-h,98px);height:calc(100vh - var(--adm-nav-h,98px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
+.adc-sidebar-inner{padding:.85rem .75rem;display:flex;flex-direction:column;gap:.9rem}
+.adc-main{flex:1;min-width:0;padding:.85rem 1rem 3rem}
 
-/* ── Topbar ── */
-.adc-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem;gap:1rem}
-.adc-title{font-size:1.1rem;font-weight:700;color:#e2e8f0;margin:0}
-.adc-total-count{font-size:.8rem;font-weight:400;color:rgba(255,255,255,.4);margin-left:.3rem}
-.adc-new-btn{background:#1a7a3a;color:#fff;border:none;border-radius:7px;padding:.4rem .85rem;font-size:.8rem;font-weight:600;text-decoration:none;white-space:nowrap}
+/* ── Recherche ── */
+.adc-search-input{background:#161b27;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e2e8f0;font-size:.8rem;padding:.42rem .65rem;width:100%;box-sizing:border-box}
+.adc-search-input:focus{outline:none;border-color:rgba(255,255,255,.28)}
+.adc-search-input::placeholder{color:rgba(255,255,255,.3)}
+
+/* ── Blocs filtre ── */
+.adc-filter-block{display:flex;flex-direction:column;gap:.3rem}
+.adc-filter-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.28);margin-bottom:.1rem}
+
+/* ── Pills état ── */
+.adc-pills{display:flex;flex-direction:column;gap:.22rem}
+.adc-pill{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:rgba(255,255,255,.4);font-size:.75rem;padding:.28rem .6rem;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;transition:background .1s,color .1s}
+.adc-pill span{font-size:.65rem;opacity:.7}
+.adc-pill--active{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.85)}
+.adc-pill:hover{background:rgba(255,255,255,.1)}
+
+/* ── Catégories ── */
+.adc-cat-btn{background:transparent;border:none;border-radius:5px;color:rgba(255,255,255,.45);font-size:.75rem;padding:.22rem .4rem;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;width:100%;transition:background .1s,color .1s}
+.adc-cat-btn span{font-size:.65rem;opacity:.7}
+.adc-cat-btn--active{color:rgba(255,255,255,.85);background:rgba(255,255,255,.06)}
+.adc-cat-btn:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.9)}
+
+/* ── Sélection ── */
+.adc-sel-block .adc-filter-label{color:rgba(255,255,255,.35)}
+#adc-sel-count{font-size:.7rem;font-weight:400;color:rgba(255,255,255,.4);margin-left:.3rem}
+.adc-ctrl-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:6px;color:rgba(255,255,255,.55);font-size:.72rem;padding:.28rem .55rem;cursor:pointer;text-align:left}
+.adc-ctrl-btn:hover{background:rgba(255,255,255,.09);color:rgba(255,255,255,.85)}
+
+/* ── Nouvelle fiche ── */
+.adc-new-btn{display:block;background:#1a7a3a;color:#fff;border-radius:7px;padding:.42rem .7rem;font-size:.78rem;font-weight:600;text-decoration:none;text-align:center;margin-top:.2rem}
 .adc-new-btn:hover{background:#1f9444}
 
-/* ── Filtres sidebar ── */
-.adc-filter-group{display:flex;flex-direction:column;gap:.35rem}
-.adc-filter-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.35);margin-bottom:.1rem}
-.adc-search-input{background:#1a1f2b;border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#e2e8f0;font-size:.8rem;padding:.38rem .6rem;width:100%;box-sizing:border-box}
-.adc-search-input:focus{outline:none;border-color:rgba(255,255,255,.3)}
-.adc-check{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:rgba(255,255,255,.75);cursor:pointer;user-select:none}
-.adc-check input{accent-color:var(--accent,#6366f1);cursor:pointer}
-.adc-count{font-size:.68rem;color:rgba(255,255,255,.3);margin-left:auto}
-.adc-action-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:rgba(255,255,255,.7);font-size:.75rem;padding:.3rem .6rem;cursor:pointer;text-align:center;text-decoration:none;display:block}
-.adc-action-btn:hover{background:rgba(255,255,255,.1)}
-.adc-action-btn--primary{background:rgba(99,102,241,.25);border-color:rgba(99,102,241,.4);color:#a5b4fc}
-.adc-sel-actions{display:flex;flex-direction:column;gap:.35rem;margin-top:.25rem}
-
 /* ── Grille ── */
-.adc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.7rem}
-@media(max-width:1400px){.adc-grid{grid-template-columns:repeat(4,1fr)}}
-@media(max-width:1100px){.adc-grid{grid-template-columns:repeat(3,1fr)}}
+.adc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem}
+@media(min-width:1600px){.adc-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:1100px){.adc-grid{grid-template-columns:repeat(2,1fr)}}
 
-/* ── Carte ── */
-.adc-card{background:#111827;border:1px solid rgba(255,255,255,.07);border-radius:9px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s}
-.adc-card:hover{border-color:rgba(255,255,255,.18)}
-.adc-card.selected{border-color:#6366f1;box-shadow:0 0 0 1px #6366f1}
-.adc-card--draft{opacity:.7}
-.adc-card--scheduled{opacity:.85}
+/* ── Carte horizontale ── */
+.adc-card{display:flex;align-items:center;gap:.5rem;background:#111827;border:1px solid rgba(255,255,255,.06);border-radius:7px;padding:.3rem .4rem .3rem .3rem;transition:border-color .12s;min-width:0}
+.adc-card:hover{border-color:rgba(255,255,255,.15)}
+.adc-card.selected{border-color:#6366f1}
+.adc-card--draft{opacity:.65}
+.adc-card--scheduled{opacity:.8}
 
-.adc-card-img{position:relative;aspect-ratio:3/2;background:#1a1f2b;overflow:hidden;flex-shrink:0}
-.adc-card-img img{width:100%;height:100%;object-fit:cover;display:block}
+.adc-card-thumb{width:36px;height:36px;flex-shrink:0;border-radius:4px;overflow:hidden;background:#1a1f2b}
+.adc-card-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .adc-card-no-img{width:100%;height:100%;background:linear-gradient(135deg,#1e2535,#111827)}
 
-.adc-stage-badge{position:absolute;top:.35rem;left:.35rem;font-size:.6rem;font-weight:700;padding:.15rem .4rem;border-radius:4px;text-transform:uppercase;letter-spacing:.05em}
-.adc-stage-badge--draft{background:rgba(234,179,8,.2);color:#fbbf24}
-.adc-stage-badge--scheduled{background:rgba(99,102,241,.25);color:#a5b4fc}
+.adc-card-title{flex:1;font-size:.75rem;font-weight:500;color:#cbd5e1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:.35rem}
 
-.adc-card-body{padding:.45rem .55rem .2rem;flex:1}
-.adc-card-title{font-size:.75rem;font-weight:600;color:#cbd5e1;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.adc-stag{font-style:normal;font-size:.6rem;font-weight:700;padding:.1rem .35rem;border-radius:4px;flex-shrink:0}
+.adc-stag--draft{background:rgba(234,179,8,.15);color:#fbbf24}
+.adc-stag--sched{background:rgba(99,102,241,.2);color:#a5b4fc}
 
-.adc-card-footer{display:flex;align-items:center;justify-content:flex-end;gap:.3rem;padding:.3rem .45rem}
-.adc-edit-btn,.adc-sel-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:5px;color:rgba(255,255,255,.5);width:26px;height:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:background .12s,color .12s}
-.adc-edit-btn:hover{background:rgba(255,255,255,.12);color:#e2e8f0}
-.adc-sel-btn:hover{background:rgba(99,102,241,.2);color:#a5b4fc;border-color:rgba(99,102,241,.4)}
+.adc-card-actions{display:flex;gap:.25rem;flex-shrink:0}
+.adc-btn-ic{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:5px;color:rgba(255,255,255,.4);width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:background .1s,color .1s;flex-shrink:0}
+.adc-btn-ic:hover{background:rgba(255,255,255,.12);color:#e2e8f0}
 .adc-sel-btn[aria-pressed="true"]{background:#6366f1;color:#fff;border-color:#6366f1}
 
-.adc-empty{color:rgba(255,255,255,.35);font-size:.85rem;text-align:center;padding:3rem 0}
+.adc-empty{color:rgba(255,255,255,.3);font-size:.85rem;text-align:center;padding:3rem 0}
 </style>
 
 <script nonce="<%= nonce %>">
@@ -157,106 +160,88 @@
   var cards    = Array.from(grid.querySelectorAll('.adc-card'));
   var search   = document.getElementById('adc-search');
   var selCount = document.getElementById('adc-sel-count');
-  var visCount = document.getElementById('adc-visible-count');
   var empty    = document.getElementById('adc-empty');
-  var selActs  = document.getElementById('adc-sel-actions');
-  var editBtn  = document.getElementById('adc-edit-first-btn');
-
   var selected = new Set();
 
-  /* ── Compteurs sidebar ── */
+  /* ── État actif ── */
+  var activeStages = new Set(['published','draft','scheduled']);
+  var activeCat = '__all__';
+
+  /* ── Compteurs ── */
   function updateCounts() {
     var visible = cards.filter(function(c) { return !c.hidden; });
-    visCount.textContent = '(' + visible.length + ')';
-
-    var stageCnts = { published: 0, draft: 0, scheduled: 0 };
+    var stageCnts = {published:0,draft:0,scheduled:0};
     var catCnts = {};
     visible.forEach(function(c) {
-      var s = c.dataset.stage; if (stageCnts[s] !== undefined) stageCnts[s]++;
-      var cat = c.dataset.category; catCnts[cat] = (catCnts[cat] || 0) + 1;
+      var s = c.dataset.stage; if (stageCnts[s]!==undefined) stageCnts[s]++;
+      var cat = c.dataset.category; catCnts[cat]=(catCnts[cat]||0)+1;
     });
     ['published','draft','scheduled'].forEach(function(s) {
-      var el = document.getElementById('cnt-' + s);
-      if (el) el.textContent = stageCnts[s] || '';
+      var el = document.getElementById('cnt-'+s);
+      if (el) el.textContent = stageCnts[s]||'';
     });
-    document.getElementById('cnt-all').textContent = visible.length || '';
-    document.querySelectorAll('.adc-cat-filter:not([value="__all__"])').forEach(function(cb) {
-      var el = document.getElementById('cnt-cat-' + cb.value);
-      if (el) el.textContent = catCnts[cb.value] || '';
+    document.getElementById('cnt-all').textContent = visible.length||'';
+    document.querySelectorAll('.adc-cat-btn:not([data-cat="__all__"])').forEach(function(btn) {
+      var el = document.getElementById('cnt-cat-'+btn.dataset.cat);
+      if (el) el.textContent = catCnts[btn.dataset.cat]||'';
     });
   }
 
   /* ── Filtre ── */
   function applyFilters() {
     var q = search.value.trim().toLowerCase();
-    var stages = Array.from(document.querySelectorAll('.adc-stage-filter:checked')).map(function(cb) { return cb.value; });
-    var allCatCb = document.getElementById('adc-cat-all');
-    var allCats = allCatCb && allCatCb.checked;
-    var cats = allCats ? null : Array.from(document.querySelectorAll('.adc-cat-filter:not([value="__all__"]):checked')).map(function(cb) { return cb.value; });
-
     cards.forEach(function(c) {
-      var show = stages.indexOf(c.dataset.stage) !== -1;
-      if (show && !allCats) show = cats && cats.indexOf(c.dataset.category) !== -1;
+      var show = activeStages.has(c.dataset.stage);
+      if (show && activeCat !== '__all__') show = c.dataset.category === activeCat;
       if (show && q) show = c.dataset.title.indexOf(q) !== -1;
       c.hidden = !show;
     });
-
-    empty.hidden = cards.some(function(c) { return !c.hidden; });
+    empty.hidden = cards.some(function(c){return !c.hidden;});
     updateCounts();
   }
 
-  /* "Toutes" catégories : toggle exclusif */
-  document.getElementById('adc-cat-all').addEventListener('change', function() {
-    if (this.checked) {
-      document.querySelectorAll('.adc-cat-filter:not([value="__all__"])').forEach(function(cb) { cb.checked = false; });
-    }
-    applyFilters();
-  });
-  document.querySelectorAll('.adc-cat-filter:not([value="__all__"])').forEach(function(cb) {
-    cb.addEventListener('change', function() {
-      if (this.checked) document.getElementById('adc-cat-all').checked = false;
+  /* Pills état : toggle on/off */
+  document.querySelectorAll('.adc-pill').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var s = btn.dataset.stage;
+      if (activeStages.has(s)) { activeStages.delete(s); btn.classList.remove('adc-pill--active'); }
+      else                     { activeStages.add(s);    btn.classList.add('adc-pill--active'); }
       applyFilters();
     });
   });
-  document.querySelectorAll('.adc-stage-filter').forEach(function(cb) {
-    cb.addEventListener('change', applyFilters);
+
+  /* Catégories : sélection exclusive */
+  document.querySelectorAll('.adc-cat-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      activeCat = btn.dataset.cat;
+      document.querySelectorAll('.adc-cat-btn').forEach(function(b) {
+        b.classList.toggle('adc-cat-btn--active', b === btn);
+      });
+      applyFilters();
+    });
   });
+
   search.addEventListener('input', applyFilters);
 
   /* ── Sélection ── */
   function updateSelUI() {
     selCount.textContent = selected.size;
-    selActs.hidden = selected.size === 0;
-    if (selected.size > 0) {
-      var firstId = Array.from(selected)[0];
-      var firstCard = grid.querySelector('.adc-card[data-id="' + firstId + '"]');
-      var editLink = firstCard ? firstCard.querySelector('.adc-edit-btn') : null;
-      editBtn.href = editLink ? editLink.href : '#';
-    }
   }
 
   cards.forEach(function(card) {
     card.querySelector('.adc-sel-btn').addEventListener('click', function() {
       var id = card.dataset.id;
-      if (selected.has(id)) {
-        selected.delete(id);
-        card.classList.remove('selected');
-        this.setAttribute('aria-pressed', 'false');
-      } else {
-        selected.add(id);
-        card.classList.add('selected');
-        this.setAttribute('aria-pressed', 'true');
-      }
+      if (selected.has(id)) { selected.delete(id); card.classList.remove('selected'); this.setAttribute('aria-pressed','false'); }
+      else                  { selected.add(id);    card.classList.add('selected');    this.setAttribute('aria-pressed','true'); }
       updateSelUI();
     });
   });
 
   document.getElementById('adc-select-all-btn').addEventListener('click', function() {
-    cards.filter(function(c) { return !c.hidden; }).forEach(function(card) {
-      var id = card.dataset.id;
-      selected.add(id);
+    cards.filter(function(c){return !c.hidden;}).forEach(function(card) {
+      selected.add(card.dataset.id);
       card.classList.add('selected');
-      card.querySelector('.adc-sel-btn').setAttribute('aria-pressed', 'true');
+      card.querySelector('.adc-sel-btn').setAttribute('aria-pressed','true');
     });
     updateSelUI();
   });
@@ -265,12 +250,11 @@
     selected.clear();
     cards.forEach(function(card) {
       card.classList.remove('selected');
-      card.querySelector('.adc-sel-btn').setAttribute('aria-pressed', 'false');
+      card.querySelector('.adc-sel-btn').setAttribute('aria-pressed','false');
     });
     updateSelUI();
   });
 
-  /* Init */
   applyFilters();
 })();
 </script>
