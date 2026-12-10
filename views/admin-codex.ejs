@@ -78,6 +78,7 @@
         <span class="adc-cal-title" id="adc-cal-title"></span>
         <button class="adc-cal-nav" id="adc-cal-next" title="Semaine suivante">&#8250;</button>
         <button class="adc-cal-today" id="adc-cal-today">Aujourd'hui</button>
+        <span class="adc-cal-day-hint" title="Jours conseillés pour publier">dim. &amp; lun.</span>
         <button class="adc-cal-refresh" id="adc-cal-refresh" title="Rafraîchir">&#8635;</button>
         <button class="adc-cal-toggle" id="adc-cal-toggle">Masquer</button>
       </div>
@@ -204,6 +205,8 @@
 .adc-cal-toggle:hover{color:rgba(255,255,255,.65)}
 .adc-cal-refresh{background:none;border:none;color:rgba(255,255,255,.35);font-size:1rem;cursor:pointer;padding:.1rem .3rem;border-radius:4px;line-height:1}
 .adc-cal-refresh:hover{color:#e2e8f0;background:rgba(255,255,255,.08)}
+.adc-cal-day-hint{font-size:.62rem;font-weight:700;color:#f5c518;opacity:.65;white-space:nowrap;cursor:default}
+.adc-cal-day--preferred{background:rgba(245,197,24,.04);border-left:2px solid rgba(245,197,24,.2)}
 .adc-pagination{display:flex;align-items:center;justify-content:center;gap:.75rem;padding:.6rem 0;margin:.25rem 0}
 .adc-page-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:rgba(255,255,255,.65);font-size:.78rem;padding:.28rem .75rem;cursor:pointer;transition:background .12s}
 .adc-page-btn:hover:not(:disabled){background:rgba(255,255,255,.12);color:#e2e8f0}
@@ -423,7 +426,8 @@
       var key = dp.year+'-'+String(dp.month+1).padStart(2,'0')+'-'+String(dp.day).padStart(2,'0');
       var isToday = key===todayKey, isPast = key<todayKey;
       var col = document.createElement('div');
-      col.className = 'adc-cal-day'+(isToday?' adc-cal-day--today':'')+(isPast?' adc-cal-day--past':'');
+      var isPreferred = (i === 0 || i === 6); // lundi (0) et dimanche (6)
+      col.className = 'adc-cal-day'+(isToday?' adc-cal-day--today':'')+(isPast?' adc-cal-day--past':'')+(isPreferred?' adc-cal-day--preferred':'');
 
       var numHtml = isToday
         ? '<span class="adc-cal-day-num" style="background:#6366f1;color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center">'+dp.day+'</span>'
