@@ -338,7 +338,7 @@
           <% }) %>
           <label class="wf-img-add-card">
             <span class="wf-img-add-icon">+</span>
-            <input type="file" name="images" accept="image/*" multiple hidden class="wiki-image-input" />
+            <input type="file" name="images" accept="image/*" multiple class="wiki-image-input wf-img-file-input" />
           </label>
         </div>
       </div>
@@ -922,6 +922,43 @@
 })();
 </script>
 <script nonce="<%= nonce %>">window._wikiEditContent = <%- JSON.stringify(locals.editLang === 'en' ? ((locals.translations || {}).content || '') : (page.content || '')) %>;</script>
+<script nonce="<%= nonce %>">
+// Filet de sécurité images : capture les fichiers sélectionnés AVANT que wiki.js
+// ne vide l'input (w.value=""), puis les rattache aux cards via MutationObserver.
+// Fonctionne même avec l'ancienne version compressée de wiki.js.
+(function() {
+  var carousel = document.getElementById('wf-img-carousel');
+  var addLabel = carousel && carousel.querySelector('.wf-img-add-card');
+  var fileInput = addLabel && addLabel.querySelector('input[type=file]');
+  if (!fileInput || !carousel) return;
+
+  // Accumulateur indexé : _wikiFileSlots[N] = File pour le token __new__:N
+  var _slots = [];
+  var _nextIdx = 0;
+
+  fileInput.addEventListener('change', function() {
+    Array.from(fileInput.files).forEach(function(f) {
+      _slots[_nextIdx++] = f;
+    });
+  });
+
+  // Quand wiki.js insère un nouveau card dans le carousel, lui rattacher le File
+  var observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(m) {
+      m.addedNodes.forEach(function(node) {
+        if (!node.dataset || !node.dataset.token) return;
+        var token = node.dataset.token;
+        if (!token.startsWith('__new__:')) return;
+        var idx = Number(token.slice(8));
+        if (!node._wikiFile && _slots[idx]) {
+          node._wikiFile = _slots[idx];
+        }
+      });
+    });
+  });
+  observer.observe(carousel, { childList: true });
+})();
+</script>
 <% if (locals.editLang === 'en') { %>
 <script nonce="<%= nonce %>">window._wikiFrContent = <%- JSON.stringify(page.content || '') %>;</script>
 <% } %>
