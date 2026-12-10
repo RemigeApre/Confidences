@@ -188,6 +188,32 @@
         <h2 class="wiki-index-strip-title" data-fr="Nouveautés" data-en="New">Nouveaut&eacute;s</h2>
         <div class="wiki-chapter-strip-wrap">
           <div class="wiki-chapter-strip">
+            <%# Carte teaser publications programmées (admin uniquement) %>
+            <% if (locals.scheduledUpcoming && scheduledUpcoming.length && currentUser && currentUser.isAdmin) { %>
+            <%
+              var _nextPub = scheduledUpcoming[0];
+              var _nextPubDate = '';
+              try {
+                _nextPubDate = new Date(_nextPub.publishAt).toLocaleDateString('fr-FR', {
+                  timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long'
+                });
+              } catch(_) {}
+            %>
+            <div class="wiki-teaser-card" id="wiki-teaser-sched">
+              <div class="wiki-teaser-inner">
+                <div class="wiki-teaser-front">
+                  <span class="wiki-teaser-label">À venir</span>
+                  <span class="wiki-teaser-count"><%= scheduledUpcoming.length %></span>
+                  <span class="wiki-teaser-sub">publication<%= scheduledUpcoming.length > 1 ? 's' : '' %> programmée<%= scheduledUpcoming.length > 1 ? 's' : '' %></span>
+                </div>
+                <div class="wiki-teaser-back">
+                  <p class="wiki-teaser-next-label">Prochaines publications</p>
+                  <p class="wiki-teaser-next-date">La premi&egrave;re : <%= _nextPubDate %></p>
+                  <a href="#wiki-sched-calendar" class="wiki-teaser-more">Voir &rsaquo;</a>
+                </div>
+              </div>
+            </div>
+            <% } %>
             <% recentAdded.forEach(function (page) { %>
               <%- include('partials/wiki-card', { page: page, categories: categories, showCategoryBadge: true }) %>
             <% }) %>
@@ -211,11 +237,26 @@
       </div>
     <% } %>
 
-    <% if (locals.communityLoved && communityLoved.length) { %>
+    <% if (locals.partnerRated && partnerRated.length && locals.partnerUser) { %>
       <div class="wiki-index-strip-section">
-        <h2 class="wiki-index-strip-title" data-fr="Coups de cœur" data-en="Community favorites">
-          <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true" style="vertical-align:-1px;margin-right:.35rem;opacity:.75"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Coups de c&oelig;ur
+        <h2 class="wiki-index-strip-title wiki-partner-strip-title">
+          Notes de <%= partnerUser.displayName %>
+          <a href="/wiki/partenaire" class="syn-panel-more" style="font-size:.75rem;margin-left:auto">Tout voir &rsaquo;</a>
         </h2>
+        <div class="wiki-chapter-strip-wrap">
+          <div class="wiki-chapter-strip">
+            <% partnerRated.forEach(function (page) { %>
+              <%- include('partials/wiki-card', { page: page, categories: categories, showCategoryBadge: true }) %>
+            <% }) %>
+          </div>
+          <div class="wiki-strip-fade" aria-hidden="true"></div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (locals.communityLoved && communityLoved.length) { %>
+      <div class="wiki-index-strip-section wiki-index-strip-section--coeur">
+        <h2 class="wiki-index-strip-title" data-fr="Coups de cœur" data-en="Community favorites">Coups de c&oelig;ur</h2>
         <div class="wiki-chapter-strip-wrap">
           <div class="wiki-chapter-strip">
             <% communityLoved.forEach(function (page) { %>
@@ -227,21 +268,36 @@
       </div>
     <% } %>
 
-    <% if (popular.length) { %>
-      <div class="wiki-index-strip-section">
-        <h2 class="wiki-index-strip-title" data-fr="Mes mieux notées" data-en="My top rated">Mes mieux not&eacute;es</h2>
-        <div class="wiki-chapter-strip-wrap">
-          <div class="wiki-chapter-strip">
-            <% popular.forEach(function (page) { %>
-              <%- include('partials/wiki-card', { page: page, categories: categories, showCategoryBadge: true }) %>
-            <% }) %>
-          </div>
-          <div class="wiki-strip-fade" aria-hidden="true"></div>
-        </div>
-      </div>
-    <% } %>
-
   </div><%# /wiki-reveal %>
+
+  <%# ─ Calendrier des publications programmées (admin uniquement) ─ %>
+  <% if (currentUser && currentUser.isAdmin && locals.scheduledUpcoming && scheduledUpcoming.length) { %>
+  <div class="wiki-sched-cal" id="wiki-sched-calendar">
+    <h2 class="wiki-sched-cal-title">Calendrier des publications</h2>
+    <ul class="wiki-sched-cal-list">
+    <%
+      var _prevDay = '';
+      scheduledUpcoming.forEach(function(p) {
+        var _dayLabel = '';
+        var _timeLabel = '';
+        try {
+          var _d = new Date(p.publishAt);
+          _dayLabel = _d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+          _timeLabel = _d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+        } catch(_) {}
+    %>
+      <% if (_dayLabel !== _prevDay) { %>
+        <li class="wiki-sched-cal-day"><%= _dayLabel %></li>
+        <% _prevDay = _dayLabel; } %>
+      <li class="wiki-sched-cal-item">
+        <span class="wiki-sched-cal-time"><%= _timeLabel %></span>
+        <a href="/wiki/<%= p.slug || p.id %>/edit" class="wiki-sched-cal-link"><%= p.title %></a>
+      </li>
+    <% }) %>
+    </ul>
+  </div>
+  <% } %>
+
   </div><%# /wiki-index-native %>
 
   <%# ─ Grille filtrée (masquée par défaut, visible si filtre actif) ─ %>
@@ -292,6 +348,14 @@
   <% } %>
 
 </main>
+
+<script>
+(function() {
+  var t = document.getElementById('wiki-teaser-sched');
+  if (!t) return;
+  t.addEventListener('click', function() { t.classList.toggle('flipped'); });
+})();
+</script>
 
 <!-- ── Overlay transition dé ─────────────────────────────────────────── -->
 <div id="wiki-roue-overlay" class="wiki-roue-overlay" hidden aria-hidden="true">

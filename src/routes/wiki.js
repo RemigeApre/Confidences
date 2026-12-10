@@ -808,6 +808,19 @@ function buildWikiRouter(config) {
     const partnerLoved = (partnerId && partnerUser)
       ? pages.filter((p) => p.partnerReaction && !p.rating).slice(0, 30)
       : [];
+    // Pages bien notées par le partenaire (rating > 0)
+    const partnerRated = (partnerId && partnerUser)
+      ? pages
+          .filter((p) => p.partnerReaction && p.partnerReaction.rating > 0)
+          .sort((a, b) => (b.partnerReaction.rating || 0) - (a.partnerReaction.rating || 0))
+          .slice(0, 30)
+      : [];
+    // Publications programmées à venir
+    const now = new Date().toISOString();
+    const scheduledUpcoming = listWikiPagesLight()
+      .filter(p => p.stage === 'scheduled' && p.publishAt && p.publishAt > now)
+      .sort((a, b) => a.publishAt.localeCompare(b.publishAt))
+      .slice(0, 20);
     // Pages les plus "j'adorées" par la communauté
     const flameRanks = getTopCommunityFlamed(60);
     const flameMap = new Map(flameRanks.map((r) => [r.item_id, r.flame_count]));
@@ -822,7 +835,7 @@ function buildWikiRouter(config) {
       allTags: getAllTags(pages),
       tagCounts: getTagCounts(pages),
       totalCount: pages.length,
-      recentAdded, recentUpdated, popular, partnerLoved, partnerUser, communityLoved,
+      recentAdded, recentUpdated, popular, partnerLoved, partnerRated, partnerUser, communityLoved, scheduledUpcoming,
       hasOwnedItems: pages.some((p) => p.owned),
       wikiTitlesEn,
       aiNavPages,
