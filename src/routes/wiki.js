@@ -954,6 +954,9 @@ function buildWikiRouter(config) {
     invalidateSfwSet();
     invalidateWikiCache();
     syncPageGalleryImages(newId, title, imagePaths, meta);
+    if (req.headers['x-save-fetch'] === '1') {
+      return res.json({ ok: true, slug: newSlug || String(newId), stage, publishAt });
+    }
     res.redirect(`/wiki/${newSlug || newId}`);
   });
 
@@ -1296,7 +1299,8 @@ function buildWikiRouter(config) {
       if (newSlug) finalSlug = newSlug;
     }
     if (req.headers['x-save-fetch'] === '1') {
-      return res.json({ ok: true, slug: finalSlug || id });
+      const finalStage = stage || existing.stage || 'published';
+      return res.json({ ok: true, slug: finalSlug || String(id), stage: finalStage, publishAt: publishAt !== undefined ? publishAt : existing.publishAt });
     }
     res.redirect(safeReturnTo(req.body._returnTo, `/wiki/${finalSlug || id}`));
   });
