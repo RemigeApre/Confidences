@@ -922,47 +922,228 @@
 })();
 </script>
 <script nonce="<%= nonce %>">window._wikiEditContent = <%- JSON.stringify(locals.editLang === 'en' ? ((locals.translations || {}).content || '') : (page.content || '')) %>;</script>
-<script nonce="<%= nonce %>">
-// Filet de sécurité images : capture les fichiers sélectionnés AVANT que wiki.js
-// ne vide l'input (w.value=""), puis les rattache aux cards via MutationObserver.
-// Fonctionne même avec l'ancienne version compressée de wiki.js.
-(function() {
-  var carousel = document.getElementById('wf-img-carousel');
-  var addLabel = carousel && carousel.querySelector('.wf-img-add-card');
-  var fileInput = addLabel && addLabel.querySelector('input[type=file]');
-  if (!fileInput || !carousel) return;
-
-  // Accumulateur indexé : _wikiFileSlots[N] = File pour le token __new__:N
-  var _slots = [];
-  var _nextIdx = 0;
-
-  fileInput.addEventListener('change', function() {
-    Array.from(fileInput.files).forEach(function(f) {
-      _slots[_nextIdx++] = f;
-    });
-  });
-
-  // Quand wiki.js insère un nouveau card dans le carousel, lui rattacher le File
-  var observer = new MutationObserver(function(mutations) {
-    mutations.forEach(function(m) {
-      m.addedNodes.forEach(function(node) {
-        if (!node.dataset || !node.dataset.token) return;
-        var token = node.dataset.token;
-        if (!token.startsWith('__new__:')) return;
-        var idx = Number(token.slice(8));
-        if (!node._wikiFile && _slots[idx]) {
-          node._wikiFile = _slots[idx];
-        }
-      });
-    });
-  });
-  observer.observe(carousel, { childList: true });
-})();
-</script>
 <% if (locals.editLang === 'en') { %>
 <script nonce="<%= nonce %>">window._wikiFrContent = <%- JSON.stringify(page.content || '') %>;</script>
 <% } %>
 <script nonce="<%= nonce %>" src="/wiki.js?v=<%= assetVersion %>"></script>
+<script nonce="<%= nonce %>">
+// ── Carousel images éditeur ────────────────────────────────────────────────
+(function() {
+  var carousel  = document.getElementById('wf-img-carousel');
+  var metaInput = document.getElementById('wf-images-meta');
+  if (!carousel || !metaInput) return;
+
+  var state = { cover: null, secondary: {}, sfw: {}, sections: {}, remove: {}, newIdx: 0 };
+
+  // Init depuis les cards serveur
+  var firstCard = true;
+  carousel.querySelectorAll('.wf-img-card[data-path]').forEach(function(card) {
+    var p = card.dataset.path;
+    if (card.dataset.cover === '1' || firstCard) { state.cover = p; firstCard = false; }
+    if (card.dataset.secondary === '1') state.secondary[p] = true;
+    if (card.dataset.sfw === '1')       state.sfw[p] = true;
+    if (card.dataset.section)           state.sections[p] = card.dataset.section;
+  });
+
+  function saveState() {
+    metaInput.value = JSON.stringify({
+      cover:     state.cover || '',
+      secondary: Object.keys(state.secondary),
+      sfw:       Object.keys(state.sfw),
+      sections:  state.sections,
+      remove:    Object.keys(state.remove)
+    });
+  }
+
+  function getSections() {
+    var rt = document.querySelector('.wiki-richtext');
+    if (!rt) return [];
+    return Array.from(rt.querySelectorAll('h2,h3')).map(function(h) { return h.textContent.trim(); }).filter(Boolean);
+  }
+
+  function refreshSectionSelects() {
+    var secs = getSections();
+    carousel.querySelectorAll('.wf-img-ctrl--section').forEach(function(sel) {
+      var card = sel.closest('.wf-img-card');
+      var key  = card ? (card.dataset.token || card.dataset.path) : null;
+      var cur  = (key && state.sections[key]) || '';
+      sel.innerHTML = '<option value="">\u25B7\u00A0Section</option>';
+      secs.forEach(function(s) {
+        var opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s.length > 20 ? s.slice(0,18) + '\u2026' : s;
+        sel.appendChild(opt);
+      });
+      sel.value = cur;
+      sel.classList.toggle('on', !!cur && sel.value === cur);
+    });
+  }
+
+  function attachHandlers(card) {
+    var key = function() { return card.dataset.token || card.dataset.path; };
+
+    var rmBtn = card.querySelector('.wf-img-rm');
+    if (rmBtn) rmBtn.addEventListener('click', function() {
+      var k = key();
+      if (card.dataset.path) state.remove[k] = true;
+      delete state.secondary[k];
+      delete state.sections[k];
+      if (state.cover === k) state.cover = null;
+      card.dataset.removed = '1';
+      saveState();
+      if (!state.cover) {
+        var first = carousel.querySelector('.wf-img-card:not([data-removed="1"])');
+        if (first) {
+          state.cover = first.dataset.token || first.dataset.path;
+          var fs = first.querySelector('.wf-img-ctrl--star');
+          if (fs) fs.classList.add('on');
+          saveState();
+        }
+      }
+    });
+
+    var starBtn = card.querySelector('.wf-img-ctrl--star');
+    if (starBtn) starBtn.addEventListener('click', function() {
+      carousel.querySelectorAll('.wf-img-ctrl--star.on').forEach(function(s) { s.classList.remove('on'); });
+      state.cover = key();
+      starBtn.classList.add('on');
+      saveState();
+    });
+
+    var heartBtn = card.querySelector('.wf-img-ctrl--heart');
+    if (heartBtn) heartBtn.addEventListener('click', function() {
+      var k = key();
+      if (state.secondary[k]) { delete state.secondary[k]; heartBtn.classList.remove('on'); }
+      else { state.secondary[k] = true; heartBtn.classList.add('on'); }
+      saveState();
+    });
+
+    var sfwBtn = card.querySelector('.wf-img-ctrl--sfw');
+    if (sfwBtn) sfwBtn.addEventListener('click', function() {
+      var k = key();
+      if (state.sfw[k]) { delete state.sfw[k]; sfwBtn.classList.remove('on'); }
+      else { state.sfw[k] = true; sfwBtn.classList.add('on'); }
+      saveState();
+    });
+
+    var secSel = card.querySelector('.wf-img-ctrl--section');
+    if (secSel) secSel.addEventListener('change', function() {
+      var k = key();
+      if (secSel.value) { state.sections[k] = secSel.value; secSel.classList.add('on'); }
+      else { delete state.sections[k]; secSel.classList.remove('on'); }
+      saveState();
+    });
+  }
+
+  function createCard(file, idx) {
+    var card = document.createElement('div');
+    card.className = 'wf-img-card';
+    card.dataset.token = '__new__:' + idx;
+    card._wikiFile = file;
+
+    var photo = document.createElement('div');
+    photo.className = 'wf-img-card-photo';
+    var img = document.createElement('img');
+    img.src = URL.createObjectURL(file);
+    img.className = 'wf-img-thumb';
+    img.alt = '';
+    var rmBtn = document.createElement('button');
+    rmBtn.type = 'button'; rmBtn.className = 'wf-img-rm'; rmBtn.title = 'Supprimer'; rmBtn.textContent = '\xD7';
+    photo.appendChild(img); photo.appendChild(rmBtn);
+
+    var controls = document.createElement('div');
+    controls.className = 'wf-img-card-controls';
+    var starBtn  = document.createElement('button');
+    starBtn.type = 'button'; starBtn.className = 'wf-img-ctrl wf-img-ctrl--star';  starBtn.dataset.action = 'cover';     starBtn.title = 'Image principale';          starBtn.textContent = '\u2605';
+    var heartBtn = document.createElement('button');
+    heartBtn.type = 'button'; heartBtn.className = 'wf-img-ctrl wf-img-ctrl--heart'; heartBtn.dataset.action = 'secondary'; heartBtn.title = 'Images secondaires';       heartBtn.textContent = '\u2764';
+    var sfwBtn   = document.createElement('button');
+    sfwBtn.type  = 'button'; sfwBtn.className  = 'wf-img-ctrl wf-img-ctrl--sfw';   sfwBtn.dataset.action  = 'sfw';       sfwBtn.title  = 'Visible sans compte (SFW)'; sfwBtn.textContent  = '\u2600';
+    var secSel   = document.createElement('select');
+    secSel.className = 'wf-img-ctrl wf-img-ctrl--section'; secSel.dataset.action = 'section'; secSel.title = 'Int\u00E9grer dans une section';
+    secSel.innerHTML = '<option value="">\u25B7\u00A0Section</option>';
+    getSections().forEach(function(s) {
+      var opt = document.createElement('option'); opt.value = s; opt.textContent = s.length > 20 ? s.slice(0,18)+'\u2026' : s; secSel.appendChild(opt);
+    });
+    controls.appendChild(starBtn); controls.appendChild(heartBtn); controls.appendChild(sfwBtn); controls.appendChild(secSel);
+    card.appendChild(photo); card.appendChild(controls);
+    attachHandlers(card);
+    return card;
+  }
+
+  // Init cards existantes
+  carousel.querySelectorAll('.wf-img-card[data-path]').forEach(function(card) {
+    attachHandlers(card);
+    var p = card.dataset.path;
+    var star  = card.querySelector('.wf-img-ctrl--star');
+    var heart = card.querySelector('.wf-img-ctrl--heart');
+    var sfw   = card.querySelector('.wf-img-ctrl--sfw');
+    var sec   = card.querySelector('.wf-img-ctrl--section');
+    if (star)  star.classList.toggle('on',  state.cover === p);
+    if (heart) heart.classList.toggle('on', !!state.secondary[p]);
+    if (sfw)   sfw.classList.toggle('on',   !!state.sfw[p]);
+    if (sec && state.sections[p]) sec.classList.add('on');
+  });
+
+  // Bouton ajout fichier
+  var addLabel  = carousel.querySelector('.wf-img-add-card');
+  var fileInput = addLabel ? addLabel.querySelector('input[type=file]') : null;
+  if (fileInput) fileInput.addEventListener('change', function() {
+    Array.from(fileInput.files).forEach(function(file) {
+      var idx  = state.newIdx++;
+      var card = createCard(file, idx);
+      carousel.insertBefore(card, addLabel);
+      card.scrollIntoView({ behavior: 'smooth', inline: 'nearest' });
+    });
+    fileInput.value = '';
+    saveState();
+  });
+
+  // Mise à jour sections quand le richtext change
+  var rt = document.querySelector('.wiki-richtext');
+  if (rt) rt.addEventListener('input', refreshSectionSelects);
+
+  // Lightbox
+  var lb = document.createElement('div');
+  lb.className = 'wf-lightbox';
+  lb.setAttribute('hidden', '');
+  lb.innerHTML = '<div class="wf-lb-backdrop"></div><div class="wf-lb-inner"><span class="wf-lb-counter"></span><button type="button" class="wf-lb-close">&#215;</button><button type="button" class="wf-lb-prev">&#8249;</button><img class="wf-lb-img" src="" alt=""/><button type="button" class="wf-lb-next">&#8250;</button><div class="wf-lb-controls"><button type="button" class="wf-lb-star">&#9733;</button><button type="button" class="wf-lb-heart">&#10084;</button><button type="button" class="wf-lb-sfw" title="Visible sans compte (SFW)">&#9728;</button><select class="wf-lb-section"><option value="">\u25B7\u00A0Section</option></select></div></div>';
+  document.body.appendChild(lb);
+  var lbImg = lb.querySelector('.wf-lb-img'), lbCnt = lb.querySelector('.wf-lb-counter');
+  var lbStar = lb.querySelector('.wf-lb-star'), lbHeart = lb.querySelector('.wf-lb-heart');
+  var lbSfw  = lb.querySelector('.wf-lb-sfw'),  lbSec   = lb.querySelector('.wf-lb-section');
+  var lbPrev = lb.querySelector('.wf-lb-prev'), lbNext  = lb.querySelector('.wf-lb-next');
+  var lbIdx  = 0;
+  function visCards() { return Array.from(carousel.querySelectorAll('.wf-img-card:not([data-removed="1"])')); }
+  function lbSync(cards) {
+    var c = cards[lbIdx]; if (!c) return;
+    var th = c.querySelector('.wf-img-thumb'), cs = c.querySelector('.wf-img-ctrl--star'), ch = c.querySelector('.wf-img-ctrl--heart'), cf = c.querySelector('.wf-img-ctrl--sfw'), ce = c.querySelector('.wf-img-ctrl--section');
+    lbImg.src = th ? th.src : ''; lbCnt.textContent = (lbIdx+1)+' / '+cards.length;
+    lbStar.classList.toggle('on', !!(cs&&cs.classList.contains('on'))); lbHeart.classList.toggle('on', !!(ch&&ch.classList.contains('on')));
+    if (lbSfw) lbSfw.classList.toggle('on', !!(cf&&cf.classList.contains('on')));
+    lbSec.innerHTML = ce ? ce.innerHTML : '<option value="">\u25B7\u00A0Section</option>'; lbSec.value = ce ? ce.value : ''; lbSec.classList.toggle('on', !!lbSec.value);
+    lbPrev.disabled = lbIdx <= 0; lbNext.disabled = lbIdx >= cards.length-1;
+  }
+  function lbOpen(card) { var cs = visCards(); lbIdx = cs.indexOf(card); if (lbIdx<0) lbIdx=0; lbSync(cs); lb.removeAttribute('hidden'); document.body.style.overflow='hidden'; }
+  function lbClose() { lb.setAttribute('hidden',''); document.body.style.overflow=''; }
+  lbPrev.addEventListener('click', function() { var cs=visCards(); if(lbIdx>0){lbIdx--;lbSync(cs);} });
+  lbNext.addEventListener('click', function() { var cs=visCards(); if(lbIdx<cs.length-1){lbIdx++;lbSync(cs);} });
+  lb.querySelector('.wf-lb-close').addEventListener('click', lbClose);
+  lb.querySelector('.wf-lb-backdrop').addEventListener('click', lbClose);
+  lbStar.addEventListener('click',  function() { var c=visCards()[lbIdx]; if(c){c.querySelector('.wf-img-ctrl--star').click(); lbSync(visCards());} });
+  lbHeart.addEventListener('click', function() { var c=visCards()[lbIdx]; if(c){c.querySelector('.wf-img-ctrl--heart').click();lbSync(visCards());} });
+  if (lbSfw) lbSfw.addEventListener('click', function() { var c=visCards()[lbIdx]; if(c){c.querySelector('.wf-img-ctrl--sfw').click(); lbSync(visCards());} });
+  lbSec.addEventListener('change', function() { var c=visCards()[lbIdx]; if(c){var ce=c.querySelector('.wf-img-ctrl--section'); ce.value=lbSec.value; ce.dispatchEvent(new Event('change')); lbSec.classList.toggle('on',!!lbSec.value);} });
+  document.addEventListener('keydown', function(e) { if(lb.hasAttribute('hidden'))return; if(e.key==='Escape')lbClose(); if(e.key==='ArrowLeft')lbPrev.click(); if(e.key==='ArrowRight')lbNext.click(); });
+  carousel.addEventListener('click', function(e) {
+    if (e.target.closest('.wf-img-rm')||e.target.closest('.wf-img-card-controls')||e.target.closest('.wf-img-add-card')) return;
+    var card = e.target.closest('.wf-img-card'); if (card) lbOpen(card);
+  });
+
+  refreshSectionSelects();
+  saveState();
+})();
+</script>
 <script nonce="<%= nonce %>">
 (function() {
   var searchInput  = document.getElementById('wf-variante-search');
@@ -1238,15 +1419,11 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     var saveBtn = form.querySelector('.wf-sb-save-btn') || form.querySelector('[type=submit]');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Enregistrement\u2026'; }
     var fd = new FormData(form);
-    // Fallback : DataTransfer/input.files peut être en lecture seule dans certains navigateurs.
-    // Si un card a _wikiFile stocké mais que son input caché est vide, on ajoute le fichier manuellement.
+    // Nouvelles images : ajout manuel car les cards créées dynamiquement ne sont pas dans le form HTML natif.
     form.querySelectorAll('.wf-img-card[data-token]').forEach(function(card) {
       var token = card.dataset.token || '';
       if (!token.startsWith('__new__') || card.dataset.removed === '1') return;
-      var inp = card.querySelector('input[type=file]');
-      if (inp && inp.files.length === 0 && card._wikiFile) {
-        fd.append('images', card._wikiFile);
-      }
+      if (card._wikiFile) fd.append('images', card._wikiFile);
     });
     fetch(form.action, {
       method: 'POST',
