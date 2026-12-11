@@ -2290,6 +2290,7 @@ function rowToWikiPage(row) {
     parentId: row.parent_id || null,
     stage: row.stage || 'published',
     publishAt: row.publish_at || null,
+    publishedAt: row.published_at || null,
   };
 }
 
@@ -2308,6 +2309,7 @@ function insertWikiPage({ title, category, content, tags, imagePaths, sfwImagePa
   const validStages = new Set(['published', 'draft', 'scheduled']);
   const finalStage = validStages.has(stage) ? stage : 'published';
   const finalPublishAt = finalStage === 'scheduled' && publishAt ? publishAt : null;
+  const finalPublishedAt = finalStage === 'published' ? now : null;
   // Generate slug if not provided
   let base = rawSlug ? slugify(rawSlug) : slugify(title);
   if (!base) base = 'article';
@@ -2318,10 +2320,10 @@ function insertWikiPage({ title, category, content, tags, imagePaths, sfwImagePa
   }
   const info = db
     .prepare(
-      `INSERT INTO wiki_pages (title, category, content, tags, image_paths, sfw_image_paths, owned, meta, extra_categories, parody, sub_parody, slug, parent_id, stage, publish_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO wiki_pages (title, category, content, tags, image_paths, sfw_image_paths, owned, meta, extra_categories, parody, sub_parody, slug, parent_id, stage, publish_at, published_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(title, category, content, JSON.stringify(tags), JSON.stringify(imagePaths || []), JSON.stringify(sfwImagePaths || []), owned ? 1 : 0, JSON.stringify(meta || {}), JSON.stringify(extraCategories || []), parody || "", subParody || "", slug, parentId || null, finalStage, finalPublishAt, now, now);
+    .run(title, category, content, JSON.stringify(tags), JSON.stringify(imagePaths || []), JSON.stringify(sfwImagePaths || []), owned ? 1 : 0, JSON.stringify(meta || {}), JSON.stringify(extraCategories || []), parody || "", subParody || "", slug, parentId || null, finalStage, finalPublishAt, finalPublishedAt, now, now);
   return { id: info.lastInsertRowid, slug };
 }
 
@@ -2334,16 +2336,22 @@ function listWikiPages() {
 // N'inclut PAS content (souvent >1 Ko par page) — 10-20× plus léger que listWikiPages().
 // rating/flame/interested/hidden/owned ne sont PAS dans wiki_pages, ils viennent de
 // content_reactions et sont fusionnés ensuite par mergeUserReactions().
-const _listWikiPagesLightStmt = db.prepare(`
-  SELECT id, title, slug, category, tags, extra_categories, meta, views,
-         owned, maturity, maturity_set_at, created_at, updated_at, parody, sub_parody,
-         image_path, image_paths, sfw_image_paths, featured, parent_id,
-         stage, publish_at,
-         CASE WHEN LENGTH(content) >= 100 THEN 1 ELSE 0 END AS has_content
-  FROM wiki_pages ORDER BY title ASC
-`);
+let _listWikiPagesLightStmt = null;
+function _getListWikiPagesLightStmt() {
+  if (!_listWikiPagesLightStmt) {
+    _listWikiPagesLightStmt = db.prepare(`
+      SELECT id, title, slug, category, tags, extra_categories, meta, views,
+             owned, maturity, maturity_set_at, created_at, updated_at, parody, sub_parody,
+             image_path, image_paths, sfw_image_paths, featured, parent_id,
+             stage, publish_at, published_at,
+             CASE WHEN LENGTH(content) >= 100 THEN 1 ELSE 0 END AS has_content
+      FROM wiki_pages ORDER BY title ASC
+    `);
+  }
+  return _listWikiPagesLightStmt;
+}
 function listWikiPagesLight() {
-  return _listWikiPagesLightStmt.all().map((row) => {
+  return _getListWikiPagesLightStmt().all().map((row) => {
     let maturity = row.maturity || 0;
     if (maturity === 5 && row.maturity_set_at) {
       const THREE_MONTHS_MS = 3 * 30 * 24 * 60 * 60 * 1000;
@@ -2377,6 +2385,7 @@ function listWikiPagesLight() {
       parentId: row.parent_id || null,
       stage: row.stage || 'published',
       publishAt: row.publish_at || null,
+      publishedAt: row.published_at || null,
       // Valeurs par défaut fusionnées par mergeUserReactions()
       rating: 0, flame: false, interested: false, hidden: false, readLater: false, practiced: false,
     };
@@ -2459,14 +2468,21 @@ function updateWikiPage(id, { title, category, content, tags, imagePaths, sfwIma
   const validStages = new Set(['published', 'draft', 'scheduled']);
   const finalStage = stage !== undefined ? (validStages.has(stage) ? stage : existing.stage || 'published') : (existing.stage || 'published');
   const finalPublishAt = finalStage === 'scheduled' && publishAt ? publishAt : (finalStage === 'scheduled' ? (existing.publish_at || null) : null);
+  // published_at : on le pose uniquement lors du premier passage à 'published'
+  const wasPublished = (existing.stage || 'published') === 'published';
+  const nowIso = new Date().toISOString();
+  const finalPublishedAt = finalStage === 'published'
+    ? (existing.published_at || (wasPublished ? existing.published_at : nowIso) || nowIso)
+    : (existing.published_at || null);
   db.prepare(
-    `UPDATE wiki_pages SET title = ?, category = ?, content = ?, tags = ?, image_paths = ?, sfw_image_paths = ?, owned = ?, meta = ?, extra_categories = ?, parody = ?, sub_parody = ?, card_summary = ?, stage = ?, publish_at = ?, updated_at = ?
+    `UPDATE wiki_pages SET title = ?, category = ?, content = ?, tags = ?, image_paths = ?, sfw_image_paths = ?, owned = ?, meta = ?, extra_categories = ?, parody = ?, sub_parody = ?, card_summary = ?, stage = ?, publish_at = ?, published_at = ?, updated_at = ?
      WHERE id = ?`
-  ).run(title, category, content, JSON.stringify(tags), JSON.stringify(finalImagePaths), JSON.stringify(finalSfwPaths), owned ? 1 : 0, JSON.stringify(meta || {}), JSON.stringify(extraCategories || []), parody || "", subParody || "", cardSummary !== undefined ? (cardSummary || null) : existing.card_summary, finalStage, finalPublishAt, new Date().toISOString(), id);
+  ).run(title, category, content, JSON.stringify(tags), JSON.stringify(finalImagePaths), JSON.stringify(finalSfwPaths), owned ? 1 : 0, JSON.stringify(meta || {}), JSON.stringify(extraCategories || []), parody || "", subParody || "", cardSummary !== undefined ? (cardSummary || null) : existing.card_summary, finalStage, finalPublishAt, finalPublishedAt, nowIso, id);
   return true;
 }
 
 // Publie les articles programmés dont la date est passée. Retourne un tableau {id, title}.
+// N'écrase pas updated_at (pas de changement de contenu) mais pose published_at.
 function publishScheduledPages() {
   const now = new Date().toISOString();
   const rows = db.prepare(
@@ -2475,9 +2491,27 @@ function publishScheduledPages() {
   if (!rows.length) return [];
   const ph = rows.map(() => '?').join(',');
   db.prepare(
-    `UPDATE wiki_pages SET stage = 'published', publish_at = NULL, updated_at = ? WHERE id IN (${ph})`
+    `UPDATE wiki_pages SET stage = 'published', publish_at = NULL, published_at = COALESCE(published_at, ?) WHERE id IN (${ph})`
   ).run(now, ...rows.map(r => r.id));
   return rows;
+}
+
+// Liste admin : brouillons + programmés, triés par updated_at DESC
+function listWikiDrafts() {
+  return db.prepare(
+    `SELECT id, title, slug, category, stage, publish_at, published_at, updated_at, created_at
+     FROM wiki_pages WHERE stage IN ('draft','scheduled') ORDER BY updated_at DESC`
+  ).all().map(row => ({
+    id: row.id,
+    title: row.title,
+    slug: row.slug || null,
+    category: row.category,
+    stage: row.stage,
+    publishAt: row.publish_at || null,
+    publishedAt: row.published_at || null,
+    updatedAt: row.updated_at,
+    createdAt: row.created_at,
+  }));
 }
 
 function getWikiSubPages(parentId) {
@@ -7789,6 +7823,7 @@ module.exports = {
   deleteLink,
   insertWikiPage,
   publishScheduledPages,
+  listWikiDrafts,
   listWikiPages,
   listWikiPagesLight,
   getTagImageCounts,
@@ -8345,6 +8380,9 @@ try { db.exec("UPDATE protagonistes SET prenom = name WHERE prenom = '' AND name
 // publish_at : ISO datetime — null sauf si stage = 'scheduled'
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN stage TEXT NOT NULL DEFAULT 'published'"); } catch (_) {}
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN publish_at TEXT"); } catch (_) {}
+try { db.exec("ALTER TABLE wiki_pages ADD COLUMN published_at TEXT"); } catch (_) {}
+// Rétrocompat : marquer les articles déjà publiés (published_at NULL) avec created_at comme date de publication
+try { db.exec("UPDATE wiki_pages SET published_at = created_at WHERE stage = 'published' AND published_at IS NULL"); } catch (_) {}
 
 // ── Notifications admin ───────────────────────────────────────────────────────
 db.exec(`

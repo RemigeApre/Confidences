@@ -1,0 +1,120 @@
+<%- include('partials/head', { title: 'Brouillons & programmés — Codex' }) %>
+<main class="container wiki-locked" style="--ch-hue: 250">
+  <%- include('partials/top-nav', { config: config, navTitle: 'Brouillons', navBack: '/wiki' }) %>
+
+  <div class="wbd-wrap">
+    <div class="wbd-header">
+      <h1 class="wbd-title">Brouillons &amp; programmés</h1>
+      <a href="/wiki/ajouter" class="wbd-add-btn">+ Nouvel article</a>
+    </div>
+
+    <% if (!drafts.length) { %>
+      <p class="wbd-empty">Aucun brouillon ni article programmé.</p>
+    <% } else { %>
+
+    <%
+      var now = new Date().toISOString();
+      var scheduled = drafts.filter(function(d) { return d.stage === 'scheduled'; }).sort(function(a,b){ return (a.publishAt||'').localeCompare(b.publishAt||''); });
+      var draft     = drafts.filter(function(d) { return d.stage === 'draft'; });
+    %>
+
+    <% if (scheduled.length) { %>
+    <section class="wbd-section">
+      <h2 class="wbd-section-title">
+        <span class="wbd-badge wbd-badge--scheduled">Programmés</span>
+        <span class="wbd-section-count"><%= scheduled.length %></span>
+      </h2>
+      <ul class="wbd-list">
+      <% scheduled.forEach(function(p) {
+           var pubDate = '';
+           var isPast  = p.publishAt && p.publishAt <= now;
+           try {
+             pubDate = new Date(p.publishAt).toLocaleString('fr-FR', {
+               timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric',
+               month: 'short', hour: '2-digit', minute: '2-digit'
+             });
+           } catch(_) {}
+      %>
+        <li class="wbd-item<%= isPast ? ' wbd-item--overdue' : '' %>">
+          <div class="wbd-item-main">
+            <a href="/wiki/<%= p.id %>/edit" class="wbd-item-title"><%= p.title %></a>
+            <span class="wbd-item-cat"><%= p.category %></span>
+          </div>
+          <div class="wbd-item-meta">
+            <span class="wbd-item-date wbd-item-date--pub" title="Publication programmée">
+              <% if (isPast) { %>En attente de publication<% } else { %><%= pubDate %><% } %>
+            </span>
+            <span class="wbd-item-date wbd-item-date--upd" title="Dernière modification">
+              modifié <%= new Date(p.updatedAt).toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' }) %>
+            </span>
+          </div>
+        </li>
+      <% }) %>
+      </ul>
+    </section>
+    <% } %>
+
+    <% if (draft.length) { %>
+    <section class="wbd-section">
+      <h2 class="wbd-section-title">
+        <span class="wbd-badge wbd-badge--draft">Brouillons</span>
+        <span class="wbd-section-count"><%= draft.length %></span>
+      </h2>
+      <ul class="wbd-list">
+      <% draft.forEach(function(p) { %>
+        <li class="wbd-item">
+          <div class="wbd-item-main">
+            <a href="/wiki/<%= p.id %>/edit" class="wbd-item-title"><%= p.title %></a>
+            <span class="wbd-item-cat"><%= p.category %></span>
+          </div>
+          <div class="wbd-item-meta">
+            <span class="wbd-item-date wbd-item-date--upd" title="Dernière modification">
+              modifié <%= new Date(p.updatedAt).toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' }) %>
+            </span>
+            <span class="wbd-item-date wbd-item-date--cre" title="Création">
+              créé <%= new Date(p.createdAt).toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' }) %>
+            </span>
+          </div>
+        </li>
+      <% }) %>
+      </ul>
+    </section>
+    <% } %>
+
+    <% } %>
+  </div>
+
+</main>
+
+<style>
+.wbd-wrap{max-width:860px;margin:0 auto;padding:1.5rem 1rem 4rem}
+.wbd-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.75rem}
+.wbd-title{font-size:1.35rem;font-weight:700;color:var(--fg);margin:0}
+.wbd-add-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:.4rem .9rem;font-size:.82rem;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap}
+.wbd-add-btn:hover{opacity:.88}
+.wbd-empty{color:var(--muted);font-size:.9rem;padding:2rem 0}
+.wbd-section{margin-bottom:2rem}
+.wbd-section-title{display:flex;align-items:center;gap:.6rem;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 .75rem}
+.wbd-section-count{background:rgba(255,255,255,.08);border-radius:20px;padding:.1rem .5rem;font-size:.75rem;color:var(--muted)}
+.wbd-badge{border-radius:5px;padding:.15rem .5rem;font-size:.72rem;font-weight:700;letter-spacing:.04em}
+.wbd-badge--scheduled{background:rgba(251,191,36,.15);color:#fbbf24;border:1px solid rgba(251,191,36,.3)}
+.wbd-badge--draft{background:rgba(148,163,184,.12);color:#94a3b8;border:1px solid rgba(148,163,184,.2)}
+.wbd-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.35rem}
+.wbd-item{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem .9rem;background:var(--card);border:1px solid var(--border);border-radius:8px;transition:border-color .15s}
+.wbd-item:hover{border-color:#555}
+.wbd-item--overdue{border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.04)}
+.wbd-item-main{display:flex;align-items:center;gap:.7rem;min-width:0}
+.wbd-item-title{color:var(--fg);font-size:.88rem;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:380px}
+.wbd-item-title:hover{color:var(--accent)}
+.wbd-item-cat{color:var(--muted);font-size:.72rem;white-space:nowrap;flex-shrink:0}
+.wbd-item-meta{display:flex;flex-direction:column;align-items:flex-end;gap:.1rem;flex-shrink:0}
+.wbd-item-date{font-size:.72rem;color:var(--muted);white-space:nowrap}
+.wbd-item-date--pub{color:#fbbf24}
+.wbd-item--overdue .wbd-item-date--pub{color:#fb923c}
+@media(max-width:640px){
+  .wbd-item{flex-direction:column;align-items:flex-start;gap:.4rem}
+  .wbd-item-meta{align-items:flex-start}
+  .wbd-item-title{max-width:100%}
+}
+</style>
+<%- include('partials/foot') %>

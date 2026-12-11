@@ -65,6 +65,7 @@ const {
   setUserWikiStatus,
   getTopCommunityFlamed,
   publishScheduledPages,
+  listWikiDrafts,
 } = require("../db");
 const crypto = require("crypto");
 const _POLL_SALT = process.env.POLL_SALT || "lq-poll-2025";
@@ -1071,6 +1072,11 @@ function buildWikiRouter(config) {
     if (!candidates.length) return res.json({ id: null });
     const pick = candidates[Math.floor(Math.random() * candidates.length)];
     res.json({ id: pick.id });
+  });
+
+  router.get("/brouillons", requireAdmin, (req, res) => {
+    const drafts = listWikiDrafts();
+    res.render("wiki-brouillons", { config, drafts, ...CTX });
   });
 
   router.get("/ajouter", requireAdmin, (req, res) => {
