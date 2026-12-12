@@ -179,14 +179,17 @@
         </div>
       </div>
 
-      <form class="msg-compose" id="msg-compose" autocomplete="off">
-        <textarea class="msg-compose-input" id="msg-compose-input"
-                  placeholder="Votre message…" rows="1" maxlength="900"
-                  aria-label="Votre message"></textarea>
-        <button class="msg-compose-send" type="submit" aria-label="Envoyer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        </button>
-      </form>
+      <div class="msg-compose-wrap">
+        <button type="button" class="msg-new-msg-chip" id="msg-new-msg-chip" hidden>Nouveau message</button>
+        <form class="msg-compose" id="msg-compose" autocomplete="off">
+          <textarea class="msg-compose-input" id="msg-compose-input"
+                    placeholder="Votre message…" rows="1" maxlength="900"
+                    aria-label="Votre message"></textarea>
+          <button class="msg-compose-send" type="submit" aria-label="Envoyer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </form>
+      </div>
 
     <% } else { %>
       <div class="msg-panel-empty">
@@ -462,6 +465,20 @@
     return el;
   }
 
+  function isNearBottom() {
+    var body = document.getElementById('msg-thread-body');
+    if (!body) return true;
+    return body.scrollHeight - body.scrollTop - body.clientHeight < 100;
+  }
+
+  var newMsgChip = document.getElementById('msg-new-msg-chip');
+  if (newMsgChip) {
+    newMsgChip.addEventListener('click', function () {
+      scrollToBottom();
+      newMsgChip.hidden = true;
+    });
+  }
+
   function appendBubble(id, text, ts, isMe, contentRef, reaction) {
     if (document.querySelector('#msg-thread-messages .msg-bubble[data-id="' + id + '"]')) return;
     var container = document.getElementById('msg-thread-messages');
@@ -483,7 +500,12 @@
     }
     lastRenderedTs = tsMs;
     container.insertBefore(buildBubbleEl(id, text, ts, isMe, contentRef, reaction), anchor);
-    scrollToBottom();
+    if (isMe || isNearBottom()) {
+      scrollToBottom();
+      if (newMsgChip) newMsgChip.hidden = true;
+    } else if (!isMe && newMsgChip) {
+      newMsgChip.hidden = false;
+    }
   }
 
   // ── Pagination : charger les messages plus anciens ────────────────────────
@@ -819,8 +841,16 @@
   // bien plus espacé que par le passé, rattrape ce cas sans spammer le serveur.
   setInterval(loadNewMessages, 20000);
 
+  // Rattraper les messages manqués quand l'onglet redevient visible (tab switch,
+  // veille écran) : le SSE peut avoir été suspendu par le navigateur.
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) loadNewMessages();
+  });
+
   try {
     var evtSource = new EventSource('/messages/events');
+    // Reconnexion SSE : rattraper les messages manqués pendant la coupure.
+    evtSource.addEventListener('open', function () { loadNewMessages(); });
     evtSource.addEventListener('typing', function (e) {
       try {
         var d = JSON.parse(e.data);
@@ -1156,6 +1186,14 @@
   }
   /* iOS : font-size 1rem (16px) sur le textarea pour empêcher le zoom au tap */
   .msg-compose-input{font-size:1rem}
+  /* Chip "Nouveau message" — flotte juste au-dessus de la barre de saisie */
+  .msg-compose-wrap{position:relative;flex-shrink:0}
+  .msg-new-msg-chip{
+    position:absolute;bottom:calc(100% + .5rem);left:50%;transform:translateX(-50%);
+    background:var(--accent);color:#fff;border:none;border-radius:1.2rem;
+    padding:.35rem .9rem;font-size:.8rem;font-weight:600;cursor:pointer;
+    white-space:nowrap;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.35);
+  }
   .msg-app--thread-open .mobile-topbar{display:none!important}
   .msg-app--thread-open .mobile-tabbar{display:none!important}
   .msg-app--thread-open .msg-panel-list{display:none}
