@@ -724,48 +724,38 @@
     if (parent) parent.classList.add('wiki-card--has-variants');
   });
 
-  // Synchroniser la visibilité d'une famille
-  var _busy = false;
-  function syncFamily(changedCard) {
-    if (_busy) return;
-    var id = changedCard.dataset.id;
-    var pid = changedCard.dataset.parentId;
+  // Si aucune famille n'existe, inutile d'observer
+  if (!Object.keys(byParent).length) return;
 
-    // Identifier tous les membres de la famille
-    var family = [];
-    var rootId = pid || id;
-    var root = byId[rootId];
-    if (root) family.push(root);
-    var children = byParent[rootId] || [];
-    children.forEach(function(c) { family.push(c); });
-    if (family.length <= 1) return;
+  // Rendre visibles tous les membres d'une famille si au moins un l'est
+  function syncAllFamilies() {
+    Object.keys(byParent).forEach(function(pid) {
+      var parent = byId[pid];
+      var children = byParent[pid] || [];
+      var family = parent ? [parent].concat(children) : children.slice();
+      if (family.length <= 1) return;
 
-    // Si au moins un membre est visible, rendre tous visibles
-    var anyVisible = family.some(function(c) {
-      return !c.hidden && !c.classList.contains('wiki-page-hidden');
-    });
+      var anyVisible = family.some(function(c) {
+        return !c.hidden && !c.classList.contains('wiki-page-hidden');
+      });
+      if (!anyVisible) return;
 
-    _busy = true;
-    family.forEach(function(c) {
-      if (anyVisible) {
+      family.forEach(function(c) {
         c.hidden = false;
         c.classList.remove('wiki-page-hidden');
-      }
+      });
     });
-    _busy = false;
   }
 
-  // Observer les changements de visibilité
-  var obs = new MutationObserver(function(mutations) {
-    mutations.forEach(function(m) {
-      if (m.type === 'attributes' && (m.attributeName === 'hidden' || m.attributeName === 'class')) {
-        var card = m.target;
-        if (!card.dataset || !card.dataset.id) return;
-        var pid = card.dataset.parentId;
-        if (!pid && !byParent[card.dataset.id]) return; // pas de famille
-        syncFamily(card);
-      }
-    });
+  // Debounce + déconnexion avant de modifier le DOM pour éviter la boucle infinie
+  var timer = null;
+  var obs = new MutationObserver(function() {
+    clearTimeout(timer);
+    timer = setTimeout(function() {
+      obs.disconnect();
+      syncAllFamilies();
+      obs.observe(list, { subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    }, 30);
   });
 
   obs.observe(list, {
