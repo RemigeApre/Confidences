@@ -3815,20 +3815,58 @@ db.exec(`CREATE TABLE IF NOT EXISTS ip_blacklist (
   created_at TEXT NOT NULL
 )`);
 
-let _blacklistCache = new Set(
-  db.prepare("SELECT ip FROM ip_blacklist").all().map(r => r.ip)
-);
+// Cache séparé : IPs exactes (Set O(1)) + plages CIDR (tableau, O(n) mais
+// parcouru seulement si l'IP n'est pas dans le Set exact).
+let _blExact = new Set();
+let _blCidr  = [];   // [{ cidr, rangeInt, mask }]
 
-function isBlacklisted(ip) { return _blacklistCache.has(ip); }
+function _ip4ToInt(ip) {
+  const p = ip.split('.');
+  if (p.length !== 4) return null;
+  return p.reduce((acc, o) => ((acc << 8) + (parseInt(o, 10) & 0xff)) >>> 0, 0);
+}
+function _inCidr(ipInt, { rangeInt, mask }) {
+  return (ipInt & mask) === (rangeInt & mask);
+}
+function _parseCidr(cidr) {
+  const [range, bitsStr] = cidr.split('/');
+  const bits = parseInt(bitsStr, 10);
+  if (isNaN(bits) || bits < 0 || bits > 32) return null;
+  const rangeInt = _ip4ToInt(range);
+  if (rangeInt === null) return null;
+  const mask = bits === 0 ? 0 : ((~((1 << (32 - bits)) - 1)) >>> 0);
+  return { cidr, rangeInt, mask };
+}
+
+function _reloadBlacklist() {
+  const rows = db.prepare("SELECT ip FROM ip_blacklist").all();
+  _blExact = new Set();
+  _blCidr  = [];
+  for (const r of rows) {
+    if (r.ip.includes('/')) { const c = _parseCidr(r.ip); if (c) _blCidr.push(c); }
+    else _blExact.add(r.ip);
+  }
+}
+_reloadBlacklist();
+
+function isBlacklisted(ip) {
+  if (_blExact.has(ip)) return true;
+  if (_blCidr.length === 0) return false;
+  const ipInt = _ip4ToInt(ip);
+  if (ipInt === null) return false;
+  return _blCidr.some(c => _inCidr(ipInt, c));
+}
 
 function addToBlacklist(ip, reason) {
   db.prepare("INSERT OR REPLACE INTO ip_blacklist (ip, reason, created_at) VALUES (?, ?, datetime('now'))").run(ip, String(reason || '').slice(0, 200));
-  _blacklistCache.add(ip);
+  if (ip.includes('/')) { const c = _parseCidr(ip); if (c) _blCidr.push(c); }
+  else _blExact.add(ip);
 }
 
 function removeFromBlacklist(ip) {
   db.prepare("DELETE FROM ip_blacklist WHERE ip = ?").run(ip);
-  _blacklistCache.delete(ip);
+  if (ip.includes('/')) { _blCidr = _blCidr.filter(c => c.cidr !== ip); }
+  else _blExact.delete(ip);
 }
 
 function listBlacklist() {

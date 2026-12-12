@@ -1965,6 +1965,32 @@ function buildAdminRouter(config) {
   });
 
   // ── IP Blacklist ───────────────────────────────────────────────────────────
+  // Parse un texte brut contenant des IPs et/ou des CIDRs.
+  // Supporte : liste séparée par espaces/virgules/point-virgules,
+  //            format Spamhaus DROP ("1.2.3.0/24 ; SBL###"),
+  //            CSV AbuseIPDB (IP en 1ère colonne, skip en-tête),
+  //            lignes de commentaires (# ou ;).
+  function _parseIpList(text) {
+    const result = [];
+    for (const rawLine of text.split(/[\r\n]+/)) {
+      // Retire les commentaires (# et ;) et tout ce qui suit un espace
+      const line = rawLine.replace(/[;#].*$/, '').trim();
+      if (!line) continue;
+      // Sépare les tokens sur espace, virgule, tabulation
+      for (const token of line.split(/[\s,\t]+/)) {
+        const t = token.trim();
+        if (!t) continue;
+        // IP exacte (IPv4)
+        if (/^\d{1,3}(\.\d{1,3}){3}$/.test(t)) { result.push(t); continue; }
+        // CIDR IPv4
+        if (/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(t)) { result.push(t); continue; }
+        // IPv6 simple (exact, pas de CIDR)
+        if (/^[0-9a-fA-F:]{3,39}$/.test(t) && t.includes(':')) { result.push(t); continue; }
+      }
+    }
+    return result;
+  }
+
   router.get('/ip-blacklist', requireAdmin, (req, res) => {
     const list = listBlacklist();
     res.render('admin-ip-blacklist', { config, list });
@@ -1978,23 +2004,20 @@ function buildAdminRouter(config) {
   // Ajout manuel (texte libre) ou CSV uploadé
   router.post('/ip-blacklist/add', requireAdmin, (req, res) => {
     const reason = String(req.body.reason || 'Ajout manuel').trim().slice(0, 200);
-    // Accepte texte brut (séparateurs : espace, virgule, point-virgule, saut de ligne)
     const raw = String(req.body.ips || '');
-    const ips = raw.split(/[\s,;]+/).map(s => s.trim()).filter(s => /^[\d.a-fA-F:]+$/.test(s));
+    const ips = _parseIpList(raw);
     for (const ip of ips) addToBlacklist(ip, reason);
     res.redirect('/ponhgup/ip-blacklist');
   });
 
-  // Upload CSV (une colonne d'IPs, première colonne si plusieurs)
+  // Upload CSV/TXT — supporte : IPs, CIDRs, format Spamhaus DROP, AbuseIPDB CSV
   const multer = require('multer');
-  const _blUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
+  const _blUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
   router.post('/ip-blacklist/upload', requireAdmin, _blUpload.single('csv'), (req, res) => {
     if (!req.file) return res.redirect('/ponhgup/ip-blacklist');
     const reason = String(req.body.reason || 'Import CSV').trim().slice(0, 200);
     const text = req.file.buffer.toString('utf8');
-    const ips = text.split(/[\r\n]+/)
-      .map(line => line.split(/[,;\t]/)[0].trim())
-      .filter(s => /^[\d.a-fA-F:]+$/.test(s));
+    const ips = _parseIpList(text);
     for (const ip of ips) addToBlacklist(ip, reason);
     res.redirect('/ponhgup/ip-blacklist');
   });

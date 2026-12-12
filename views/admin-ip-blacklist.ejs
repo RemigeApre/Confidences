@@ -57,10 +57,10 @@
 
     <!-- Ajout texte libre -->
     <div class="ipbl-add-card">
-      <p class="ipbl-add-title">Ajouter des IP</p>
+      <p class="ipbl-add-title">Ajouter des IP / CIDR</p>
       <form method="POST" action="/ponhgup/ip-blacklist/add">
-        <label class="ipbl-add-label">IPs &agrave; bloquer <span style="color:rgba(255,255,255,.25)">(espace, virgule, point-virgule ou saut de ligne)</span></label>
-        <textarea class="ipbl-add-textarea" name="ips" placeholder="192.168.1.1&#10;10.0.0.5, 203.0.113.42"></textarea>
+        <label class="ipbl-add-label">IPs ou plages CIDR <span style="color:rgba(255,255,255,.25)">(espace, virgule, saut de ligne)</span></label>
+        <textarea class="ipbl-add-textarea" name="ips" placeholder="192.168.1.1&#10;203.0.113.0/24&#10;10.0.0.5, 1.10.16.0/20"></textarea>
         <div class="ipbl-add-row">
           <input class="ipbl-add-input" type="text" name="reason" placeholder="Raison (optionnel)" style="flex:1;margin-bottom:0">
           <button type="submit" class="ipbl-add-btn">Bloquer</button>
@@ -68,11 +68,16 @@
       </form>
     </div>
 
-    <!-- Import CSV -->
+    <!-- Import CSV / Spamhaus / AbuseIPDB -->
     <div class="ipbl-add-card">
-      <p class="ipbl-add-title">Import CSV</p>
+      <p class="ipbl-add-title">Import fichier</p>
+      <div style="font-size:.68rem;color:rgba(255,255,255,.3);margin-bottom:.65rem;line-height:1.5">
+        Compatible : <strong style="color:rgba(255,255,255,.45)">Spamhaus DROP</strong> (.txt),
+        <strong style="color:rgba(255,255,255,.45)">AbuseIPDB</strong> CSV (1&egrave;re colonne = IP),
+        toute liste d'IPs ou CIDR.
+      </div>
       <form method="POST" action="/ponhgup/ip-blacklist/upload" enctype="multipart/form-data">
-        <label class="ipbl-add-label">Fichier CSV <span style="color:rgba(255,255,255,.25)">(une IP par ligne, 1&egrave;re colonne)</span></label>
+        <label class="ipbl-add-label">Fichier <span style="color:rgba(255,255,255,.25)">(.csv, .txt — max 5 Mo)</span></label>
         <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
           <label class="ipbl-file-label" for="ipbl-csv-input">Choisir un fichier</label>
           <span class="ipbl-file-name" id="ipbl-csv-name">Aucun fichier</span>
@@ -89,8 +94,34 @@
 
   <div class="ipbl-info-banner">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    Les requ&ecirc;tes de ces IPs re&ccedil;oivent un <strong>403</strong> imm&eacute;diat &mdash; avant session, avant tous les handlers. Elles n'apparaissent plus dans IP Logs.
+    Les requ&ecirc;tes de ces IPs re&ccedil;oivent un <strong>403</strong> imm&eacute;diat &mdash; avant session, avant tous les handlers. Elles n'apparaissent plus dans IP Logs. Les <strong>plages CIDR</strong> (ex. <code style="font-family:monospace;font-size:.75rem">1.10.16.0/20</code>) sont support&eacute;es.
   </div>
+
+  <!-- Sources recommandées -->
+  <details style="margin-bottom:1.5rem">
+    <summary style="cursor:pointer;font-size:.75rem;color:rgba(255,255,255,.4);padding:.4rem 0;user-select:none">Sources de listes recommand&eacute;es</summary>
+    <div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.6rem;font-size:.75rem;line-height:1.6;color:rgba(255,255,255,.5)">
+      <div style="padding:.6rem .9rem;border-radius:7px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)">
+        <strong style="color:#e2e8f0">Spamhaus DROP</strong>
+        <span style="color:rgba(255,255,255,.3);font-size:.68rem;margin-left:.4rem">Plages CIDR enti&egrave;res — tr&egrave;s peu de faux positifs</span><br>
+        T&eacute;l&eacute;charger&nbsp;: <code style="font-family:monospace;background:rgba(255,255,255,.05);padding:.1rem .3rem;border-radius:3px">https://www.spamhaus.org/drop/drop_v4.txt</code>
+        <span style="color:rgba(255,255,255,.25)"> (gratuit, pas de compte)</span><br>
+        Importer ici directement &mdash; le parser comprend le format Spamhaus.
+      </div>
+      <div style="padding:.6rem .9rem;border-radius:7px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)">
+        <strong style="color:#e2e8f0">AbuseIPDB &mdash; Blacklist CSV</strong>
+        <span style="color:rgba(255,255,255,.3);font-size:.68rem;margin-left:.4rem">Top 10 000 IP les plus report&eacute;es</span><br>
+        Compte gratuit &rarr; My Account &rarr; API &rarr; &ldquo;Download Blacklist&rdquo;<br>
+        Exporter en CSV, importer ici &mdash; l'IP est en 1&egrave;re colonne.
+      </div>
+      <div style="padding:.6rem .9rem;border-radius:7px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)">
+        <strong style="color:#e2e8f0">CrowdSec</strong>
+        <span style="color:rgba(255,255,255,.3);font-size:.68rem;margin-left:.4rem">Fail2ban communautaire, bloque au niveau Docker/iptables</span><br>
+        A installer comme sidecar Docker : &agrave; ton niveau serveur, pas ici.<br>
+        <code style="font-family:monospace;background:rgba(255,255,255,.05);padding:.1rem .3rem;border-radius:3px">docker run -d --name crowdsec -v /var/log:/var/log:ro crowdsecurity/crowdsec</code>
+      </div>
+    </div>
+  </details>
 
   <% if (!list.length) { %>
     <p class="ipbl-empty">Aucune IP blacklist&eacute;e pour le moment.</p>
