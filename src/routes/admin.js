@@ -115,6 +115,7 @@ const {
   isBlacklisted,
   addToBlacklist,
   removeFromBlacklist,
+  listBlacklist,
   recordFormInput,
   getFormInputsForIp,
   listCodexAuthors,
@@ -1971,6 +1972,30 @@ function buildAdminRouter(config) {
 
   router.post('/ip-blacklist/:ip/remove', requireAdmin, (req, res) => {
     removeFromBlacklist(decodeURIComponent(req.params.ip));
+    res.redirect('/ponhgup/ip-blacklist');
+  });
+
+  // Ajout manuel (texte libre) ou CSV uploadé
+  router.post('/ip-blacklist/add', requireAdmin, (req, res) => {
+    const reason = String(req.body.reason || 'Ajout manuel').trim().slice(0, 200);
+    // Accepte texte brut (séparateurs : espace, virgule, point-virgule, saut de ligne)
+    const raw = String(req.body.ips || '');
+    const ips = raw.split(/[\s,;]+/).map(s => s.trim()).filter(s => /^[\d.a-fA-F:]+$/.test(s));
+    for (const ip of ips) addToBlacklist(ip, reason);
+    res.redirect('/ponhgup/ip-blacklist');
+  });
+
+  // Upload CSV (une colonne d'IPs, première colonne si plusieurs)
+  const multer = require('multer');
+  const _blUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
+  router.post('/ip-blacklist/upload', requireAdmin, _blUpload.single('csv'), (req, res) => {
+    if (!req.file) return res.redirect('/ponhgup/ip-blacklist');
+    const reason = String(req.body.reason || 'Import CSV').trim().slice(0, 200);
+    const text = req.file.buffer.toString('utf8');
+    const ips = text.split(/[\r\n]+/)
+      .map(line => line.split(/[,;\t]/)[0].trim())
+      .filter(s => /^[\d.a-fA-F:]+$/.test(s));
+    for (const ip of ips) addToBlacklist(ip, reason);
     res.redirect('/ponhgup/ip-blacklist');
   });
 

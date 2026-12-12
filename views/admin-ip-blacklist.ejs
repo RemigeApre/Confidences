@@ -25,6 +25,22 @@
 .ipbl-remove-btn:hover{background:rgba(74,222,128,.18)}
 .ipbl-info-banner{display:flex;align-items:center;gap:.7rem;padding:.6rem .9rem;border-radius:8px;background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.15);margin-bottom:1.5rem;font-size:.8rem;color:rgba(255,255,255,.55)}
 .ipbl-info-banner strong{color:#fca5a5}
+/* ── Formulaire ajout ────────────────────────────────────────────────── */
+.ipbl-add-section{margin-bottom:2rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:640px){.ipbl-add-section{grid-template-columns:1fr}}
+.ipbl-add-card{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:1rem 1.1rem}
+.ipbl-add-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin:0 0 .75rem}
+.ipbl-add-label{font-size:.72rem;color:rgba(255,255,255,.4);display:block;margin-bottom:.3rem}
+.ipbl-add-textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:#e2e8f0;font-size:.8rem;font-family:monospace;padding:.4rem .6rem;resize:vertical;min-height:70px;box-sizing:border-box}
+.ipbl-add-textarea:focus{outline:none;border-color:rgba(239,68,68,.4)}
+.ipbl-add-input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:#e2e8f0;font-size:.8rem;padding:.4rem .6rem;box-sizing:border-box;margin-bottom:.5rem}
+.ipbl-add-input:focus{outline:none;border-color:rgba(239,68,68,.4)}
+.ipbl-add-row{display:flex;gap:.5rem;align-items:flex-end;margin-top:.5rem}
+.ipbl-add-btn{font-size:.75rem;padding:.35rem .85rem;border-radius:6px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.1);color:#fca5a5;cursor:pointer;transition:background .1s;white-space:nowrap}
+.ipbl-add-btn:hover{background:rgba(239,68,68,.22)}
+.ipbl-file-label{font-size:.72rem;padding:.35rem .7rem;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.5);cursor:pointer;transition:background .1s;white-space:nowrap}
+.ipbl-file-label:hover{background:rgba(255,255,255,.09);color:#e2e8f0}
+.ipbl-file-name{font-size:.7rem;color:rgba(255,255,255,.35);font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 </style>
 
 <div class="ipbl-wrap">
@@ -34,6 +50,41 @@
     <% if (list.length) { %>
     <span class="ipbl-count"><%= list.length %> IP bloqu&eacute;<%= list.length > 1 ? 'es' : 'e' %></span>
     <% } %>
+  </div>
+
+  <!-- Formulaires d'ajout -->
+  <div class="ipbl-add-section">
+
+    <!-- Ajout texte libre -->
+    <div class="ipbl-add-card">
+      <p class="ipbl-add-title">Ajouter des IP</p>
+      <form method="POST" action="/ponhgup/ip-blacklist/add">
+        <label class="ipbl-add-label">IPs &agrave; bloquer <span style="color:rgba(255,255,255,.25)">(espace, virgule, point-virgule ou saut de ligne)</span></label>
+        <textarea class="ipbl-add-textarea" name="ips" placeholder="192.168.1.1&#10;10.0.0.5, 203.0.113.42"></textarea>
+        <div class="ipbl-add-row">
+          <input class="ipbl-add-input" type="text" name="reason" placeholder="Raison (optionnel)" style="flex:1;margin-bottom:0">
+          <button type="submit" class="ipbl-add-btn">Bloquer</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Import CSV -->
+    <div class="ipbl-add-card">
+      <p class="ipbl-add-title">Import CSV</p>
+      <form method="POST" action="/ponhgup/ip-blacklist/upload" enctype="multipart/form-data">
+        <label class="ipbl-add-label">Fichier CSV <span style="color:rgba(255,255,255,.25)">(une IP par ligne, 1&egrave;re colonne)</span></label>
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
+          <label class="ipbl-file-label" for="ipbl-csv-input">Choisir un fichier</label>
+          <span class="ipbl-file-name" id="ipbl-csv-name">Aucun fichier</span>
+          <input type="file" id="ipbl-csv-input" name="csv" accept=".csv,.txt" style="display:none">
+        </div>
+        <div class="ipbl-add-row">
+          <input class="ipbl-add-input" type="text" name="reason" placeholder="Raison (ex: Import liste noire)" style="flex:1;margin-bottom:0">
+          <button type="submit" class="ipbl-add-btn">Importer</button>
+        </div>
+      </form>
+    </div>
+
   </div>
 
   <div class="ipbl-info-banner">
@@ -78,6 +129,19 @@
   </table>
   <% } %>
 </div>
+
+<script nonce="<%= nonce %>">
+(function() {
+  // Affiche le nom du fichier CSV sélectionné
+  var _csv = document.getElementById('ipbl-csv-input');
+  var _csvName = document.getElementById('ipbl-csv-name');
+  if (_csv && _csvName) {
+    _csv.addEventListener('change', function() {
+      _csvName.textContent = _csv.files.length ? _csv.files[0].name : 'Aucun fichier';
+    });
+  }
+})();
+</script>
 
 <% if (list.length) { %>
 <script nonce="<%= nonce %>">
