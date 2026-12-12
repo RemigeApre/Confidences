@@ -123,6 +123,20 @@ if (certPath && keyPath && !usingHttps) {
 if (process.env.TRUST_PROXY === "1") {
   app.set("trust proxy", 1);
 }
+
+// ── Extraction IP réelle du visiteur ────────────────────────────────────────
+// Quand le site est derrière Cloudflare, CF pose toujours CF-Connecting-IP
+// avec l'IP réelle du visiteur — plus fiable que X-Forwarded-For qui peut
+// être réécrit ou empilé par les proxys intermédiaires.
+// Fallback : req.ip (géré par Express trust proxy pour Nginx seul).
+// IMPORTANT : pour que CF-Connecting-IP ne soit pas falsifiable par un
+// attaquant qui contournerait Cloudflare, le firewall VPS doit bloquer
+// tout trafic entrant sur 443/80 hors des plages IP Cloudflare.
+function getClientIp(req) {
+  const cf = req.headers['cf-connecting-ip'];
+  if (cf) return cf.split(',')[0].trim();
+  return (req.ip || '').replace(/^::ffff:/, '');
+}
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "..", "views"));
 
@@ -309,7 +323,7 @@ app.use((req, res, next) => {
 
 // ── Blacklist IP ─────────────────────────────────────────────────────────────
 app.use((req, res, next) => {
-  const ip = (req.ip || '').replace(/^::ffff:/, '');
+  const ip = getClientIp(req);
   if (isBlacklisted(ip)) return res.status(403).end();
   next();
 });
@@ -339,7 +353,7 @@ const _HONEYPOT_RE = new RegExp(
 );
 app.use((req, res, next) => {
   if (!_HONEYPOT_RE.test(req.path)) return next();
-  const ip = (req.ip || '').replace(/^::ffff:/, '');
+  const ip = getClientIp(req);
   if (ip) addTempBlock(ip, 'honeypot:' + req.path.slice(0, 60), 3600); // 1h
   res.status(404).end();
 });
@@ -388,7 +402,7 @@ app.use((req, res, next) => {
       || p.startsWith('/messages/ref-card/')
       || isScanPath(p);
     if (!skip) {
-      const ip  = (req.ip || '').replace(/^::ffff:/, '');
+      const ip  = getClientIp(req);
       const ua  = req.headers['user-agent'] || '';
       const ref = req.headers['referer'] || req.headers['origin'] || '';
       const al  = req.headers['accept-language'] || '';
@@ -405,7 +419,7 @@ app.use((req, res, next) => {
 
 // Détection mode navigation privée : POST depuis le client, sans auth requise
 app.post('/ip-private', (req, res) => {
-  const ip = (req.ip || '').replace(/^::ffff:/, '');
+  const ip = getClientIp(req);
   if (ip) setIpPrivate(ip);
   res.json({ ok: true });
 });
@@ -497,7 +511,7 @@ setInterval(() => {
 app.use((req, res, next) => {
   // Exclure assets statiques (extensions) et uploads
   if (_RL_STATIC_EXT.test(req.path) || req.path.startsWith('/uploads/')) return next();
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const ip = getClientIp(req);
   if (_RL_EXEMPT.has(ip)) return next();
   const now = Date.now();
   let entry = _rlMap.get(ip);
@@ -520,8 +534,7 @@ app.use((req, res, next) => {
   if (!req.user && req.method === 'GET') {
     const skip = ANON_SKIP.some(p => req.path.startsWith(p));
     if (!skip && req.path !== '/') {
-      const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
-      recordAnonVisit(req.path, ip.split(',')[0].trim(), req.headers['user-agent'] || '');
+      recordAnonVisit(req.path, getClientIp(req), req.headers['user-agent'] || '');
     }
   }
   next();
@@ -912,7 +925,7 @@ setInterval(() => {
 
 // ── Recherche globale multi-section ─────────────────────────────────────────
 app.get("/api/search", function (req, res) {
-  const _sip = ((req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim());
+  const _sip = getClientIp(req);
   if (!_RL_EXEMPT.has(_sip)) {
     const _now = Date.now(); let _se = _searchRl.get(_sip);
     if (!_se || _now - _se.windowStart >= _RL_WINDOW_MS) { _se = { count: 1, windowStart: _now }; _searchRl.set(_sip, _se); }
