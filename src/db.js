@@ -88,6 +88,7 @@ try { db.exec("ALTER TABLE users ADD COLUMN last_recap_sent_at TEXT"); } catch (
 // désinscription.
 try { db.exec("ALTER TABLE users ADD COLUMN last_admin_msg_alert_sent_at TEXT"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN contact_admin_id INTEGER"); } catch (_) {}
+try { db.exec("ALTER TABLE users ADD COLUMN is_contact_admin INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 
 // Migrations non destructives
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN meta TEXT NOT NULL DEFAULT '{}'"); } catch (_) {}
@@ -1255,6 +1256,7 @@ function rowToUser(row) {
     lastPath: row.last_path || null,
     identityChangedAt: row.identity_changed_at || null,
     contactAdminId: row.contact_admin_id || null,
+    isContactAdmin: !!row.is_contact_admin,
     notifyRecapEmail: row.notify_recap_email == null ? true : !!row.notify_recap_email,
     hideInviteCta: !!row.hide_invite_cta,
     friendCode: row.friend_code || null,
@@ -1469,12 +1471,20 @@ function getFirstAdminUser() {
   return rowToUser(row);
 }
 
+// Retourne le premier admin marqué "proposé comme contact" (is_contact_admin=1).
+// Fallback sur le premier admin si aucun n'est marqué.
+function getContactAdminUser() {
+  const row = db.prepare("SELECT * FROM users WHERE is_admin = 1 AND is_contact_admin = 1 ORDER BY id ASC LIMIT 1").get();
+  if (row) return rowToUser(row);
+  return getFirstAdminUser();
+}
+
 function listAdminUsers() {
   return db.prepare("SELECT * FROM users WHERE is_admin = 1 ORDER BY id ASC").all().map(rowToUser);
 }
 
-function setUserContactAdmin(userId, adminId) {
-  db.prepare("UPDATE users SET contact_admin_id = ? WHERE id = ?").run(adminId || null, userId);
+function setAdminContactVisible(userId, visible) {
+  db.prepare("UPDATE users SET is_contact_admin = ? WHERE id = ?").run(visible ? 1 : 0, userId);
 }
 
 function updateUserPassword(id, passwordHash) {
@@ -7942,8 +7952,9 @@ module.exports = {
   getUserById,
   listUsers,
   getFirstAdminUser,
+  getContactAdminUser,
   listAdminUsers,
-  setUserContactAdmin,
+  setAdminContactVisible,
   createUser,
   updateUser,
   updateOwnProfile,

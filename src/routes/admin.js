@@ -148,7 +148,7 @@ const {
   listUnreadAdminNotifs,
   markAdminNotifsRead,
   listAdminUsers,
-  setUserContactAdmin,
+  setAdminContactVisible,
   db: _db,
 } = require("../db");
 const { verifyLogin, requireAdmin, tokenForUser } = require("../auth");
@@ -908,11 +908,10 @@ function buildAdminRouter(config) {
     res.json({ ok: true });
   });
 
-  router.post("/profils/:id/contact-admin", requireAdmin, express.json(), (req, res) => {
+  router.post("/profils/:id/contact-admin-visible", requireAdmin, express.json(), (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'invalid' });
-    const adminId = req.body.adminId ? Number(req.body.adminId) : null;
-    setUserContactAdmin(id, adminId);
+    setAdminContactVisible(id, !!req.body.visible);
     res.json({ ok: true });
   });
 

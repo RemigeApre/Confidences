@@ -11,7 +11,7 @@ const {
   insertMessage, getMessages, markRead, getUnreadCount, setMessageReaction,
   setConversationPinned, setConversationMuted, toggleConversationFav, markConversationUnread,
   addSharedItem, getSharedItems, removeSharedItem,
-  getFriends, getUserById, getFirstAdminUser, getFriendshipBetween,
+  getFriends, getUserById, getContactAdminUser, getFriendshipBetween,
   clearConversation,
   getGalleryImage, getWikiPage, getBdBook,
 } = require("../db");
@@ -209,12 +209,9 @@ function buildRouter(config) {
         isCouplePartner: couplePartnerId ? pId === couplePartnerId : false,
       };
     });
-    // Toujours afficher l'admin en tête si l'utilisateur n'a pas déjà une conv avec lui
+    // Toujours afficher l'admin contact en tête si pas déjà de conv avec lui
     if (!list.some((c) => c.partnerIsAdmin)) {
-      const user = getUserById(uid);
-      const admin = user && user.contactAdminId
-        ? getUserById(user.contactAdminId)
-        : getFirstAdminUser();
+      const admin = getContactAdminUser();
       if (admin && admin.id !== uid) {
         const adminAvatar = resolveAvatar(admin);
         list.unshift({

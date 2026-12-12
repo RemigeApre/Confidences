@@ -129,7 +129,7 @@
           data-invite-count="<%= state.inviteCount %>"
           data-admin-tag="<%= state.user.adminTag || '' %>"
           data-admin-note="<%= (state.user.adminNote || '').replace(/"/g, '&quot;') %>"
-          data-contact-admin-id="<%= state.user.contactAdminId || '' %>">
+          data-is-contact-admin="<%= state.user.isContactAdmin ? '1' : '0' %>">
 
           <%# Corps de carte %>
           <div class="admin-utile-body">
@@ -274,14 +274,12 @@
           <input type="text" class="adm-dr-atag-note" id="adm-dr-atag-note" placeholder="Note courte…" maxlength="200" autocomplete="off">
         </div>
 
-        <%# Admin contact %>
-        <div class="adm-dr-section adm-dr-contact-section" id="adm-dr-contact-section">
-          <label class="adm-dr-contact-label">Admin contact</label>
+        <%# Admin contact (visible uniquement si l'utilisateur sélectionné est admin) %>
+        <div class="adm-dr-section adm-dr-contact-section" id="adm-dr-contact-section" hidden>
+          <label class="adm-dr-contact-label">Proposé comme contact</label>
           <select class="adm-dr-contact-sel" id="adm-dr-contact-sel">
-            <option value="">— Par défaut (1er admin) —</option>
-            <% if (locals.adminUsers) { adminUsers.forEach(function(a) { %>
-              <option value="<%= a.id %>"><%= a.displayName %></option>
-            <% }) } %>
+            <option value="1">Oui — visible dans les messages</option>
+            <option value="0">Non — masqué</option>
           </select>
         </div>
 
@@ -1698,10 +1696,15 @@
       noteEl.dataset.uid = uid;
       document.getElementById('adm-dr-atag-chips').dataset.uid = uid;
 
-      // Admin contact select
+      // Admin contact select (admin seulement)
+      var contactSection = document.getElementById('adm-dr-contact-section');
       var contactSel = document.getElementById('adm-dr-contact-sel');
-      contactSel.value = d.contactAdminId || '';
-      contactSel.dataset.uid = uid;
+      var isAdminUser = role === 'admin';
+      contactSection.hidden = !isAdminUser;
+      if (isAdminUser) {
+        contactSel.value = d.isContactAdmin === '1' ? '1' : '0';
+        contactSel.dataset.uid = uid;
+      }
 
       // Masquer confirm
       document.getElementById('adm-dr-confirm').hidden = true;
@@ -1832,15 +1835,15 @@
 
     document.getElementById('adm-dr-contact-sel').addEventListener('change', function() {
       var uid = this.dataset.uid;
-      var adminId = this.value ? Number(this.value) : null;
-      fetch('/ponhgup/profils/' + uid + '/contact-admin', {
+      if (!uid) return;
+      var visible = this.value === '1';
+      fetch('/ponhgup/profils/' + uid + '/contact-admin-visible', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ adminId: adminId }),
+        body: JSON.stringify({ visible: visible }),
       });
-      // Mettre à jour le data-attribute de la carte pour cohérence
       var card = document.querySelector('.admin-utile-card[data-id="' + uid + '"]');
-      if (card) card.dataset.contactAdminId = this.value || '';
+      if (card) card.dataset.isContactAdmin = visible ? '1' : '0';
     });
 
     function copyText(text) {
