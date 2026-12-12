@@ -647,6 +647,7 @@
       try {
         var d = JSON.parse(e.data);
         if (d.convId === convId) loadNewMessages();
+        else if (d.fromId) updateListUnread(d.fromId);
       } catch (_) {}
     });
     // "Vu" : le serveur pousse cet événement quand le partenaire ouvre la
@@ -694,12 +695,57 @@
     } catch (_) {}
   }
 
+  function updateListUnread(fromId) {
+    var link = document.querySelector('.msg-list-link[href="/messages/' + fromId + '"]');
+    if (!link) return;
+    var item = link.closest('.msg-list-item');
+    if (!item) return;
+    item.classList.add('msg-list-item--unread');
+    var badge = item.querySelector('.msg-list-unread-badge');
+    if (badge) {
+      badge.textContent = (parseInt(badge.textContent, 10) || 0) + 1;
+    } else {
+      badge = document.createElement('span');
+      badge.className = 'msg-list-unread-badge';
+      badge.textContent = '1';
+      link.appendChild(badge);
+    }
+  }
+
   function scrollToBottom() {
     var body = document.getElementById('msg-thread-body');
     if (body) body.scrollTop = body.scrollHeight;
   }
 
   scrollToBottom();
+})();
+</script>
+<% } else { %>
+<script nonce="<%= nonce %>">
+// SSE pour la page liste (sans fil ouvert) — badge non lu en temps réel
+(function() {
+  function updateListUnread(fromId) {
+    var link = document.querySelector('.msg-list-link[href="/messages/' + fromId + '"]');
+    if (!link) return;
+    var item = link.closest('.msg-list-item');
+    if (!item) return;
+    item.classList.add('msg-list-item--unread');
+    var badge = item.querySelector('.msg-list-unread-badge');
+    if (badge) {
+      badge.textContent = (parseInt(badge.textContent, 10) || 0) + 1;
+    } else {
+      badge = document.createElement('span');
+      badge.className = 'msg-list-unread-badge';
+      badge.textContent = '1';
+      link.appendChild(badge);
+    }
+  }
+  try {
+    var es = new EventSource('/messages/events');
+    es.addEventListener('message', function(e) {
+      try { var d = JSON.parse(e.data); if (d.fromId) updateListUnread(d.fromId); } catch(_) {}
+    });
+  } catch(_) {}
 })();
 </script>
 <% } %>
@@ -815,9 +861,14 @@
   .msg-app{max-width:100%;border:none}
   .msg-panel-thread{display:none}
   .msg-panel-list{width:100%;border:none;padding:.75rem .9rem}
-  .msg-app--thread-open .msg-panel-thread{display:flex}
+  /* Thread en plein écran — couvre topbar et tabbar */
+  .msg-app--thread-open .msg-panel-thread{
+    display:flex;position:fixed;inset:0;z-index:25;background:var(--bg);
+  }
+  .msg-app--thread-open .mobile-topbar{display:none!important}
+  .msg-app--thread-open .mobile-tabbar{display:none!important}
   .msg-app--thread-open .msg-panel-list{display:none}
-  .msg-thread-header{padding:.5rem .75rem}
+  .msg-thread-header{padding:.6rem .75rem}
   .msg-thread-body{padding:.5rem .75rem}
   .msg-compose{padding:.5rem .75rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom));position:relative;z-index:5;background:var(--bg)}
   .msg-bubble{max-width:88%}
