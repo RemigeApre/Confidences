@@ -5,6 +5,32 @@
 
   <div class="profil-home">
 
+    <%# ── Mon profil (mobile uniquement) ── %>
+    <%
+      var _phAvatarThumb = locals.profileAvatarThumb || null;
+      var _phCrop = currentUser.profileImageCrop;
+      var _phCx = (_phCrop && _phCrop.x  != null) ? _phCrop.x  : 50;
+      var _phCy = (_phCrop && _phCrop.y  != null) ? _phCrop.y  : 50;
+      var _phCs = (_phCrop && _phCrop.scale != null && _phCrop.scale >= 1) ? _phCrop.scale : 1;
+      var _phImgStyle = 'object-position:' + _phCx + '% ' + _phCy + '%;transform:scale(' + _phCs + ');transform-origin:' + _phCx + '% ' + _phCy + '%;';
+    %>
+    <a href="/profil/<%= currentUser.displayName %>" class="ph-profil-card">
+      <% if (_phAvatarThumb) { %>
+        <div class="ph-profil-avatar ph-profil-avatar--img">
+          <img src="<%= _phAvatarThumb %>" alt="" style="<%= _phImgStyle %>" />
+        </div>
+      <% } else { %>
+        <div class="ph-profil-avatar ph-profil-avatar--shape" style="--avatar-color:<%= currentUser.profileColor || '#6b7280' %>">
+          <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="var(--avatar-color)" /></svg>
+        </div>
+      <% } %>
+      <div class="ph-profil-info">
+        <span class="ph-profil-name"><%= currentUser.displayName %></span>
+        <span class="ph-profil-sub">Voir mon profil public</span>
+      </div>
+      <svg class="ph-profil-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 4 13 10 7 16"/></svg>
+    </a>
+
     <%# ── 1. Coffre ── %>
     <div class="ph-coffre-section" id="ph-coffre-section">
 
