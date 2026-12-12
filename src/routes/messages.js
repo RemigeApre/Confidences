@@ -211,7 +211,10 @@ function buildRouter(config) {
     });
     // Toujours afficher l'admin en tête si l'utilisateur n'a pas déjà une conv avec lui
     if (!list.some((c) => c.partnerIsAdmin)) {
-      const admin = getFirstAdminUser();
+      const user = getUserById(uid);
+      const admin = user && user.contactAdminId
+        ? getUserById(user.contactAdminId)
+        : getFirstAdminUser();
       if (admin && admin.id !== uid) {
         const adminAvatar = resolveAvatar(admin);
         list.unshift({

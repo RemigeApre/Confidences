@@ -128,7 +128,8 @@
           data-account-status="<%= state.user.accountStatus || 'actif' %>"
           data-invite-count="<%= state.inviteCount %>"
           data-admin-tag="<%= state.user.adminTag || '' %>"
-          data-admin-note="<%= (state.user.adminNote || '').replace(/"/g, '&quot;') %>">
+          data-admin-note="<%= (state.user.adminNote || '').replace(/"/g, '&quot;') %>"
+          data-contact-admin-id="<%= state.user.contactAdminId || '' %>">
 
           <%# Corps de carte %>
           <div class="admin-utile-body">
@@ -271,6 +272,17 @@
             <button type="button" class="adm-dr-atag-chip adm-dr-atag-chip--technique" data-tag="technique">technique</button>
           </div>
           <input type="text" class="adm-dr-atag-note" id="adm-dr-atag-note" placeholder="Note courte…" maxlength="200" autocomplete="off">
+        </div>
+
+        <%# Admin contact %>
+        <div class="adm-dr-section adm-dr-contact-section" id="adm-dr-contact-section">
+          <label class="adm-dr-contact-label">Admin contact</label>
+          <select class="adm-dr-contact-sel" id="adm-dr-contact-sel">
+            <option value="">— Par défaut (1er admin) —</option>
+            <% if (locals.adminUsers) { adminUsers.forEach(function(a) { %>
+              <option value="<%= a.id %>"><%= a.displayName %></option>
+            <% }) } %>
+          </select>
         </div>
 
         <%# Nombre d'invités %>
@@ -1686,6 +1698,11 @@
       noteEl.dataset.uid = uid;
       document.getElementById('adm-dr-atag-chips').dataset.uid = uid;
 
+      // Admin contact select
+      var contactSel = document.getElementById('adm-dr-contact-sel');
+      contactSel.value = d.contactAdminId || '';
+      contactSel.dataset.uid = uid;
+
       // Masquer confirm
       document.getElementById('adm-dr-confirm').hidden = true;
       document.getElementById('adm-dr-actions').hidden = false;
@@ -1811,6 +1828,19 @@
       var tag  = (document.querySelector('.adm-dr-atag-chip.adm-dr-atag-chip--active') || {}).dataset || {};
       clearTimeout(_noteTimer);
       _noteTimer = setTimeout(function() { saveAdminTag(uid, tag.tag || '', note); }, 800);
+    });
+
+    document.getElementById('adm-dr-contact-sel').addEventListener('change', function() {
+      var uid = this.dataset.uid;
+      var adminId = this.value ? Number(this.value) : null;
+      fetch('/ponhgup/profils/' + uid + '/contact-admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: adminId }),
+      });
+      // Mettre à jour le data-attribute de la carte pour cohérence
+      var card = document.querySelector('.admin-utile-card[data-id="' + uid + '"]');
+      if (card) card.dataset.contactAdminId = this.value || '';
     });
 
     function copyText(text) {

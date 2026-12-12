@@ -147,6 +147,8 @@ const {
   listWikiPagesLight,
   listUnreadAdminNotifs,
   markAdminNotifsRead,
+  listAdminUsers,
+  setUserContactAdmin,
   db: _db,
 } = require("../db");
 const { verifyLogin, requireAdmin, tokenForUser } = require("../auth");
@@ -726,6 +728,7 @@ function buildAdminRouter(config) {
       aiProfiles, fantasyWikiPages,
       anonStats, accountRequests,
       changelogs, roadmapItems, adminAudit,
+      adminUsers: listAdminUsers(),
       adminError: adminError || null,
     });
   }
@@ -902,6 +905,14 @@ function buildAdminRouter(config) {
         }),
       });
     }
+    res.json({ ok: true });
+  });
+
+  router.post("/profils/:id/contact-admin", requireAdmin, express.json(), (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: 'invalid' });
+    const adminId = req.body.adminId ? Number(req.body.adminId) : null;
+    setUserContactAdmin(id, adminId);
     res.json({ ok: true });
   });
 

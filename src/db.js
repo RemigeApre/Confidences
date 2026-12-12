@@ -87,6 +87,7 @@ try { db.exec("ALTER TABLE users ADD COLUMN last_recap_sent_at TEXT"); } catch (
 // même interrupteur que le récap (notify_recap_email) et le même lien de
 // désinscription.
 try { db.exec("ALTER TABLE users ADD COLUMN last_admin_msg_alert_sent_at TEXT"); } catch (_) {}
+try { db.exec("ALTER TABLE users ADD COLUMN contact_admin_id INTEGER"); } catch (_) {}
 
 // Migrations non destructives
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN meta TEXT NOT NULL DEFAULT '{}'"); } catch (_) {}
@@ -1253,6 +1254,7 @@ function rowToUser(row) {
     lastActiveAt: row.last_active_at || null,
     lastPath: row.last_path || null,
     identityChangedAt: row.identity_changed_at || null,
+    contactAdminId: row.contact_admin_id || null,
     notifyRecapEmail: row.notify_recap_email == null ? true : !!row.notify_recap_email,
     hideInviteCta: !!row.hide_invite_cta,
     friendCode: row.friend_code || null,
@@ -1465,6 +1467,14 @@ function listUsers() {
 function getFirstAdminUser() {
   const row = db.prepare("SELECT * FROM users WHERE is_admin = 1 ORDER BY id ASC LIMIT 1").get();
   return rowToUser(row);
+}
+
+function listAdminUsers() {
+  return db.prepare("SELECT * FROM users WHERE is_admin = 1 ORDER BY id ASC").all().map(rowToUser);
+}
+
+function setUserContactAdmin(userId, adminId) {
+  db.prepare("UPDATE users SET contact_admin_id = ? WHERE id = ?").run(adminId || null, userId);
 }
 
 function updateUserPassword(id, passwordHash) {
@@ -7932,6 +7942,8 @@ module.exports = {
   getUserById,
   listUsers,
   getFirstAdminUser,
+  listAdminUsers,
+  setUserContactAdmin,
   createUser,
   updateUser,
   updateOwnProfile,
