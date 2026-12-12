@@ -260,7 +260,7 @@ function buildRouter(config) {
     const isFriendWithPartner = !!(friendship && friendship.status === "accepted");
     const showAdminNotice = !!partner.isAdmin && !isFriendWithPartner;
 
-    const recentMessages = getMessages(conv.id, uid, 40, null);
+    const recentMessages = getMessages(conv.id, uid, 25, null);
     const cpId = req.user.partnerId || null;
     res.render("messages", {
       config,
@@ -274,7 +274,7 @@ function buildRouter(config) {
       convPinned: !!(conv.p1_id === uid ? conv.pinned_p1 : conv.pinned_p2),
       convMuted: !!(conv.p1_id === uid ? conv.muted_p1 : conv.muted_p2),
       messages: recentMessages.slice().reverse(),
-      hasMoreMessages: recentMessages.length === 40,
+      hasMoreMessages: recentMessages.length === 25,
       firstUnreadId: firstUnreadId || null,
       navTitle: partner.displayName,
     });
@@ -464,7 +464,7 @@ function buildRouter(config) {
     if (!isConvParticipant(conv, uid))
       return res.status(403).json({ error: "accès refusé" });
 
-    const msgs = getMessages(convId, uid, 40, beforeId).reverse();
+    const msgs = getMessages(convId, uid, 25, beforeId).reverse();
     res.json({ messages: msgs });
   });
 
