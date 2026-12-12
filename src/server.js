@@ -279,7 +279,7 @@ app.use((req, res, next) => {
   );
   res.set("X-Frame-Options", "DENY");
   res.set("X-Content-Type-Options", "nosniff");
-  res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.set("Referrer-Policy", "no-referrer-when-downgrade");
   if (req.secure) res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
@@ -341,6 +341,9 @@ app.use((req, res, next) => {
     const skip = /\.(js|css|ico|png|jpg|jpeg|webp|svg|woff2?|ttf|map|gz|br)$/.test(p)
       || p.startsWith('/uploads/')
       || p.startsWith('/api/')
+      || p === '/messages/events'
+      || p.startsWith('/messages/load-more/')
+      || p.startsWith('/messages/ref-card/')
       || isScanPath(p);
     if (!skip) {
       const ip = (req.ip || '').replace(/^::ffff:/, '');
