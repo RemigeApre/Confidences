@@ -112,6 +112,9 @@ const {
   getIpNotes,
   addIpNote,
   deleteIpNote,
+  isBlacklisted,
+  addToBlacklist,
+  removeFromBlacklist,
   listCodexAuthors,
   getCodexAuthorBySlug,
   createCodexAuthor,
@@ -1973,20 +1976,21 @@ function buildAdminRouter(config) {
   });
 
   router.get('/ip-logs/:ip', requireAdmin, (req, res) => {
-    const ip     = req.params.ip;
+    const ip     = decodeURIComponent(req.params.ip);
     const detail  = getIpDetail(ip, 300);
     const devices = getIpDevices(ip);
     const notes   = getIpNotes(ip);
-    const meta    = getIpMeta(ip);
+    const meta    = { ...getIpMeta(ip), is_blacklisted: isBlacklisted(ip) };
     res.render('admin-ip-logs-detail', { config, ip, detail, devices, notes, meta });
   });
 
   router.post('/ip-logs/:ip/meta', requireAdmin, (req, res) => {
-    const ip         = req.params.ip;
-    const manualType = ['strange','scraper','legit','human','confirmed'].includes(req.body.manual_type)
+    const ip         = decodeURIComponent(req.params.ip);
+    const manualType = ['strange','scraper','legit','human','confirmed','ai'].includes(req.body.manual_type)
       ? req.body.manual_type : null;
     const analysed   = req.body.analysed === '1';
-    setIpMeta(ip, { manualType, analysed });
+    const meta       = getIpMeta(ip);
+    setIpMeta(ip, { manualType, analysed, needsReview: !!meta.needs_review });
     res.redirect('/ponhgup/ip-logs/' + encodeURIComponent(ip));
   });
 
@@ -2001,6 +2005,29 @@ function buildAdminRouter(config) {
   router.post('/ip-logs/:ip/notes/:id/delete', requireAdmin, (req, res) => {
     deleteIpNote(Number(req.params.id));
     res.redirect('/ponhgup/ip-logs/' + encodeURIComponent(req.params.ip));
+  });
+
+  router.post('/ip-logs/:ip/blacklist', requireAdmin, (req, res) => {
+    const ip     = decodeURIComponent(req.params.ip);
+    const reason = String(req.body.reason || '').trim().slice(0, 200);
+    addToBlacklist(ip, reason);
+    res.redirect('/ponhgup/ip-logs/' + encodeURIComponent(ip));
+  });
+
+  router.post('/ip-logs/:ip/unblacklist', requireAdmin, (req, res) => {
+    removeFromBlacklist(decodeURIComponent(req.params.ip));
+    res.redirect('/ponhgup/ip-logs/' + encodeURIComponent(req.params.ip));
+  });
+
+  router.post('/ip-logs/:ip/review', requireAdmin, (req, res) => {
+    const ip   = decodeURIComponent(req.params.ip);
+    const meta = getIpMeta(ip);
+    setIpMeta(ip, {
+      manualType:  meta.manual_type  || null,
+      analysed:    !!meta.analysed,
+      needsReview: !meta.needs_review,
+    });
+    res.redirect('/ponhgup/ip-logs/' + encodeURIComponent(ip));
   });
 
   router.get("/:id(\\d+)", requireAdmin, (req, res) => {

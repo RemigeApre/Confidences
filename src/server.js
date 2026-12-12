@@ -34,6 +34,7 @@ const {
   getTranslation, getTranslationsForEntity, getFieldTranslationsByEntity,
   recordIpLog,
   setIpPrivate,
+  isBlacklisted,
   getLootboxCount,
   listCodexAuthors,
   getCodexAuthorBySlug,
@@ -302,6 +303,13 @@ app.use((req, res, next) => {
   next();
 });
 
+// ── Blacklist IP ─────────────────────────────────────────────────────────────
+app.use((req, res, next) => {
+  const ip = (req.ip || '').replace(/^::ffff:/, '');
+  if (isBlacklisted(ip)) return res.status(403).end();
+  next();
+});
+
 app.use(
   session({
     store: new SqliteSessionStore(db),
@@ -346,16 +354,16 @@ app.use((req, res, next) => {
       || p.startsWith('/messages/ref-card/')
       || isScanPath(p);
     if (!skip) {
-      const ip = (req.ip || '').replace(/^::ffff:/, '');
-      recordIpLog(
-        ip, p,
-        req.headers['user-agent'] || '',
-        req.user ? req.user.id : null,
-        req.headers['referer'] || req.headers['origin'] || '',
-        req.headers['accept-language'] || '',
-        req.headers['sec-ch-ua'] || '',
-        req.headers['sec-ch-ua-platform'] || ''
-      );
+      const ip  = (req.ip || '').replace(/^::ffff:/, '');
+      const ua  = req.headers['user-agent'] || '';
+      const ref = req.headers['referer'] || req.headers['origin'] || '';
+      const al  = req.headers['accept-language'] || '';
+      const chu = req.headers['sec-ch-ua'] || '';
+      const chp = req.headers['sec-ch-ua-platform'] || '';
+      const uid = req.user ? req.user.id : null;
+      res.on('finish', () => {
+        recordIpLog(ip, p, ua, uid, ref, al, chu, chp, res.statusCode);
+      });
     }
   }
   next();

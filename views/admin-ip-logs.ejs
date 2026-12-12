@@ -83,6 +83,9 @@
 .ipl-nav-dot--nav{background:#22c55e;box-shadow:0 0 4px rgba(34,197,94,.4)}
 .ipl-nav-dot--admin-attempt{background:#a855f7;box-shadow:0 0 4px rgba(168,85,247,.5)}
 .ipl-nav-dot--admin-access{background:#3b82f6;box-shadow:0 0 4px rgba(59,130,246,.5)}
+.ipl-nav-dot--review{background:#fbbf24;box-shadow:0 0 4px rgba(251,191,36,.5)}
+.ipl-nav-dot--blacklisted{background:#1f2937;border:2px solid #ef4444;width:9px;height:9px}
+.ipl-admin-flag{font-size:.75rem;line-height:1;cursor:default}
 /* ── Pagination ──────────────────────────────────────────────────────────── */
 .ipl-pagination{display:flex;align-items:center;justify-content:center;gap:1rem;margin:1.5rem 0 3rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.06)}
 .ipl-pg-btn{font-size:.78rem;padding:.35rem .9rem;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#7dd3fc;text-decoration:none;transition:background .1s}
@@ -157,6 +160,25 @@
       <button class="ipl-filter-btn" id="ipl-nav-home" data-nav-filter="home">
         <span class="ipl-nav-dot ipl-nav-dot--home" style="margin-right:.3rem"></span>Accueil seul
       </button>
+    </div>
+  </div>
+
+  <div class="ipl-sb-section">
+    <p class="ipl-sb-title">Drapeaux</p>
+    <div class="ipl-type-filter-wrap">
+      <button class="ipl-filter-btn" id="ipl-flag-review" data-flag-filter="review">
+        <span class="ipl-nav-dot ipl-nav-dot--review" style="margin-right:.3rem"></span>&Agrave; revoir
+      </button>
+      <button class="ipl-filter-btn" id="ipl-flag-admin-attempt" data-flag-filter="admin-attempt">
+        <span class="ipl-nav-dot ipl-nav-dot--admin-attempt" style="margin-right:.3rem"></span>Tentative admin
+      </button>
+      <button class="ipl-filter-btn" id="ipl-flag-admin-access" data-flag-filter="admin-access">
+        <span class="ipl-nav-dot ipl-nav-dot--admin-access" style="margin-right:.3rem"></span>Acc&egrave;s admin
+      </button>
+      <button class="ipl-filter-btn" id="ipl-flag-admin-flag" data-flag-filter="admin-flag">
+        &#128681; Login &times;2+
+      </button>
+      <button class="ipl-filter-btn" id="ipl-flag-clear" data-flag-filter="all">Effacer</button>
     </div>
   </div>
 
@@ -288,7 +310,7 @@
         var _langMap = {fr:'fr',en:'gb',de:'de',es:'es',it:'it',pt:'pt',nl:'nl',pl:'pl',ru:'ru',ar:'sa',zh:'cn',ja:'jp',ko:'kr',sv:'se',da:'dk',fi:'fi',nb:'no',tr:'tr',cs:'cz',ro:'ro',hu:'hu',uk:'ua',el:'gr',vi:'vn',th:'th'};
         var _langFlag = _langMap[_langCode] || '';
       %>
-      <tr class="ipl-row" data-ip="<%= row.ip %>" data-ua="<%= (row.user_agent || '').replace(/"/g,'&quot;') %>" data-hits="<%= row.hits %>" data-userid="<%= row.user_id || '' %>" data-lastseen="<%= row.last_seen %>" data-type="<%= row.computed_type %>" data-manualtype="<%= row.manual_type || '' %>" data-analysed="<%= row.analysed ? '1' : '' %>" data-referer="<%= (row.referer || '').replace(/"/g,'&quot;').slice(0,200) %>" data-private="<%= row.is_private ? '1' : '' %>" data-only-home="<%= row.only_home ? '1' : '0' %>" data-admin-attempt="<%= row.has_admin_attempt ? '1' : '0' %>" data-admin-access="<%= row.has_admin_access ? '1' : '0' %>">
+      <tr class="ipl-row" data-ip="<%= row.ip %>" data-ua="<%= (row.user_agent || '').replace(/"/g,'&quot;') %>" data-hits="<%= row.hits %>" data-userid="<%= row.user_id || '' %>" data-lastseen="<%= row.last_seen %>" data-type="<%= row.computed_type %>" data-manualtype="<%= row.manual_type || '' %>" data-analysed="<%= row.analysed ? '1' : '' %>" data-referer="<%= (row.referer || '').replace(/"/g,'&quot;').slice(0,200) %>" data-private="<%= row.is_private ? '1' : '' %>" data-only-home="<%= row.only_home ? '1' : '0' %>" data-admin-attempt="<%= row.has_admin_attempt ? '1' : '0' %>" data-admin-access="<%= row.has_admin_access ? '1' : '0' %>" data-needs-review="<%= row.needs_review ? '1' : '0' %>" data-admin-login-count="<%= row.admin_login_count || 0 %>" data-is-blacklisted="<%= row.is_blacklisted ? '1' : '0' %>">
         <td class="ipl-type-cell"></td>
         <td class="ipl-ip">
           <a href="/ponhgup/ip-logs/<%= encodeURIComponent(row.ip) %>"><%= row.ip %></a>
@@ -312,8 +334,16 @@
         <td class="ipl-time"><% if (isRecent) { %><span class="ipl-new" title="Actif r&eacute;cemment"></span><% } %><%= fmtTime(row.last_seen) %></td>
         <td class="ipl-score-cell"></td>
         <td class="ipl-nav-dot-cell">
-          <span class="ipl-nav-dot ipl-nav-dot--<%= row.only_home ? 'home' : 'nav' %>" title="<%= row.only_home ? 'Accueil uniquement' : 'A navigué sur d\'autres pages' %>"></span>
-          <% if (row.has_admin_access) { %><span class="ipl-nav-dot ipl-nav-dot--admin-access" title="Acc&egrave;s admin authentifi&eacute;"></span><% } else if (row.has_admin_attempt) { %><span class="ipl-nav-dot ipl-nav-dot--admin-attempt" title="Tentative sur la page admin"></span><% } %>
+          <span class="ipl-nav-dot ipl-nav-dot--<%= row.only_home ? 'home' : 'nav' %>" title="<%= row.only_home ? 'Accueil uniquement' : 'A navig\u00e9 sur d\'autres pages' %>"></span>
+          <% if (row.admin_login_count >= 2) { %>
+            <span class="ipl-admin-flag" title="<%= row.admin_login_count %> tentatives sur la page login admin">&#128681;</span>
+          <% } else if (row.has_admin_access) { %>
+            <span class="ipl-nav-dot ipl-nav-dot--admin-access" title="Acc&egrave;s admin authentifi&eacute;"></span>
+          <% } else if (row.has_admin_attempt) { %>
+            <span class="ipl-nav-dot ipl-nav-dot--admin-attempt" title="Tentative sur la page admin"></span>
+          <% } %>
+          <% if (row.needs_review) { %><span class="ipl-nav-dot ipl-nav-dot--review" title="&Agrave; revoir"></span><% } %>
+          <% if (row.is_blacklisted) { %><span class="ipl-nav-dot ipl-nav-dot--blacklisted" title="IP blacklist&eacute;e"></span><% } %>
         </td>
       </tr>
       <% }) %>
@@ -514,6 +544,7 @@
 
   var currentCountry = '';
   var currentNavFilter = 'all'; // 'all' | 'home' | 'explored'
+  var currentFlagFilter = 'all'; // 'all' | 'review' | 'admin-attempt' | 'admin-access' | 'admin-flag'
 
   function applyFilters() {
     rows.forEach(function(r) {
@@ -521,7 +552,12 @@
       var navOk = currentNavFilter === 'all'
         || (currentNavFilter === 'home'     && r.dataset.onlyHome === '1')
         || (currentNavFilter === 'explored' && r.dataset.onlyHome === '0');
-      r.classList.toggle('ipl-row--hidden', !(countryOk && navOk));
+      var flagOk = currentFlagFilter === 'all'
+        || (currentFlagFilter === 'review'        && r.dataset.needsReview === '1')
+        || (currentFlagFilter === 'admin-attempt' && r.dataset.adminAttempt === '1')
+        || (currentFlagFilter === 'admin-access'  && r.dataset.adminAccess === '1')
+        || (currentFlagFilter === 'admin-flag'    && parseInt(r.dataset.adminLoginCount || '0') >= 2);
+      r.classList.toggle('ipl-row--hidden', !(countryOk && navOk && flagOk));
     });
   }
 
@@ -532,6 +568,17 @@
     btn.addEventListener('click', function() {
       currentNavFilter = btn.dataset.navFilter;
       document.querySelectorAll('[data-nav-filter]').forEach(function(b) {
+        b.classList.toggle('active', b === btn);
+      });
+      applyFilters();
+    });
+  });
+
+  // Boutons filtre drapeaux
+  document.querySelectorAll('[data-flag-filter]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      currentFlagFilter = btn.dataset.flagFilter;
+      document.querySelectorAll('[data-flag-filter]').forEach(function(b) {
         b.classList.toggle('active', b === btn);
       });
       applyFilters();

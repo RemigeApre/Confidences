@@ -3726,9 +3726,33 @@ function classifyUA(ua) {
 
 // Chemins suspects typiques des bots/scanners de vulnérabilités
 const SCAN_PATH_PATTERNS = [
-  /^\/(\.env|\.git|\.DS_Store|\.vscode|\.htaccess|wp-|phpmy|adminer|\.well-known)/i,
-  /\.(php|asp|aspx|jsp|cgi|sh|sql|bak|cfg|ini|xml|yaml|yml)$/i,
-  /^\/[0-9a-f]{16,}$/i, // hash-like paths
+  // Dossiers cachés / outils cloud
+  /^\/(\.env|\.git|\.DS_Store|\.vscode|\.htaccess|wp-|phpmy|adminer)/i,
+  /^\/(\.aws|\.ssh|\.docker|\.kube|\.azure|\.gcp|\.terraform|\.streamlit|\.netrc|\.npmrc|\.ovh|\.fofa|\.censys|\.shodan|\.hcloud|\.svn|\.s3cfg)(\/|$)/i,
+  // Répertoires système / home Linux
+  /^\/(proc\/self|etc\/(passwd|shadow|aws)|root\/|var\/www\/|opt\/app\/)/i,
+  /^\/home\/[^/]+/i,
+  // Path traversal — séquences ../  et encodages URL (%2f, %252f, @fs/)
+  /\.\.(\/|%2f|%252f)/i,
+  /%2f\.\.|%252f\.\.|@fs\//i,
+  // Aucune route /admin dans cette app
+  /^\/admin(\/|$)/i,
+  // Extensions de fichiers de config / clés / build
+  /\.(php|asp|aspx|jsp|cgi|sh|sql|bak|cfg|ini|xml|yaml|yml|log|pem|key|pfx|p12|tf|tfstate|tfvars|rb|py|toml|gradle|lock|zip|tar|gz|conf|ovhrc)$/i,
+  // Fichiers de secrets nommés explicitement
+  /\/(credentials|secrets?|auth|api[_-]?keys?|private[_-]?key|deploy[_-]?key|master\.key|service[_-]?account|firebase|azure|gcp|openai|censys|shodan)(\.json|\.ya?ml|\.ini|\.cfg|\.env|\.txt|\.pem|\.key|\.db)?$/i,
+  // Endpoints d'infra / frameworks — aucun de ceux-là n'existe dans cette app
+  // Endpoints d'infra — aucun dans cette app
+  /^\/(actuator|swagger(?:-ui)?|openapi|v[23]\/api-docs)([/?.]|$)/i,
+  /^\/(v1\/(?:sys|kv|secret|agent|models|chat|images|audio|files|runs|assistants|user|fine_tuning|dataset|datasets|system)|v1$)/i,
+  /^\/(minio|grafana|prometheus|horizon|telescope|ollama|_cat|realms|containers|images)([/?]|$)/i,
+  /^\/(console|web-console|server-status|nginx_status|debug|healthz|livez|readiness|ready|liveness|__debug__)([/?]|$)/i,
+  // Noms de fichiers cloud/secrets courants (sans répertoire précis)
+  /\/(google[_-]cloud[_-]?key|firebase[_-]?adminsdk|gcp[_-]?credentials?|service[_-]?account|azure[_-]?credentials?)(\.json|\.ya?ml|\.p12|\.pfx)?$/i,
+  // Clés / certificats sans extension (id_rsa, id_ed25519, deploy_key…)
+  /^\/(id_rsa|id_ed25519|id_ecdsa|deploy_?key|private_?key|privatekey|aws_credentials|s3cfg|netrc|ovh\.conf|rclone\.conf|inventory)(\.txt|\.pem|\.key)?$/i,
+  // Hash-like paths
+  /^\/[0-9a-f]{16,}$/i,
 ];
 
 function isScanPath(p) {
@@ -3757,18 +3781,19 @@ db.exec(`
 `);
 
 function getIpMeta(ip) {
-  return db.prepare(`SELECT manual_type, analysed FROM ip_meta WHERE ip = ?`).get(ip) || {};
+  return db.prepare(`SELECT manual_type, analysed, needs_review FROM ip_meta WHERE ip = ?`).get(ip) || {};
 }
 
-function setIpMeta(ip, { manualType, analysed }) {
+function setIpMeta(ip, { manualType, analysed, needsReview }) {
   db.prepare(`
-    INSERT INTO ip_meta (ip, manual_type, analysed, updated_at)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO ip_meta (ip, manual_type, analysed, needs_review, updated_at)
+    VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(ip) DO UPDATE SET
-      manual_type = excluded.manual_type,
-      analysed    = excluded.analysed,
-      updated_at  = excluded.updated_at
-  `).run(ip, manualType || null, analysed ? 1 : 0, new Date().toISOString());
+      manual_type  = excluded.manual_type,
+      analysed     = excluded.analysed,
+      needs_review = excluded.needs_review,
+      updated_at   = excluded.updated_at
+  `).run(ip, manualType || null, analysed ? 1 : 0, needsReview ? 1 : 0, new Date().toISOString());
 }
 
 // Notes manuelles sur une IP (ou un appareil spécifique via device_key)
@@ -3782,6 +3807,33 @@ db.exec(`
   )
 `);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_ip_notes_ip ON ip_notes (ip)`);
+
+// ── IP Blacklist ──────────────────────────────────────────────────────────────
+db.exec(`CREATE TABLE IF NOT EXISTS ip_blacklist (
+  ip         TEXT PRIMARY KEY,
+  reason     TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+)`);
+
+let _blacklistCache = new Set(
+  db.prepare("SELECT ip FROM ip_blacklist").all().map(r => r.ip)
+);
+
+function isBlacklisted(ip) { return _blacklistCache.has(ip); }
+
+function addToBlacklist(ip, reason) {
+  db.prepare("INSERT OR REPLACE INTO ip_blacklist (ip, reason, created_at) VALUES (?, ?, datetime('now'))").run(ip, String(reason || '').slice(0, 200));
+  _blacklistCache.add(ip);
+}
+
+function removeFromBlacklist(ip) {
+  db.prepare("DELETE FROM ip_blacklist WHERE ip = ?").run(ip);
+  _blacklistCache.delete(ip);
+}
+
+function listBlacklist() {
+  return db.prepare("SELECT ip, reason, created_at FROM ip_blacklist ORDER BY created_at DESC").all();
+}
 db.exec(`CREATE INDEX IF NOT EXISTS idx_ip_logs_ip   ON ip_logs (ip)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_ip_logs_date ON ip_logs (created_at)`);
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN referer            TEXT NOT NULL DEFAULT ''"); } catch(_) {}
@@ -3790,6 +3842,8 @@ try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua          TEXT NOT NULL D
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua_platform TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN device_key         TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN is_private         INTEGER"); } catch(_) {}
+try { db.exec("ALTER TABLE ip_logs ADD COLUMN status_code INTEGER NOT NULL DEFAULT 0"); } catch(_) {}
+try { db.exec("ALTER TABLE ip_meta ADD COLUMN needs_review INTEGER NOT NULL DEFAULT 0"); } catch(_) {}
 
 // Rétroactif : tout IP dont un referer commence par "<span class=" → bot_unknown (priorité absolue)
 try {
@@ -3817,20 +3871,20 @@ function setIpPrivate(ip) {
   db.prepare(`UPDATE ip_logs SET is_private = 1 WHERE ip = ? AND created_at >= datetime('now', '-15 minutes') AND (is_private IS NULL OR is_private = 0)`).run(ip);
 }
 
-function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secChUa, secChUaPlatform) {
+function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secChUa, secChUaPlatform, statusCode = 0) {
   if (!ip) return;
   // Throttle : 1 log max par IP+path toutes les 5 minutes
   const dk = _deviceKey(userAgent);
   db.prepare(
-    `INSERT INTO ip_logs (ip, path, user_agent, user_id, created_at, referer, accept_language, sec_ch_ua, sec_ch_ua_platform, device_key)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    `INSERT INTO ip_logs (ip, path, user_agent, user_id, created_at, referer, accept_language, sec_ch_ua, sec_ch_ua_platform, device_key, status_code)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
      WHERE NOT EXISTS (
        SELECT 1 FROM ip_logs
        WHERE ip = ? AND path = ? AND created_at > datetime('now', '-5 minutes')
      )`
   ).run(
     ip, path, userAgent || '', userId || null, new Date().toISOString(),
-    referer || '', acceptLanguage || '', secChUa || '', secChUaPlatform || '', dk,
+    referer || '', acceptLanguage || '', secChUa || '', secChUaPlatform || '', dk, statusCode || 0,
     ip, path
   );
   // Referer contenant du HTML ("<span class=...") → bot certain, priorité absolue
@@ -3879,7 +3933,7 @@ function _buildClassifyExpr(h) {
       AND path_count > 80 THEN 'scraper'
     WHEN lower(user_agent) LIKE '%mozilla/5.0%'
       AND user_id IS NULL
-      AND active_hit_rate > 300 THEN 'scraper'
+      AND active_hit_rate > 120 THEN 'scraper'
     WHEN lower(user_agent) LIKE '%mozilla/5.0%'
       AND lower(user_agent) NOT LIKE '%mobile%'
       AND lower(user_agent) NOT LIKE '%iphone%'
@@ -3930,13 +3984,19 @@ function getIpSummary(hours, page, filters = {}) {
              MAX(CASE WHEN l.path = '/ponhgup' THEN 1 ELSE 0 END) AS has_admin_attempt,
              MAX(CASE WHEN l.path LIKE '/ponhgup/%' THEN 1 ELSE 0 END) AS has_admin_access,
              MAX(CASE WHEN l.path LIKE '/llms%' THEN 1 ELSE 0 END) AS has_llms_path,
-             MAX(CASE WHEN l.path LIKE '/.aws/%' OR l.path LIKE '/.env%' OR l.path LIKE '/.git/%'
-                       OR l.path LIKE '/etc/%' OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
+             MAX(CASE WHEN l.path LIKE '/admin/%' OR l.path LIKE '/admin'
+                       OR l.path LIKE '/.aws/%' OR l.path LIKE '/.ssh/%' OR l.path LIKE '/.env%'
+                       OR l.path LIKE '/.git/%' OR l.path LIKE '/etc/%'
+                       OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
                        OR l.path LIKE '/phpmyadmin%' OR l.path LIKE '/.htaccess%'
                        OR l.path LIKE '/config.php%' OR l.path LIKE '/xmlrpc.php%'
+                       OR l.path LIKE '%.log' OR l.path LIKE '%credentials%'
+                       OR l.path LIKE '%/secrets%' OR l.path LIKE '%/auth.json%'
                   THEN 1 ELSE 0 END) AS has_scan_path,
              m.manual_type AS manual_type,
              COALESCE(m.analysed, 0) AS analysed,
+             COALESCE(m.needs_review, 0) AS needs_review,
+             SUM(CASE WHEN l.path = '/ponhgup/85zapnte' OR l.path = '/ponhgup' THEN 1 ELSE 0 END) AS admin_login_count,
              CASE
                WHEN (julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24 > 0
                THEN CAST(COUNT(*) AS REAL) / ((julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24)
@@ -3978,6 +4038,9 @@ function getIpSummary(hours, page, filters = {}) {
       manual_type: r.manual_type || null,
       analysed: !!r.analysed,
       is_private: r.is_private === 1,
+      needs_review: r.needs_review === 1,
+      admin_login_count: r.admin_login_count || 0,
+      is_blacklisted: isBlacklisted(r.ip),
       only_home: !r.paths_raw || r.paths_raw.split(',').filter(p => p && p !== '/').length === 0,
       has_admin_attempt: r.has_admin_attempt === 1,
       has_admin_access:  r.has_admin_access  === 1,
@@ -4002,10 +4065,14 @@ function getIpTypeCounts(hours) {
              MAX(l.referer) AS referer,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
              MAX(CASE WHEN l.path LIKE '/llms%' THEN 1 ELSE 0 END) AS has_llms_path,
-             MAX(CASE WHEN l.path LIKE '/.aws/%' OR l.path LIKE '/.env%' OR l.path LIKE '/.git/%'
-                       OR l.path LIKE '/etc/%' OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
+             MAX(CASE WHEN l.path LIKE '/admin/%' OR l.path LIKE '/admin'
+                       OR l.path LIKE '/.aws/%' OR l.path LIKE '/.ssh/%' OR l.path LIKE '/.env%'
+                       OR l.path LIKE '/.git/%' OR l.path LIKE '/etc/%'
+                       OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
                        OR l.path LIKE '/phpmyadmin%' OR l.path LIKE '/.htaccess%'
                        OR l.path LIKE '/config.php%' OR l.path LIKE '/xmlrpc.php%'
+                       OR l.path LIKE '%.log' OR l.path LIKE '%credentials%'
+                       OR l.path LIKE '%/secrets%' OR l.path LIKE '%/auth.json%'
                   THEN 1 ELSE 0 END) AS has_scan_path,
              m.manual_type AS manual_type,
              CASE
@@ -4040,10 +4107,14 @@ function getIpWeeklyChart() {
              MAX(l.referer) AS referer,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
              MAX(CASE WHEN l.path LIKE '/llms%' THEN 1 ELSE 0 END) AS has_llms_path,
-             MAX(CASE WHEN l.path LIKE '/.aws/%' OR l.path LIKE '/.env%' OR l.path LIKE '/.git/%'
-                       OR l.path LIKE '/etc/%' OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
+             MAX(CASE WHEN l.path LIKE '/admin/%' OR l.path LIKE '/admin'
+                       OR l.path LIKE '/.aws/%' OR l.path LIKE '/.ssh/%' OR l.path LIKE '/.env%'
+                       OR l.path LIKE '/.git/%' OR l.path LIKE '/etc/%'
+                       OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
                        OR l.path LIKE '/phpmyadmin%' OR l.path LIKE '/.htaccess%'
                        OR l.path LIKE '/config.php%' OR l.path LIKE '/xmlrpc.php%'
+                       OR l.path LIKE '%.log' OR l.path LIKE '%credentials%'
+                       OR l.path LIKE '%/secrets%' OR l.path LIKE '%/auth.json%'
                   THEN 1 ELSE 0 END) AS has_scan_path,
              m.manual_type AS manual_type,
              CASE
@@ -4085,7 +4156,8 @@ function getIpDetail(ip, limit) {
   const lim = Math.min(500, Math.max(1, parseInt(limit) || 300));
   return db.prepare(
     `SELECT path, user_agent, user_id, created_at,
-            referer, accept_language, sec_ch_ua, sec_ch_ua_platform, device_key
+            referer, accept_language, sec_ch_ua, sec_ch_ua_platform, device_key,
+            COALESCE(status_code, 0) AS status_code
      FROM ip_logs
      WHERE ip = ?
      ORDER BY created_at DESC
@@ -8247,6 +8319,10 @@ module.exports = {
   getIpNotes,
   addIpNote,
   deleteIpNote,
+  isBlacklisted,
+  addToBlacklist,
+  removeFromBlacklist,
+  listBlacklist,
   recordLoginFailure,
   getLoginFailureCount,
   resetLoginFailures,

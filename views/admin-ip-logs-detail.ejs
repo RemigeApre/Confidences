@@ -86,6 +86,17 @@
 .ipd-analysed-label input{accent-color:#4ade80;width:14px;height:14px;cursor:pointer}
 .ipd-meta-save{font-size:.75rem;padding:.28rem .7rem;border-radius:6px;border:1px solid rgba(99,179,237,.25);background:rgba(99,179,237,.08);color:#7dd3fc;cursor:pointer;transition:background .1s}
 .ipd-meta-save:hover{background:rgba(99,179,237,.18)}
+.ipd-action-btn{font-size:.75rem;padding:.28rem .7rem;border-radius:6px;cursor:pointer;border:1px solid;transition:background .1s}
+.ipd-action-btn--block{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.08);color:#fca5a5}
+.ipd-action-btn--block:hover{background:rgba(239,68,68,.2)}
+.ipd-action-btn--unblock{border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08);color:#86efac}
+.ipd-action-btn--unblock:hover{background:rgba(74,222,128,.2)}
+.ipd-action-btn--review-on{border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.1);color:#fcd34d}
+.ipd-action-btn--review-off{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.5)}
+.ipd-status{font-size:.62rem;font-weight:700;padding:.05rem .3rem;border-radius:3px;font-variant-numeric:tabular-nums}
+.ipd-status--err{background:rgba(239,68,68,.15);color:#fca5a5}
+.ipd-status--redir{background:rgba(251,191,36,.12);color:#fcd34d}
+.ipd-admin-flag{font-size:.7rem}
 </style>
 
 
@@ -133,8 +144,31 @@
     <span class="ipd-ip"><%= ip %></span>
     <span id="ipd-geo-summary" style="font-size:.85rem;color:rgba(255,255,255,.4)">…</span>
     <button class="ipd-copy-profile" id="ipd-copy-profile" style="margin-left:auto">&#10697; Copier le profil</button>
+    <form method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/<%= meta.is_blacklisted ? 'unblacklist' : 'blacklist' %>" style="margin:0">
+      <% if (!meta.is_blacklisted) { %>
+        <input type="hidden" name="reason" value="Blacklist&eacute; manuellement">
+      <% } %>
+      <button type="submit" class="ipd-action-btn ipd-action-btn--<%= meta.is_blacklisted ? 'unblock' : 'block' %>">
+        <%= meta.is_blacklisted ? '&#10003; Bloqu&eacute; &mdash; D&eacute;bloquer' : '&#8856; Blacklister' %>
+      </button>
+    </form>
+    <form method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/review" style="margin:0">
+      <button type="submit" class="ipd-action-btn ipd-action-btn--<%= meta.needs_review ? 'review-on' : 'review-off' %>">
+        <%= meta.needs_review ? '&#128269; &Agrave; revoir' : '+ &Agrave; revoir' %>
+      </button>
+    </form>
   </div>
 
+  <% if (meta.is_blacklisted) { %>
+  <div style="display:flex;align-items:center;gap:.6rem;padding:.55rem .85rem;border-radius:8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);margin-bottom:1rem;font-size:.8rem;color:#fca5a5">
+    &#8856; Cette IP est blacklist&eacute;e &mdash; toutes ses requ&ecirc;tes re&ccedil;oivent un 403.
+  </div>
+  <% } %>
+  <% if (meta.needs_review) { %>
+  <div style="display:flex;align-items:center;gap:.6rem;padding:.55rem .85rem;border-radius:8px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);margin-bottom:1rem;font-size:.8rem;color:#fcd34d">
+    &#128269; Marqu&eacute; pour investigation.
+  </div>
+  <% } %>
   <form method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/meta" class="ipd-meta-bar">
     <span class="ipd-meta-label">Classification</span>
     <select name="manual_type" class="ipd-type-select">
@@ -300,6 +334,12 @@
             data-log-ua="<%= (r.user_agent || '').replace(/"/g, '&quot;') %>"
             data-log-user="<%= r.user_id || '' %>">
             <span class="ipd-time"><%= new Date(r.created_at).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) %></span>
+            <% if (r.status_code && r.status_code !== 200 && r.status_code !== 0) { %>
+              <span class="ipd-status ipd-status--<%= r.status_code >= 400 ? 'err' : 'redir' %>"><%= r.status_code %></span>
+            <% } %>
+            <% if (r.path && r.path.startsWith('/ponhgup')) { %>
+              <span class="ipd-admin-flag" title="Acc&egrave;s admin">&#128681;</span>
+            <% } %>
             <% if (devices && devices.length > 1 && r.device_key) { %><span style="font-family:monospace;font-size:.62rem;color:rgba(255,255,255,.2);flex-shrink:0">#<%= r.device_key %></span><% } %>
             <span class="ipd-path"><%= r.path %></span>
             <% if (_rRefLabel) { %><span class="ipd-ref" title="<%= _rRef %>">&larr; <%= _rRefLabel %></span><% } %>
@@ -355,8 +395,9 @@
         %>
         <div class="ipd-hp-entry" style="--ec:<%- _hpSec.color %>" title="<%= r.path %>">
           <span class="ipd-hp-etime"><%= new Date(r.created_at).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) %></span>
+          <% if (r.status_code && r.status_code !== 200 && r.status_code !== 0) { %><span class="ipd-status ipd-status--<%= r.status_code >= 400 ? 'err' : 'redir' %>" style="flex-shrink:0"><%= r.status_code %></span><% } %>
           <span class="ipd-hp-epath"><%= r.path %></span>
-          <% if (r.user_id) { %><span class="ipd-hp-user" title="Connecté #<%= r.user_id %>"></span><% } %>
+          <% if (r.user_id) { %><span class="ipd-hp-user" title="Connect&eacute; #<%= r.user_id %>"></span><% } %>
         </div>
         <% }) %>
       <% }) %>
