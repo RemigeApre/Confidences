@@ -150,7 +150,7 @@
           <% if (locals.firstUnreadId && m.id === locals.firstUnreadId) { %>
             <div class="msg-unread-divider" id="msg-first-unread">Nouveaux messages</div>
           <% } %>
-          <article class="msg-bubble msg-bubble--<%= m.sender_id === currentUser.id ? 'me' : 'them' %><%= (m.sender_id !== currentUser.id && partner.isAdmin) ? ' msg-bubble--admin' : '' %>"
+          <article class="msg-bubble msg-bubble--<%= m.sender_id === currentUser.id ? 'me' : 'them' %><%= (m.sender_id !== currentUser.id && partner.isAdmin) ? ' msg-bubble--admin' : '' %><%= m.content_ref ? ' msg-bubble--ref-only' : '' %>"
                    data-id="<%= m.id %>" data-ts="<%= m.created_at %>">
             <div class="msg-bubble-inner">
               <% if (!m.content_ref) { %>
@@ -307,18 +307,18 @@
       // Image seule — clic = visionneuse plein écran
       el.innerHTML = thumb
         ? '<a class="msg-ref-img" href="' + escHtml(full || thumb) + '" data-full="' + escHtml(full || thumb) + '"><img src="' + escHtml(thumb) + '" alt="" loading="lazy"></a>'
-        : '<a class="msg-ref-card msg-ref-card--noimg" href="' + href + '"><div class="msg-ref-card-img">' + _refIcons.image + '</div></a>';
+        : '<a class="msg-ref-card-noimg" href="' + escHtml(href) + '">' + _refIcons.image + '</a>';
     } else {
-      // Codex / BD : carte horizontale
+      // Codex / BD : carte verticale (format wiki-card)
       var typeLabel = ref.type === 'bd' ? 'BD' : 'Codex';
-      var imgHtml = thumb
-        ? '<div class="msg-ref-card-img"><img src="' + escHtml(thumb) + '" alt="" loading="lazy"></div>'
-        : '<div class="msg-ref-card-img">' + (_refIcons[ref.type] || '') + '</div>';
-      el.innerHTML = '<a class="msg-ref-card" href="' + escHtml(href) + '">' +
-        imgHtml +
-        '<div class="msg-ref-card-info">' +
-          '<span class="msg-ref-card-type">' + typeLabel + '</span>' +
-          '<span class="msg-ref-card-name">' + escHtml(title) + '</span>' +
+      var imgZone = thumb
+        ? '<div class="msg-ref-cover"><img src="' + escHtml(thumb) + '" alt="" loading="lazy"></div>'
+        : '<div class="msg-ref-cover msg-ref-cover--noimg">' + (_refIcons[ref.type] || '') + '</div>';
+      el.innerHTML = '<a class="msg-ref-wiki-card" href="' + escHtml(href) + '">' +
+        imgZone +
+        '<div class="msg-ref-wiki-accent">' +
+          '<span class="msg-ref-wiki-type">' + typeLabel + '</span>' +
+          '<span class="msg-ref-wiki-title">' + escHtml(title) + '</span>' +
         '</div>' +
         '</a>';
     }
