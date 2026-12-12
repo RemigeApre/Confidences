@@ -1,0 +1,63 @@
+<%- include('partials/head', { title: 'Vérification en deux étapes' }) %>
+<main class="container narrow gate-page">
+  <a href="/ponhgup/85zapnte" class="gate-back-link" aria-label="Retour &agrave; la connexion" title="Retour">&larr;</a>
+
+  <h1 class="gate-title">Double authentification</h1>
+
+  <% var currentMode = locals.mode || (locals.totpEnabled ? 'totp' : 'email'); %>
+
+  <% if (currentMode === 'email') { %>
+    <p style="text-align:center;font-size:.85rem;color:rgba(255,255,255,.45);margin-bottom:1.5rem">
+      <% if (locals.info) { %>
+        <%= info %>
+      <% } else { %>
+        Saisis le code &agrave; 6 chiffres re&ccedil;u par email.
+      <% } %>
+    </p>
+  <% } else { %>
+    <p style="text-align:center;font-size:.85rem;color:rgba(255,255,255,.45);margin-bottom:1.5rem">Ouvre ton application d'authentification et saisis le code.</p>
+  <% } %>
+
+  <% if (error) { %>
+    <p class="error gate-error"><%= error %></p>
+  <% } %>
+
+  <form method="POST" action="/ponhgup/85zapnte/2fa" class="gate-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="mode" value="<%= currentMode %>" />
+    <input
+      type="text"
+      name="code"
+      placeholder="000000"
+      required
+      autofocus
+      autocomplete="one-time-code"
+      inputmode="numeric"
+      pattern="[0-9]{6}"
+      maxlength="6"
+      style="letter-spacing:.25em;text-align:center;font-size:1.3rem"
+    />
+    <button type="submit" aria-label="Valider">&#8594;</button>
+  </form>
+
+  <% if (locals.totpEnabled && locals.emailOtpEnabled) { %>
+  <div style="margin-top:1.5rem;text-align:center">
+    <% if (currentMode === 'totp') { %>
+      <form method="POST" action="/ponhgup/85zapnte/2fa/email" style="display:inline">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button type="submit" style="background:none;border:none;font-size:.8rem;color:rgba(255,255,255,.35);cursor:pointer;text-decoration:underline;padding:0">Recevoir un code par email &rarr;</button>
+      </form>
+    <% } else { %>
+      <a href="/ponhgup/85zapnte/2fa" style="font-size:.8rem;color:rgba(255,255,255,.35)">Utiliser l'application TOTP &rarr;</a>
+    <% } %>
+  </div>
+  <% } else if (!locals.totpEnabled && locals.emailOtpEnabled && !locals.info) { %>
+  <div style="margin-top:1.5rem;text-align:center">
+    <form method="POST" action="/ponhgup/85zapnte/2fa/email" style="display:inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button type="submit" style="background:none;border:none;font-size:.8rem;color:rgba(255,255,255,.35);cursor:pointer;text-decoration:underline;padding:0">Renvoyer le code &rarr;</button>
+    </form>
+  </div>
+  <% } %>
+</main>
+<%- include('partials/foot') %>

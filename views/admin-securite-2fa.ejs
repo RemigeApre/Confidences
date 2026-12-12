@@ -1,0 +1,121 @@
+<%- include('partials/head', { title: 'Admin : Double authentification', extraCss: ['admin.css'] }) %>
+<%- include('partials/admin-nav') %>
+
+<style>
+.s2fa-wrap{padding:2rem 1.5rem 5rem;max-width:600px;margin:0 auto}
+.s2fa-h1{font-size:1rem;font-weight:700;color:#e2e8f0;margin:0 0 .4rem}
+.s2fa-sub{font-size:.8rem;color:rgba(255,255,255,.4);margin:0 0 2rem}
+.s2fa-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:1.25rem 1.4rem;margin-bottom:1.5rem}
+.s2fa-card-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin:0 0 1rem}
+.s2fa-status{display:flex;align-items:center;gap:.6rem;font-size:.88rem;margin-bottom:1.25rem}
+.s2fa-status-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.s2fa-status-dot--on{background:#4ade80;box-shadow:0 0 6px rgba(74,222,128,.4)}
+.s2fa-status-dot--off{background:rgba(239,68,68,.7)}
+.s2fa-secret-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:.75rem 1rem;margin-bottom:1rem}
+.s2fa-secret-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin-bottom:.4rem}
+.s2fa-secret-code{font-family:monospace;font-size:.95rem;color:#7dd3fc;letter-spacing:.12em;word-break:break-all;line-height:1.6}
+.s2fa-uri-link{font-size:.7rem;color:rgba(125,211,252,.6);word-break:break-all;text-decoration:none;display:block;margin-top:.5rem}
+.s2fa-uri-link:hover{color:#7dd3fc}
+.s2fa-steps{font-size:.78rem;color:rgba(255,255,255,.5);line-height:1.8;margin-bottom:1.25rem;padding-left:1.1rem}
+.s2fa-steps li{margin-bottom:.2rem}
+.s2fa-input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:#e2e8f0;font-size:1.2rem;padding:.5rem .8rem;letter-spacing:.25em;text-align:center;box-sizing:border-box}
+.s2fa-input:focus{outline:none;border-color:rgba(125,211,252,.4)}
+.s2fa-btn-primary{font-size:.8rem;padding:.45rem 1.1rem;border-radius:7px;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.1);color:#86efac;cursor:pointer;transition:background .1s;margin-top:.75rem}
+.s2fa-btn-primary:hover{background:rgba(74,222,128,.2)}
+.s2fa-btn-danger{font-size:.8rem;padding:.45rem 1.1rem;border-radius:7px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.07);color:#fca5a5;cursor:pointer;transition:background .1s;margin-top:.75rem}
+.s2fa-btn-danger:hover{background:rgba(239,68,68,.18)}
+.s2fa-error{font-size:.8rem;color:#fca5a5;margin-bottom:.75rem;padding:.4rem .7rem;border-radius:5px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2)}
+.s2fa-ok{font-size:.8rem;color:#86efac;margin-bottom:.75rem;padding:.4rem .7rem;border-radius:5px;background:rgba(74,222,128,.06);border:1px solid rgba(74,222,128,.18)}
+.s2fa-warn{font-size:.78rem;color:#fde68a;padding:.35rem .7rem;border-radius:5px;background:rgba(253,230,138,.06);border:1px solid rgba(253,230,138,.2);margin-bottom:.75rem}
+</style>
+
+<div class="s2fa-wrap">
+  <h1 class="s2fa-h1">Double authentification (2FA)</h1>
+  <p class="s2fa-sub">Sécurise ta connexion admin avec une seconde vérification.</p>
+
+  <% if (error) { %>
+    <p class="s2fa-error"><%= error %></p>
+  <% } %>
+  <% if (ok === '1') { %>
+    <p class="s2fa-ok">TOTP activé avec succès.</p>
+  <% } else if (ok === '2') { %>
+    <p class="s2fa-ok">TOTP désactivé.</p>
+  <% } else if (ok === '3') { %>
+    <p class="s2fa-ok">Code par email activé.</p>
+  <% } else if (ok === '4') { %>
+    <p class="s2fa-ok">Code par email désactivé.</p>
+  <% } %>
+
+  <!-- Carte TOTP -->
+  <div class="s2fa-card">
+    <p class="s2fa-card-title">Application TOTP (Aegis, Google Authenticator, Bitwarden...)</p>
+    <div class="s2fa-status">
+      <span class="s2fa-status-dot s2fa-status-dot--<%= totpEnabled ? 'on' : 'off' %>"></span>
+      <span style="color:<%= totpEnabled ? '#86efac' : 'rgba(255,255,255,.5)' %>"><%= totpEnabled ? 'Activé' : 'Désactivé' %></span>
+    </div>
+
+    <% if (totpEnabled) { %>
+      <p style="font-size:.78rem;color:rgba(255,255,255,.4);margin-bottom:.75rem">Pour désactiver, confirme avec un code valide de ton application.</p>
+      <form method="POST" action="/ponhgup/securite-2fa/disable">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="text" name="code" class="s2fa-input" placeholder="000000" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" />
+        <button type="submit" class="s2fa-btn-danger">Désactiver le TOTP</button>
+      </form>
+
+    <% } else if (pendingSecret) { %>
+      <div class="s2fa-secret-box">
+        <p class="s2fa-secret-label">Clé secrète (saisie manuelle)</p>
+        <p class="s2fa-secret-code"><%= pendingSecret.match(/.{1,4}/g).join(' ') %></p>
+        <a href="<%= uri %>" class="s2fa-uri-link" title="Ouvre l'application d'authentification">Ouvrir dans l'application &rarr;</a>
+      </div>
+      <ol class="s2fa-steps">
+        <li>Ouvre ton appli TOTP (Aegis, Google Authenticator, Bitwarden...)</li>
+        <li>Ajoute un compte &rarr; <strong>Saisie manuelle</strong></li>
+        <li>Entre la clé ci-dessus et choisis SHA1 · 6 chiffres · 30 s</li>
+        <li>Saisis le code affiché pour confirmer</li>
+      </ol>
+      <form method="POST" action="/ponhgup/securite-2fa/enable">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="text" name="code" class="s2fa-input" placeholder="000000" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autofocus />
+        <button type="submit" class="s2fa-btn-primary">Vérifier et activer</button>
+      </form>
+
+    <% } else { %>
+      <p style="font-size:.78rem;color:rgba(255,255,255,.4);margin-bottom:.75rem">Code temporaire généré par une appli TOTP, requis à chaque connexion admin.</p>
+      <form method="POST" action="/ponhgup/securite-2fa/start">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button type="submit" class="s2fa-btn-primary">Configurer le TOTP</button>
+      </form>
+    <% } %>
+  </div>
+
+  <!-- Carte email OTP -->
+  <div class="s2fa-card">
+    <p class="s2fa-card-title">Code par email</p>
+    <div class="s2fa-status">
+      <span class="s2fa-status-dot s2fa-status-dot--<%= emailOtpEnabled ? 'on' : 'off' %>"></span>
+      <span style="color:<%= emailOtpEnabled ? '#86efac' : 'rgba(255,255,255,.5)' %>"><%= emailOtpEnabled ? 'Activé' : 'Désactivé' %></span>
+    </div>
+
+    <% if (emailOtpEnabled) { %>
+      <p style="font-size:.78rem;color:rgba(255,255,255,.4);margin-bottom:.75rem">Un code à 6 chiffres sera envoyé à <strong style="color:rgba(255,255,255,.65)"><%= adminEmail %></strong> lors de la connexion.</p>
+      <form method="POST" action="/ponhgup/securite-2fa/email/disable">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button type="submit" class="s2fa-btn-danger">Désactiver le code par email</button>
+      </form>
+
+    <% } else { %>
+      <% if (!adminEmail) { %>
+        <p class="s2fa-warn">Aucune adresse email configurée sur ce compte. Impossible d'activer cette option.</p>
+      <% } else { %>
+        <p style="font-size:.78rem;color:rgba(255,255,255,.4);margin-bottom:.75rem">Un code à 6 chiffres sera envoyé à <strong style="color:rgba(255,255,255,.65)"><%= adminEmail %></strong> lors de la connexion.</p>
+        <form method="POST" action="/ponhgup/securite-2fa/email/enable">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="s2fa-btn-primary">Activer le code par email</button>
+        </form>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

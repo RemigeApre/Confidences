@@ -89,6 +89,9 @@ try { db.exec("ALTER TABLE users ADD COLUMN last_recap_sent_at TEXT"); } catch (
 try { db.exec("ALTER TABLE users ADD COLUMN last_admin_msg_alert_sent_at TEXT"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN contact_admin_id INTEGER"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN is_contact_admin INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+// 2FA TOTP pour l'admin
+try { db.exec("ALTER TABLE users ADD COLUMN totp_secret TEXT"); } catch (_) {}
+try { db.exec("ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 
 // Migrations non destructives
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN meta TEXT NOT NULL DEFAULT '{}'"); } catch (_) {}
@@ -1554,6 +1557,58 @@ function destroyAllSessionsForUser(userId, exceptSid) {
     const stmt = db.prepare("DELETE FROM sessions WHERE sid = ?");
     db.transaction((sids) => { sids.forEach((sid) => stmt.run(sid)); })(toDelete);
   }
+}
+
+// ── Blocage temporaire — nettoyage périodique des entrées expirées ────────────
+setInterval(() => {
+  try { db.prepare("DELETE FROM ip_blacklist WHERE expires_at IS NOT NULL AND expires_at <= datetime('now')").run(); } catch (_) {}
+}, 15 * 60 * 1000); // toutes les 15 min
+
+// ── 2FA TOTP ──────────────────────────────────────────────────────────────────
+function getTotpSetup(userId) {
+  const r = db.prepare("SELECT totp_secret, totp_enabled FROM users WHERE id = ?").get(userId);
+  return { secret: r && r.totp_secret || null, enabled: !!(r && r.totp_enabled) };
+}
+function enableTotp(userId, secret) {
+  db.prepare("UPDATE users SET totp_secret = ?, totp_enabled = 1 WHERE id = ?").run(secret, userId);
+}
+function disableTotp(userId) {
+  db.prepare("UPDATE users SET totp_secret = NULL, totp_enabled = 0 WHERE id = ?").run(userId);
+}
+
+// ── 2FA par email (OTP) ───────────────────────────────────────────────────────
+const _crypto = require('crypto');
+
+function getEmailOtpSetup(userId) {
+  const r = db.prepare("SELECT email_otp_enabled, email FROM users WHERE id = ?").get(userId);
+  return { enabled: !!(r && r.email_otp_enabled), email: (r && r.email) || '' };
+}
+function enableEmailOtp(userId)  { db.prepare("UPDATE users SET email_otp_enabled = 1 WHERE id = ?").run(userId); }
+function disableEmailOtp(userId) { db.prepare("UPDATE users SET email_otp_enabled = 0 WHERE id = ?").run(userId); }
+
+/** Génère un OTP 6 chiffres, l'enregistre haché en DB (valide 10 min), retourne le code en clair. */
+function createEmailOtp(userId) {
+  // Invalider les OTPs précédents
+  db.prepare("UPDATE admin_otp SET used = 1 WHERE user_id = ? AND used = 0").run(userId);
+  const code = String(Math.floor(100000 + _crypto.randomInt(900000))).padStart(6, '0');
+  const hash = _crypto.createHash('sha256').update(code).digest('hex');
+  const exp  = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  db.prepare("INSERT INTO admin_otp (user_id, code_hash, expires_at, used, created_at) VALUES (?, ?, ?, 0, datetime('now'))")
+    .run(userId, hash, exp);
+  return code;
+}
+
+/** Vérifie un OTP email. Consomme le code si valide. */
+function verifyEmailOtp(userId, code) {
+  const t = String(code).trim();
+  if (!/^\d{6}$/.test(t)) return false;
+  const hash = _crypto.createHash('sha256').update(t).digest('hex');
+  const row  = db.prepare(
+    "SELECT id FROM admin_otp WHERE user_id = ? AND code_hash = ? AND used = 0 AND expires_at > datetime('now')"
+  ).get(userId, hash);
+  if (!row) return false;
+  db.prepare("UPDATE admin_otp SET used = 1 WHERE id = ?").run(row.id);
+  return true;
 }
 
 function createAccountRequest(email, ip) {
@@ -3814,11 +3869,26 @@ db.exec(`CREATE TABLE IF NOT EXISTS ip_blacklist (
   reason     TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 )`);
+// Bloc temporaire : expires_at non null = expiration automatique
+try { db.exec("ALTER TABLE ip_blacklist ADD COLUMN expires_at TEXT"); } catch (_) {}
+
+// ── OTP email pour 2FA admin ──────────────────────────────────────────────────
+db.exec(`CREATE TABLE IF NOT EXISTS admin_otp (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL,
+  code_hash  TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used       INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+)`);
+// email_otp_enabled : l'admin peut activer la 2FA par email (alternative au TOTP)
+try { db.exec("ALTER TABLE users ADD COLUMN email_otp_enabled INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 
 // Cache séparé : IPs exactes (Set O(1)) + plages CIDR (tableau, O(n) mais
 // parcouru seulement si l'IP n'est pas dans le Set exact).
-let _blExact = new Set();
-let _blCidr  = [];   // [{ cidr, rangeInt, mask }]
+let _blExact    = new Set();          // permanent
+let _blCidr     = [];                 // permanent CIDRs
+let _blTempExact = new Map();         // temp IPs : ip → expiresTs (ms)
 
 function _ip4ToInt(ip) {
   const p = ip.split('.');
@@ -3839,18 +3909,29 @@ function _parseCidr(cidr) {
 }
 
 function _reloadBlacklist() {
-  const rows = db.prepare("SELECT ip FROM ip_blacklist").all();
-  _blExact = new Set();
-  _blCidr  = [];
+  const rows = db.prepare("SELECT ip, expires_at FROM ip_blacklist").all();
+  _blExact = new Set(); _blCidr = []; _blTempExact = new Map();
+  const now = new Date().toISOString();
   for (const r of rows) {
-    if (r.ip.includes('/')) { const c = _parseCidr(r.ip); if (c) _blCidr.push(c); }
-    else _blExact.add(r.ip);
+    if (r.expires_at) {
+      if (r.expires_at <= now) continue;  // expiré, on ignore au boot
+      _blTempExact.set(r.ip, new Date(r.expires_at).getTime());
+    } else if (r.ip.includes('/')) {
+      const c = _parseCidr(r.ip); if (c) _blCidr.push(c);
+    } else {
+      _blExact.add(r.ip);
+    }
   }
 }
 _reloadBlacklist();
 
 function isBlacklisted(ip) {
   if (_blExact.has(ip)) return true;
+  const tempExp = _blTempExact.get(ip);
+  if (tempExp !== undefined) {
+    if (tempExp > Date.now()) return true;
+    _blTempExact.delete(ip);  // expiré — nettoyage lazy
+  }
   if (_blCidr.length === 0) return false;
   const ipInt = _ip4ToInt(ip);
   if (ipInt === null) return false;
@@ -3863,14 +3944,22 @@ function addToBlacklist(ip, reason) {
   else _blExact.add(ip);
 }
 
+/** Bloc temporaire (secondes). Utilisé par honeypots et challenge JS. */
+function addTempBlock(ip, reason, seconds) {
+  const exp = new Date(Date.now() + seconds * 1000).toISOString();
+  db.prepare("INSERT OR REPLACE INTO ip_blacklist (ip, reason, created_at, expires_at) VALUES (?, ?, datetime('now'), ?)")
+    .run(ip, String(reason || '').slice(0, 200), exp);
+  _blTempExact.set(ip, Date.now() + seconds * 1000);
+}
+
 function removeFromBlacklist(ip) {
   db.prepare("DELETE FROM ip_blacklist WHERE ip = ?").run(ip);
   if (ip.includes('/')) { _blCidr = _blCidr.filter(c => c.cidr !== ip); }
-  else _blExact.delete(ip);
+  else { _blExact.delete(ip); _blTempExact.delete(ip); }
 }
 
 function listBlacklist() {
-  return db.prepare("SELECT ip, reason, created_at FROM ip_blacklist ORDER BY created_at DESC").all();
+  return db.prepare("SELECT ip, reason, created_at, expires_at FROM ip_blacklist ORDER BY created_at DESC").all();
 }
 db.exec(`CREATE INDEX IF NOT EXISTS idx_ip_logs_ip   ON ip_logs (ip)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_ip_logs_date ON ip_logs (created_at)`);
@@ -8167,6 +8256,15 @@ module.exports = {
   countRecentPasswordResets,
   invalidateAllPasswordResets,
   destroyAllSessionsForUser,
+  getTotpSetup,
+  enableTotp,
+  disableTotp,
+  getEmailOtpSetup,
+  enableEmailOtp,
+  disableEmailOtp,
+  createEmailOtp,
+  verifyEmailOtp,
+  addTempBlock,
   createAccountRequest,
   listAccountRequests,
   setAccountRequestContacted,

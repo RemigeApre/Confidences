@@ -8,13 +8,23 @@
     <p class="error gate-error"><%= error %></p>
   <% } %>
 
-  <form method="POST" action="/ponhgup/85zapnte" class="gate-form">
+  <form method="POST" action="/ponhgup/85zapnte" class="gate-form" id="login-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="_jsc" id="login-jsc" value="" />
     <input type="text" name="username" placeholder="identifiant" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" />
     <input type="password" name="password" placeholder="mot de passe" required autocomplete="current-password" />
     <input type="hidden" name="next" value="<%= next %>" />
     <button type="submit" aria-label="Entrer" title="Entrer">&#8594;</button>
   </form>
+  <% if (locals.loginJsc) { %>
+  <script>
+    (function() {
+      var jsc = '<%= loginJsc %>';
+      var el  = document.getElementById('login-jsc');
+      if (el) el.value = jsc + ':ok';
+    })();
+  </script>
+  <% } %>
 
   <a href="/ponhgup/85zapnte/oubli" class="gate-forgot-link">Mot de passe oubli&eacute; ?</a>
   <% if (!isFrenchVisitor) { %>

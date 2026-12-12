@@ -129,6 +129,15 @@ const {
   countRecentPasswordResets,
   invalidateAllPasswordResets,
   destroyAllSessionsForUser,
+  getTotpSetup,
+  enableTotp,
+  disableTotp,
+  getEmailOtpSetup,
+  enableEmailOtp,
+  disableEmailOtp,
+  createEmailOtp,
+  verifyEmailOtp,
+  addTempBlock,
   createAccountRequest,
   listAccountRequests,
   setAccountRequestContacted,
@@ -165,6 +174,8 @@ const crypto = require("crypto");
 const { slugify, computeScores, flattenItemsRaw } = require("../scoring");
 const multer = require("multer");
 const os = require("os");
+const { sanitizeUpload } = require("../strip-exif");
+const { generateSecret, totpVerify, totpUri } = require("../totp");
 const { execFile } = require("child_process");
 
 const zipUpload = multer({
@@ -261,7 +272,10 @@ function buildAdminRouter(config) {
   router.get("/85zapnte", (req, res) => {
     if (req.user) return res.redirect(req.user.isAdmin ? "/ponhgup" : "/favoris");
     const csrfToken = ensureCsrf(req);
-    res.render("admin-login", { error: null, next: safeNext(req.query.next) || "", csrfToken });
+    // Challenge JS : nonce aléatoire que le JS du formulaire doit signer pour prouver l'exécution JS
+    const jsc = crypto.randomBytes(16).toString('hex');
+    req.session.loginJsc = jsc;
+    res.render("admin-login", { error: null, next: safeNext(req.query.next) || "", csrfToken, loginJsc: jsc });
   });
 
   router.post("/85zapnte", (req, res) => {
@@ -271,14 +285,33 @@ function buildAdminRouter(config) {
     const sessionToken = req.session && req.session.csrfToken;
     const bodyToken    = req.body._csrf;
     if (!sessionToken || !bodyToken || sessionToken !== bodyToken) {
-      return res.status(403).render("admin-login", { error: "Requête invalide.", next: next || "", csrfToken: ensureCsrf(req) });
+      return res.status(403).render("admin-login", { error: "Requête invalide.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: '' });
+    }
+
+    // ── Challenge JS (anti-bot) ────────────────────────────────────────────
+    // Le JS du formulaire doit avoir rempli _jsc avec jsc + ":ok".
+    // Un bot qui ne fait pas tourner JS laisse le champ vide → blocage progressif.
+    {
+      const expectedJsc = req.session.loginJsc;
+      const submittedJsc = String(req.body._jsc || '');
+      req.session.loginJsc = null; // consommer le challenge
+      if (!expectedJsc || submittedJsc !== expectedJsc + ':ok') {
+        const jscIp = (req.ip || '').replace(/^::ffff:/, '');
+        // Compter les échecs JS par IP dans le throttle normal
+        loginThrottle.recordFailure(req.ip);
+        // Après 3 échecs de challenge : bloc temporaire 1h
+        if (loginThrottle.secondsToWait(req.ip) > 60 && jscIp) {
+          addTempBlock(jscIp, 'js_challenge_fail', 3600);
+        }
+        return res.status(403).render("admin-login", { error: "Requête invalide.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: '' });
+      }
     }
 
     // ── Throttle par IP ───────────────────────────────────────────────────
     const key  = req.ip;
     const wait = loginThrottle.secondsToWait(key);
     if (wait > 0) {
-      return res.render("admin-login", { error: `Trop de tentatives. Réessaie dans ${wait}s.`, next: next || "", csrfToken: ensureCsrf(req) });
+      return res.render("admin-login", { error: `Trop de tentatives. Réessaie dans ${wait}s.`, next: next || "", csrfToken: ensureCsrf(req), loginJsc: '' });
     }
 
     const rawUsername = String(req.body.username || "").trim();
@@ -287,16 +320,28 @@ function buildAdminRouter(config) {
     const user = verifyLogin(rawUsername, password);
 
     if (user) {
-      // Succès : reset compteurs, régénérer session (fixation de session)
       loginThrottle.recordSuccess(key);
       resetLoginFailures(rawUsername);
-      const userId = user.id;
+      const userId   = user.id;
+      const nextUrl  = next || (user.isAdmin ? "/ponhgup" : "/favoris");
+
+      // 2FA obligatoire pour les admins si activée
+      if (user.isAdmin && getTotpSetup(userId).enabled) {
+        req.session.regenerate((err) => {
+          if (err) return res.redirect("/ponhgup/85zapnte");
+          req.session.pendingAdminId   = userId;
+          req.session.pendingAdminNext = nextUrl;
+          res.redirect("/ponhgup/85zapnte/2fa");
+        });
+        return;
+      }
+
       req.session.regenerate((err) => {
         if (err) return res.redirect("/ponhgup/85zapnte");
         req.session.userId = userId;
         logConnection(userId, req.ip, req.headers["user-agent"] || "");
         touchLastLogin(userId);
-        return res.redirect(next || (user.isAdmin ? "/ponhgup" : "/favoris"));
+        return res.redirect(nextUrl);
       });
       return;
     }
@@ -323,7 +368,7 @@ function buildAdminRouter(config) {
     }
 
     // Message identique qu'il existe ou non (anti-énumération)
-    res.render("admin-login", { error: "Identifiants incorrects.", next: next || "", csrfToken: ensureCsrf(req) });
+    res.render("admin-login", { error: "Identifiants incorrects.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: '' });
   });
 
   // ── Mot de passe oublié : demande du lien de réinitialisation ─────────
@@ -388,6 +433,139 @@ function buildAdminRouter(config) {
 
     res.render("mot-de-passe-oublie", { csrfToken: ensureCsrf(req), error: null,
       message: "Un mail a été envoyé à votre adresse." });
+  });
+
+  // ── 2FA — saisie du code pendant la connexion admin ───────────────────
+  function _render2fa(req, res, extra = {}) {
+    const userId = req.session.pendingAdminId;
+    const totp   = userId ? getTotpSetup(userId)       : { enabled: false };
+    const email  = userId ? getEmailOtpSetup(userId)   : { enabled: false, email: '' };
+    const mode   = req.session.pending2faMode || (totp.enabled ? 'totp' : 'email');
+    res.render("admin-login-2fa", { csrfToken: ensureCsrf(req), error: null, totpEnabled: totp.enabled, emailOtpEnabled: email.enabled, mode, ...extra });
+  }
+
+  router.get("/85zapnte/2fa", (req, res) => {
+    if (req.user) return res.redirect("/ponhgup");
+    if (!req.session.pendingAdminId) return res.redirect("/ponhgup/85zapnte");
+    // Si l'admin n'a que l'OTP email, envoyer le code automatiquement
+    const userId   = req.session.pendingAdminId;
+    const totp     = getTotpSetup(userId);
+    const emailOtp = getEmailOtpSetup(userId);
+    if (!totp.enabled && emailOtp.enabled && !req.session.pending2faEmailSent) {
+      const code = createEmailOtp(userId);
+      req.session.pending2faEmailSent = true;
+      const user = require('../db').getUserById(userId);
+      sendMail({ to: emailOtp.email, subject: "Code de connexion admin", text: `Code 2FA (valable 10 min) : ${code}` });
+    }
+    _render2fa(req, res);
+  });
+
+  // Envoyer un code par email (action du bouton "Recevoir un code par email")
+  router.post("/85zapnte/2fa/email", (req, res) => {
+    if (req.user) return res.redirect("/ponhgup");
+    if (!req.session.pendingAdminId) return res.redirect("/ponhgup/85zapnte");
+    const userId   = req.session.pendingAdminId;
+    const emailOtp = getEmailOtpSetup(userId);
+    if (!emailOtp.enabled || !emailOtp.email) return res.redirect("/ponhgup/85zapnte/2fa");
+    const code = createEmailOtp(userId);
+    req.session.pending2faMode = 'email';
+    req.session.pending2faEmailSent = true;
+    sendMail({ to: emailOtp.email, subject: "Code de connexion admin", text: `Code 2FA (valable 10 min) : ${code}\n\nSi vous n'êtes pas à l'origine de cette tentative de connexion, changez votre mot de passe immédiatement.` });
+    _render2fa(req, res, { info: `Code envoyé à ${emailOtp.email.replace(/(.{2}).+(@.+)/, '$1***$2')}.` });
+  });
+
+  router.post("/85zapnte/2fa", (req, res) => {
+    if (req.user) return res.redirect("/ponhgup");
+    if (!req.session.pendingAdminId) return res.redirect("/ponhgup/85zapnte");
+
+    const sessionToken = req.session && req.session.csrfToken;
+    const bodyToken    = req.body._csrf;
+    if (!sessionToken || !bodyToken || sessionToken !== bodyToken) {
+      return res.status(403).render("admin-login-2fa", { error: "Requête invalide.", csrfToken: ensureCsrf(req), totpEnabled: false, emailOtpEnabled: false, mode: 'totp' });
+    }
+
+    const ipKey = req.ip;
+    const wait  = loginThrottle.secondsToWait(ipKey);
+    if (wait > 0) {
+      return _render2fa(req, res, { error: `Trop de tentatives. Réessaie dans ${wait}s.` });
+    }
+
+    const userId  = req.session.pendingAdminId;
+    const nextUrl = req.session.pendingAdminNext || "/ponhgup";
+    const code    = String(req.body.code || "").trim();
+    const mode    = String(req.body.mode || 'totp');
+
+    let valid = false;
+    if (mode === 'email') {
+      valid = verifyEmailOtp(userId, code);
+    } else {
+      const { secret } = getTotpSetup(userId);
+      valid = !!(secret && totpVerify(secret, code));
+    }
+
+    if (!valid) {
+      loginThrottle.recordFailure(ipKey);
+      return _render2fa(req, res, { error: "Code invalide." });
+    }
+
+    loginThrottle.recordSuccess(ipKey);
+    req.session.regenerate((err) => {
+      if (err) return res.redirect("/ponhgup/85zapnte");
+      req.session.userId = userId;
+      logConnection(userId, req.ip, req.headers["user-agent"] || "");
+      touchLastLogin(userId);
+      res.redirect(nextUrl);
+    });
+  });
+
+  // ── 2FA — gestion (activation/désactivation) ──────────────────────────
+  router.get("/securite-2fa", requireAdmin, (req, res) => {
+    const totp      = getTotpSetup(req.user.id);
+    const emailOtp  = getEmailOtpSetup(req.user.id);
+    const pendingSecret = req.session.pending2faSecret || null;
+    const uri = pendingSecret ? totpUri(pendingSecret, "Admin", "LeQuizz Admin") : null;
+    const ok  = req.query.ok || null;
+    res.render("admin-securite-2fa", { config, totpEnabled: totp.enabled, emailOtpEnabled: emailOtp.enabled, adminEmail: req.user.email, pendingSecret, uri, error: null, ok, csrfToken: ensureCsrf(req) });
+  });
+
+  router.post("/securite-2fa/start", requireAdmin, (req, res) => {
+    const secret = generateSecret();
+    req.session.pending2faSecret = secret;
+    req.session.save(() => res.redirect("/ponhgup/securite-2fa"));
+  });
+
+  router.post("/securite-2fa/enable", requireAdmin, (req, res) => {
+    const secret = req.session.pending2faSecret;
+    if (!secret) return res.redirect("/ponhgup/securite-2fa");
+    const code = String(req.body.code || "").trim();
+    if (!totpVerify(secret, code)) {
+      const uri = totpUri(secret, "Admin", "LeQuizz Admin");
+      return res.render("admin-securite-2fa", { config, totpEnabled: false, emailOtpEnabled: getEmailOtpSetup(req.user.id).enabled, adminEmail: req.user.email, pendingSecret: secret, uri, error: "Code invalide. Vérifiez que l'heure de votre appareil est correcte.", ok: null, csrfToken: ensureCsrf(req) });
+    }
+    enableTotp(req.user.id, secret);
+    req.session.pending2faSecret = null;
+    req.session.save(() => res.redirect("/ponhgup/securite-2fa?ok=1"));
+  });
+
+  router.post("/securite-2fa/disable", requireAdmin, (req, res) => {
+    const { secret } = getTotpSetup(req.user.id);
+    const code = String(req.body.code || "").trim();
+    if (!secret || !totpVerify(secret, code)) {
+      return res.render("admin-securite-2fa", { config, totpEnabled: true, emailOtpEnabled: getEmailOtpSetup(req.user.id).enabled, adminEmail: req.user.email, pendingSecret: null, uri: null, error: "Code invalide.", ok: null, csrfToken: ensureCsrf(req) });
+    }
+    disableTotp(req.user.id);
+    res.redirect("/ponhgup/securite-2fa?ok=2");
+  });
+
+  // ── OTP email — activer / désactiver ──────────────────────────────────
+  router.post("/securite-2fa/email/enable", requireAdmin, (req, res) => {
+    if (!req.user.email) return res.redirect("/ponhgup/securite-2fa");
+    enableEmailOtp(req.user.id);
+    res.redirect("/ponhgup/securite-2fa?ok=3");
+  });
+  router.post("/securite-2fa/email/disable", requireAdmin, (req, res) => {
+    disableEmailOtp(req.user.id);
+    res.redirect("/ponhgup/securite-2fa?ok=4");
   });
 
   // ── Réinitialisation via le lien reçu par mail ─────────────────────────
@@ -482,13 +660,9 @@ function buildAdminRouter(config) {
       signupThrottle.recordFailure(key);
       return res.render("inscription", { csrfToken: ensureCsrf(req), error: "Les deux mots de passe ne correspondent pas.", blocked: false });
     }
-    if (getUserByUsername(username)) {
+    if (getUserByUsername(username) || getUserByEmail(email)) {
       signupThrottle.recordFailure(key);
-      return res.render("inscription", { csrfToken: ensureCsrf(req), error: "Ce nom d'utilisateur existe déjà.", blocked: false });
-    }
-    if (getUserByEmail(email)) {
-      signupThrottle.recordFailure(key);
-      return res.render("inscription", { csrfToken: ensureCsrf(req), error: "Cette adresse mail est déjà utilisée par un autre profil.", blocked: false });
+      return res.render("inscription", { csrfToken: ensureCsrf(req), error: "Ce pseudo ou cette adresse mail est déjà utilisé.", blocked: false });
     }
 
     signupThrottle.recordSuccess(key);
@@ -1932,11 +2106,17 @@ function buildAdminRouter(config) {
     const idx = games.findIndex(g => g.slug === slug);
     if (idx < 0) return res.redirect("/ponhgup/jeux?error=Jeu+introuvable");
 
-    coverUpload.single("coverfile")(req, res, (uploadErr) => {
+    coverUpload.single("coverfile")(req, res, async (uploadErr) => {
       if (uploadErr) {
         return res.redirect("/ponhgup/jeux?error=" + encodeURIComponent("Erreur image : " + uploadErr.message));
       }
       if (!req.file) return res.redirect("/ponhgup/jeux?error=Aucune+image+reçue");
+
+      try {
+        await sanitizeUpload(req.file);
+      } catch (_e) {
+        return res.redirect("/ponhgup/jeux?error=" + encodeURIComponent("Fichier image invalide."));
+      }
 
       const coversDir = path.join(GAMES_DIR, "covers");
       const ext = path.extname(req.file.filename);

@@ -36,6 +36,7 @@ const {
   recordFormInput,
   setIpPrivate,
   isBlacklisted,
+  addTempBlock,
   getLootboxCount,
   listCodexAuthors,
   getCodexAuthorBySlug,
@@ -309,6 +310,36 @@ app.use((req, res, next) => {
   const ip = (req.ip || '').replace(/^::ffff:/, '');
   if (isBlacklisted(ip)) return res.status(403).end();
   next();
+});
+
+// ── Honeypot : chemins de scan courants → blocage 1h immédiat ─────────────────
+// Aucun humain légitime ne devrait accéder à ces URLs — c'est forcément un
+// scanner automatisé. On répond 404 (ne révèle pas le piège) et on bloque l'IP.
+const _HONEYPOT_RE = new RegExp(
+  '^(/.env(\\..*)?'
+  + '|/.git(/.*)?'
+  + '|/.ssh(/.*)?'
+  + '|/.aws(/.*)?'
+  + '|/.htaccess'
+  + '|/wp-admin(/.*)?'
+  + '|/wp-login\\.php'
+  + '|/wordpress(/.*)?'
+  + '|/phpinfo\\.php'
+  + '|/phpmyadmin(/.*)?'
+  + '|/admin\\.php'
+  + '|/config\\.php'
+  + '|/xmlrpc\\.php'
+  + '|/etc(/passwd|/shadow)?'
+  + '|/proc(/self(/environ)?)?'
+  + '|/actuator(/.*)?'          // Spring Boot recon
+  + '|/api/v1/pods'             // K8s recon
+  + ')$', 'i'
+);
+app.use((req, res, next) => {
+  if (!_HONEYPOT_RE.test(req.path)) return next();
+  const ip = (req.ip || '').replace(/^::ffff:/, '');
+  if (ip) addTempBlock(ip, 'honeypot:' + req.path.slice(0, 60), 3600); // 1h
+  res.status(404).end();
 });
 
 app.use(
