@@ -39,26 +39,41 @@
           }
         }
       %>
+      <%
+        var _threadOnlineState = 0;
+        if (partner.lastActiveAt) {
+          if (_lastActiveDiff < 2 * 60 * 1000)        _threadOnlineState = 1;
+          else if (_lastActiveDiff < 20 * 60 * 1000)  _threadOnlineState = 2;
+        }
+      %>
       <div class="msg-thread-header">
         <a href="/messages" class="msg-thread-back" aria-label="Retour aux messages">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
         </a>
-        <%- include('partials/msg-avatar', { avatarClass: 'msg-thread-avatar', thumb: partnerAvatarThumb, crop: partnerAvatarCrop, color: partner.profileColor, initial: partner.displayName }) %>
+        <div class="msg-list-avatar-wrap<%= _threadOnlineState === 1 ? ' msg-list-avatar-wrap--online' : (_threadOnlineState === 2 ? ' msg-list-avatar-wrap--away' : '') %>">
+          <%- include('partials/msg-avatar', { avatarClass: 'msg-thread-avatar', thumb: partnerAvatarThumb, crop: partnerAvatarCrop, color: partner.profileColor, initial: partner.displayName }) %>
+        </div>
         <div class="msg-thread-identity">
           <a href="/profil/<%= partner.displayName || partner.username %>" class="msg-thread-name">
             <%= partner.displayName %>
             <% if (partner.isAdmin) { %><span class="msg-admin-badge">admin</span><% } %>
           </a>
-          <% if (_lastActiveLabel) { %><span class="msg-thread-lastseen"><%= _lastActiveLabel %></span><% } %>
+          <% if (_lastActiveLabel) { %><span class="msg-thread-lastseen msg-thread-lastseen--desktop"><%= _lastActiveLabel %></span><% } %>
         </div>
+        <%# Dossier : visible desktop, caché mobile (dans volet) %>
         <a href="/messages/<%= partner.id %>/library" class="msg-thread-library-btn" title="Bibliothèque partagée" aria-label="Bibliothèque partagée">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
         </a>
+        <%# Desktop : dropdown classique. Mobile : intercepté → volet droit %>
         <details class="pc-hover-menu msg-thread-options" id="msg-thread-options">
-          <summary class="msg-thread-options-btn" title="Options" aria-label="Options">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+          <summary class="msg-thread-options-btn" id="msg-options-btn" title="Options" aria-label="Options">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </summary>
           <div class="msg-thread-options-menu">
+            <a href="/messages/<%= partner.id %>/library" class="msg-thread-options-item msg-thread-options-item--desktop-only">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+              Bibliothèque partagée
+            </a>
             <button type="button" class="msg-thread-options-item" id="msg-pin-btn" data-conv-id="<%= conv.id %>" data-pinned="<%= convPinned ? '1' : '0' %>">
               <span class="msg-pin-label"><%= convPinned ? 'Désépingler' : 'Épingler' %></span>
             </button>
@@ -70,6 +85,39 @@
           </div>
         </details>
       </div>
+
+      <%# Volet droit mobile ── %>
+      <div class="msg-side-panel" id="msg-side-panel" aria-hidden="true">
+        <div class="msg-side-panel-header">
+          <span class="msg-side-panel-title"><%= partner.displayName %></span>
+          <button type="button" class="msg-side-panel-close" id="msg-side-panel-close" aria-label="Fermer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <nav class="msg-side-panel-body">
+          <a href="/messages/<%= partner.id %>/library" class="msg-side-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+            Bibliothèque partagée
+          </a>
+          <button type="button" class="msg-side-item" id="msg-side-pin-btn" data-conv-id="<%= conv.id %>" data-pinned="<%= convPinned ? '1' : '0' %>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><path d="M12 2l1.5 5.5L19 9l-5 3.5.5 6-2.5-3-2.5 3 .5-6-5-3.5 5.5-1.5z"/></svg>
+            <span class="msg-side-pin-label"><%= convPinned ? 'Désépingler' : 'Épingler' %></span>
+          </button>
+          <button type="button" class="msg-side-item" id="msg-side-mute-btn" data-conv-id="<%= conv.id %>" data-muted="<%= convMuted ? '1' : '0' %>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            <span class="msg-side-mute-label"><%= convMuted ? 'Réactiver les notifications' : 'Sourdine' %></span>
+          </button>
+          <button type="button" class="msg-side-item" id="msg-side-unread-btn" data-conv-id="<%= conv.id %>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Marquer non lu
+          </button>
+          <button type="button" class="msg-side-item msg-side-item--danger" id="msg-side-delete-btn" data-conv-id="<%= conv.id %>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            Supprimer la discussion
+          </button>
+        </nav>
+      </div>
+      <div class="msg-side-backdrop" id="msg-side-backdrop"></div>
 
       <div class="msg-lightbox" id="msg-lightbox" hidden role="dialog" aria-modal="true" aria-label="Image en grand">
         <button type="button" class="msg-lightbox-close" id="msg-lightbox-close" aria-label="Fermer">
@@ -93,7 +141,7 @@
           <% messages.forEach(function(m) { %>
           <% var _ts = new Date(m.created_at).getTime(); %>
           <% if (_prevTs === null || (_ts - _prevTs) >= 2 * 60 * 60 * 1000) { %>
-            <div class="msg-time-divider"><%= new Date(m.created_at).toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) %></div>
+            <div class="msg-time-divider" data-ts="<%= m.created_at %>"><%= new Date(m.created_at).toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) %></div>
           <% } %>
           <% _prevTs = _ts; %>
           <article class="msg-bubble msg-bubble--<%= m.sender_id === currentUser.id ? 'me' : 'them' %><%= (m.sender_id !== currentUser.id && partner.isAdmin) ? ' msg-bubble--admin' : '' %>"
@@ -542,68 +590,137 @@
     });
   }
 
-  // ── Suppression de la discussion ──────────────────────────────────────────
-  var deleteConvBtn = document.getElementById('msg-delete-conv-btn');
-  if (deleteConvBtn) {
-    deleteConvBtn.addEventListener('click', async function () {
-      if (!confirm('Supprimer toute la discussion ? Cette action est définitive pour vous.')) return;
-      var cid = parseInt(this.dataset.convId, 10);
-      var r = await fetch('/messages/conv/' + cid, { method: 'DELETE', headers: { 'Content-Type': 'application/json' } });
+  // ── Volet droit mobile ───────────────────────────────────────────────────
+  var sidePanel   = document.getElementById('msg-side-panel');
+  var sideBackdrop = document.getElementById('msg-side-backdrop');
+  var optionsBtn  = document.getElementById('msg-options-btn');
+
+  function openSidePanel() {
+    if (!sidePanel) return;
+    sidePanel.classList.add('is-open');
+    sideBackdrop.classList.add('is-open');
+    sidePanel.setAttribute('aria-hidden', 'false');
+  }
+  function closeSidePanel() {
+    if (!sidePanel) return;
+    sidePanel.classList.remove('is-open');
+    sideBackdrop.classList.remove('is-open');
+    sidePanel.setAttribute('aria-hidden', 'true');
+  }
+
+  if (optionsBtn) {
+    optionsBtn.addEventListener('click', function(e) {
+      if (window.innerWidth <= 640) {
+        e.preventDefault();
+        // Empêcher <details> de s'ouvrir
+        var det = optionsBtn.closest('details');
+        if (det && det.open) det.open = false;
+        openSidePanel();
+      }
+    });
+  }
+  if (sideBackdrop) sideBackdrop.addEventListener('click', closeSidePanel);
+
+  // ── Actions communes (desktop dropdown + mobile volet) ────────────────────
+  async function doPin(btn) {
+    var cid = parseInt(btn.dataset.convId, 10);
+    var nowPinned = btn.dataset.pinned !== '1';
+    try {
+      await fetch('/messages/conv/' + cid + '/pin', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ pinned: nowPinned }) });
+    } catch(_) {}
+    // Syncer les deux boutons (dropdown + volet)
+    [document.getElementById('msg-pin-btn'), document.getElementById('msg-side-pin-btn')].forEach(function(b) {
+      if (!b) return;
+      b.dataset.pinned = nowPinned ? '1' : '0';
+      var lbl = b.querySelector('.msg-pin-label,.msg-side-pin-label');
+      if (lbl) lbl.textContent = nowPinned ? 'Désépingler' : 'Épingler';
+    });
+  }
+  async function doMute(btn) {
+    var cid = parseInt(btn.dataset.convId, 10);
+    var nowMuted = btn.dataset.muted !== '1';
+    try {
+      await fetch('/messages/conv/' + cid + '/mute', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ muted: nowMuted }) });
+    } catch(_) {}
+    [document.getElementById('msg-mute-btn'), document.getElementById('msg-side-mute-btn')].forEach(function(b) {
+      if (!b) return;
+      b.dataset.muted = nowMuted ? '1' : '0';
+      var lbl = b.querySelector('.msg-mute-label,.msg-side-mute-label');
+      if (lbl) lbl.textContent = nowMuted ? 'Réactiver les notifications' : 'Sourdine';
+    });
+  }
+  async function doMarkUnread(cid) {
+    try {
+      var r = await fetch('/messages/conv/' + cid + '/mark-unread', { method:'POST', headers:{'Content-Type':'application/json'} });
       var data = await r.json();
       if (data.ok) window.location.href = '/messages';
-    });
+    } catch(_) {}
+  }
+  async function doDelete(cid) {
+    if (!confirm('Supprimer toute la discussion ? Cette action est définitive pour vous.')) return;
+    var r = await fetch('/messages/conv/' + cid, { method:'DELETE', headers:{'Content-Type':'application/json'} });
+    var data = await r.json();
+    if (data.ok) window.location.href = '/messages';
   }
 
-  // ── Épingler / sourdine / marquer non lu (menu ⋮) ─────────────────────────
-  // Pas de fermeture programmatique ici : le menu ⋮ réutilise le script
-  // générique .pc-hover-menu (voir nav.js), qui garde son propre état
-  // ouvert/fermé — le ré-ouvrir/fermer nous-mêmes le désynchroniserait.
-  // Un clic ailleurs sur la page le referme déjà (comportement générique).
-  var pinBtn = document.getElementById('msg-pin-btn');
-  if (pinBtn) {
-    pinBtn.addEventListener('click', async function () {
-      var cid = parseInt(this.dataset.convId, 10);
-      var nowPinned = this.dataset.pinned !== '1';
-      try {
-        await fetch('/messages/conv/' + cid + '/pin', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pinned: nowPinned }),
-        });
-      } catch (_) {}
-      this.dataset.pinned = nowPinned ? '1' : '0';
-      this.querySelector('.msg-pin-label').textContent = nowPinned ? 'Désépingler' : 'Épingler';
-    });
-  }
+  ['msg-pin-btn','msg-side-pin-btn'].forEach(function(id) {
+    var b = document.getElementById(id); if (b) b.addEventListener('click', function() { doPin(this); closeSidePanel(); });
+  });
+  ['msg-mute-btn','msg-side-mute-btn'].forEach(function(id) {
+    var b = document.getElementById(id); if (b) b.addEventListener('click', function() { doMute(this); closeSidePanel(); });
+  });
+  ['msg-unread-btn','msg-side-unread-btn'].forEach(function(id) {
+    var b = document.getElementById(id); if (b) b.addEventListener('click', function() { doMarkUnread(parseInt(this.dataset.convId,10)); });
+  });
+  ['msg-delete-conv-btn','msg-side-delete-btn'].forEach(function(id) {
+    var b = document.getElementById(id); if (b) b.addEventListener('click', function() { closeSidePanel(); doDelete(parseInt(this.dataset.convId,10)); });
+  });
 
-  var muteBtn = document.getElementById('msg-mute-btn');
-  if (muteBtn) {
-    muteBtn.addEventListener('click', async function () {
-      var cid = parseInt(this.dataset.convId, 10);
-      var nowMuted = this.dataset.muted !== '1';
-      try {
-        await fetch('/messages/conv/' + cid + '/mute', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ muted: nowMuted }),
-        });
-      } catch (_) {}
-      this.dataset.muted = nowMuted ? '1' : '0';
-      this.querySelector('.msg-mute-label').textContent = nowMuted ? 'Réactiver les notifications' : 'Mettre en sourdine';
-    });
-  }
+  // ── Réactions : touch (mobile) ────────────────────────────────────────────
+  var _lastTap = { id: null, time: 0 };
+  var _longPressTimer = null;
 
-  var unreadBtn = document.getElementById('msg-unread-btn');
-  if (unreadBtn) {
-    unreadBtn.addEventListener('click', async function () {
-      var cid = parseInt(this.dataset.convId, 10);
-      try {
-        var r = await fetch('/messages/conv/' + cid + '/mark-unread', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-        });
-        var data = await r.json();
-        if (data.ok) window.location.href = '/messages';
-      } catch (_) {}
-    });
-  }
+  document.getElementById('msg-thread-messages').addEventListener('touchstart', function(e) {
+    var bubble = e.target.closest('.msg-bubble');
+    if (!bubble) return;
+    var id = parseInt(bubble.dataset.id, 10);
+    var now = Date.now();
+
+    // Double tap → ❤️
+    if (_lastTap.id === id && now - _lastTap.time < 350) {
+      _lastTap = { id: null, time: 0 };
+      clearTimeout(_longPressTimer);
+      e.preventDefault();
+      var existing = bubble.querySelector('.msg-bubble-reaction');
+      var next = (existing && existing.textContent === '❤️') ? '' : '❤️';
+      applyReaction(id, next);
+      fetch('/messages/msg/' + id + '/react', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ emoji: next }) }).catch(function(){});
+      return;
+    }
+    _lastTap = { id: id, time: now };
+
+    // Long press 2s → picker
+    _longPressTimer = setTimeout(function() {
+      reactionTargetId = id;
+      if (reactionPicker) {
+        var rect = bubble.getBoundingClientRect();
+        reactionPicker.hidden = false;
+        var pw = reactionPicker.offsetWidth || 220;
+        var ph = reactionPicker.offsetHeight || 44;
+        var top = Math.min(Math.max(8, rect.top - ph - 8), window.innerHeight - ph - 8);
+        var left = Math.min(Math.max(8, rect.left + rect.width/2 - pw/2), window.innerWidth - pw - 8);
+        reactionPicker.style.top = top + 'px';
+        reactionPicker.style.left = left + 'px';
+      }
+    }, 2000);
+  }, { passive: false });
+
+  document.getElementById('msg-thread-messages').addEventListener('touchend', function() {
+    clearTimeout(_longPressTimer);
+  });
+  document.getElementById('msg-thread-messages').addEventListener('touchmove', function() {
+    clearTimeout(_longPressTimer);
+  }, { passive: true });
 
   // ── SSE ──────────────────────────────────────────────────────────────────
   var lastMsgId = 0;
@@ -751,6 +868,55 @@
 <% } %>
 
 <style>
+/* ── Volet droit mobile ── */
+.msg-side-panel{
+  position:fixed;top:0;right:0;height:100%;width:min(82%,300px);
+  background:var(--card);border-left:1px solid var(--border);
+  z-index:60;display:flex;flex-direction:column;
+  transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);
+  overflow-y:auto;
+}
+.msg-side-panel.is-open{transform:translateX(0)}
+.msg-side-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:59;
+  opacity:0;pointer-events:none;transition:opacity .28s;
+}
+.msg-side-backdrop.is-open{opacity:1;pointer-events:auto}
+.msg-side-panel-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.85rem 1rem;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.msg-side-panel-title{font-weight:700;font-size:1rem;color:var(--fg)}
+.msg-side-panel-close{background:none;border:none;color:var(--muted);cursor:pointer;padding:.3rem;line-height:0}
+.msg-side-panel-close svg{width:20px;height:20px}
+.msg-side-panel-body{display:flex;flex-direction:column;padding:.5rem 0}
+.msg-side-item{
+  display:flex;align-items:center;gap:.85rem;
+  width:100%;text-align:left;background:none;border:none;
+  color:var(--fg);font-size:.92rem;padding:.85rem 1.25rem;
+  text-decoration:none;cursor:pointer;transition:background .12s;
+}
+.msg-side-item:active{background:rgba(255,255,255,.07)}
+.msg-side-item--danger{color:hsl(0,65%,62%)}
+
+/* ── Réaction : bouton visible au survol seulement (desktop) ── */
+.msg-bubble-react-btn{opacity:0;transition:opacity .15s;pointer-events:none}
+@media(hover:hover){
+  .msg-bubble:hover .msg-bubble-react-btn{opacity:1;pointer-events:auto}
+}
+/* Sur mobile : bouton toujours masqué (touch = long press ou double tap) */
+@media(max-width:640px){
+  .msg-bubble-react-btn{display:none}
+  .msg-thread-lastseen--desktop{display:none}
+  .msg-thread-library-btn{display:none}
+  .msg-thread-options-item--desktop-only{display:none}
+  /* dot online dans le header thread */
+  .msg-thread-header .msg-list-avatar-wrap--online::after,
+  .msg-thread-header .msg-list-avatar-wrap--away::after{
+    width:12px;height:12px;bottom:0;right:0;border-width:2px;
+  }
+}
+
 /* ── Badge admin ── */
 .msg-admin-badge{display:inline-block;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:hsl(220,80%,38%);color:#fff;border-radius:4px;padding:.1rem .4rem;margin-left:.45rem;vertical-align:middle;line-height:1.5}
 /* ── Badge partenaire de couple ── */
@@ -911,4 +1077,33 @@
 /* FAB masqué sur desktop */
 @media(min-width:641px){.msg-fab{display:none}}
 </style>
+<script nonce="<%= nonce %>">
+// Conversion timestamps → heure locale de l'appareil
+(function() {
+  var now = new Date();
+  var todayStr = now.toDateString();
+  var yesterdayStr = new Date(now - 864e5).toDateString();
+
+  function fmt(d, type) {
+    var ds = d.toDateString();
+    var time = d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+    if (type === 'divider') {
+      if (ds === todayStr)     return time;
+      if (ds === yesterdayStr) return 'hier\u00a0' + time;
+      return d.toLocaleDateString('fr-FR', {day:'numeric', month:'short'}) + '\u00a0' + time;
+    } else { // list date
+      if (ds === todayStr)     return time;
+      if (ds === yesterdayStr) return 'hier';
+      return d.toLocaleDateString('fr-FR', {day:'numeric', month:'short'});
+    }
+  }
+
+  document.querySelectorAll('[data-ts]').forEach(function(el) {
+    var d = new Date(el.dataset.ts);
+    if (isNaN(d)) return;
+    var type = el.classList.contains('msg-time-divider') ? 'divider' : 'list';
+    el.textContent = fmt(d, type);
+  });
+})();
+</script>
 <%- include('partials/foot') %>
