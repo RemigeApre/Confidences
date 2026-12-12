@@ -11,7 +11,7 @@ const {
   insertMessage, getMessages, markRead, getUnreadCount, setMessageReaction,
   setConversationPinned, setConversationMuted, toggleConversationFav, markConversationUnread,
   addSharedItem, getSharedItems, removeSharedItem,
-  getFriends, getUserById, getFriendshipBetween,
+  getFriends, getUserById, getFirstAdminUser, getFriendshipBetween,
   clearConversation,
   getGalleryImage, getWikiPage, getBdBook,
 } = require("../db");
@@ -209,6 +209,28 @@ function buildRouter(config) {
         isCouplePartner: couplePartnerId ? pId === couplePartnerId : false,
       };
     });
+    // Toujours afficher l'admin en tête si l'utilisateur n'a pas déjà une conv avec lui
+    if (!list.some((c) => c.partnerIsAdmin)) {
+      const admin = getFirstAdminUser();
+      if (admin && admin.id !== uid) {
+        const adminAvatar = resolveAvatar(admin);
+        list.unshift({
+          id: null,
+          partnerId: admin.id,
+          partnerName: admin.displayName,
+          partnerColor: admin.profileColor || null,
+          partnerIsAdmin: true,
+          partnerAvatarThumb: adminAvatar.thumb,
+          partnerAvatarCrop: adminAvatar.crop,
+          partnerLastActiveAt: null,
+          isCouplePartner: false,
+          last_message: null,
+          last_message_at: null,
+          unread_count: 0,
+          _isAdminStub: true,
+        });
+      }
+    }
     if (couplePartnerId) list.sort((a, b) => (b.isCouplePartner ? 1 : 0) - (a.isCouplePartner ? 1 : 0));
     return list;
   }

@@ -255,7 +255,11 @@
     <% } %>
 
     <% var _currentPartnerId = partner ? partner.id : null; %>
-    <% var _allConvsSorted = (convs || []).slice().sort(function(a,b){ return (b.last_message_at||'').localeCompare(a.last_message_at||''); }); %>
+    <% var _allConvsSorted = (convs || []).slice().sort(function(a,b){
+      if (a._isAdminStub) return -1;
+      if (b._isAdminStub) return 1;
+      return (b.last_message_at||'').localeCompare(a.last_message_at||'');
+    }); %>
 
     <% if (!_allConvsSorted.length) { %>
       <p class="msg-list-empty">Aucune conversation pour l'instant.</p>

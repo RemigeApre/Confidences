@@ -1462,6 +1462,11 @@ function listUsers() {
   return db.prepare("SELECT * FROM users ORDER BY id ASC").all().map(rowToUser);
 }
 
+function getFirstAdminUser() {
+  const row = db.prepare("SELECT * FROM users WHERE is_admin = 1 ORDER BY id ASC LIMIT 1").get();
+  return rowToUser(row);
+}
+
 function updateUserPassword(id, passwordHash) {
   db.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?").run(passwordHash, new Date().toISOString(), id);
 }
@@ -7926,6 +7931,7 @@ module.exports = {
   getUserCredentials,
   getUserById,
   listUsers,
+  getFirstAdminUser,
   createUser,
   updateUser,
   updateOwnProfile,
