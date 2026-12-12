@@ -1,4 +1,4 @@
-<%- include('partials/head', { title: partner ? 'Messages : ' + partner.displayName : 'Messages' }) %>
+<%- include('partials/head', { title: partner ? 'Messages : ' + partner.displayName : 'Messages', viewportExtra: 'maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual' }) %>
 <main class="msg-app<% if (partner) { %> msg-app--thread-open<% } %>">
   <%- include('partials/top-nav', { config: config }) %>
 
@@ -1149,12 +1149,13 @@
   .msg-panel-thread{display:none}
   .msg-panel-list{width:100%;border:none;padding:.75rem .9rem}
   /* Thread en plein écran — couvre topbar et tabbar.
-     height utilise --msg-thread-h (mis à jour par visualViewport sur iOS)
-     pour que la barre de composition reste visible quand le clavier est ouvert. */
+     interactive-widget=resizes-visual dans le viewport meta fait que iOS resize
+     nativement quand le clavier s'ouvre → inset:0 suffit, pas besoin de JS. */
   .msg-app--thread-open .msg-panel-thread{
-    display:flex;position:fixed;top:0;left:0;right:0;bottom:auto;
-    height:var(--msg-thread-h,100dvh);z-index:25;background:var(--bg);
+    display:flex;position:fixed;inset:0;z-index:25;background:var(--bg);
   }
+  /* iOS : font-size 1rem (16px) sur le textarea pour empêcher le zoom au tap */
+  .msg-compose-input{font-size:1rem}
   .msg-app--thread-open .mobile-topbar{display:none!important}
   .msg-app--thread-open .mobile-tabbar{display:none!important}
   .msg-app--thread-open .msg-panel-list{display:none}
@@ -1262,19 +1263,6 @@
   // Exposer pour les dividers créés dynamiquement (nouveaux messages)
   window._msgToUtc = toUtc;
   window._msgFmtTs = fmt;
-})();
-
-// ── iOS : visualViewport — maintient la barre de composition visible ─────────
-// Sur iOS Safari, le clavier ne réduit pas window.innerHeight ni 100dvh.
-// window.visualViewport.height reflète la vraie hauteur visible (au-dessus du clavier).
-// On met à jour --msg-thread-h à chaque resize du viewport (clavier ouvert/fermé).
-(function () {
-  if (!window.visualViewport) return;
-  function _updateH() {
-    document.documentElement.style.setProperty('--msg-thread-h', window.visualViewport.height + 'px');
-  }
-  _updateH();
-  window.visualViewport.addEventListener('resize', _updateH);
 })();
 
 // ── Swipe droite pour revenir à la liste des conversations ───────────────────
