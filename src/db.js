@@ -7569,6 +7569,10 @@ function insertMessage(convId, senderId, payload, contentRef) {
   return r.lastInsertRowid;
 }
 
+function getMessageById(id) {
+  return db.prepare('SELECT * FROM messages WHERE id = ?').get(id) || null;
+}
+
 function getMessagesAfter(convId, userId, afterId) {
   const conv = db.prepare('SELECT * FROM conversations WHERE id=?').get(convId);
   if (!conv) return [];
@@ -8272,6 +8276,7 @@ module.exports = {
   logAdminAudit,
   listAdminAudit,
   getFirstUnreadId,
+  getMessageById,
   getMessagesAfter,
   getOrCreateConversation,
   getConversation,

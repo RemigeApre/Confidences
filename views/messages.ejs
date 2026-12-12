@@ -10,7 +10,9 @@
            data-conv-id="<%= conv.id %>"
            data-partner-id="<%= partner.id %>"
            data-my-id="<%= currentUser.id %>"
-           data-partner-is-admin="<%= partner.isAdmin ? '1' : '' %>">
+           data-partner-is-admin="<%= partner.isAdmin ? '1' : '' %>"
+           data-partner-name="<%= partner.displayName %>"
+           data-my-name="<%= currentUser.displayName %>">
       </div>
 
       <%
@@ -102,13 +104,12 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
             Bibliothèque partagée
           </a>
-          <button type="button" class="msg-side-item" id="msg-side-fav-btn" data-conv-id="<%= conv.id %>" data-fav="<%= convFav ? '1' : '0' %>">
+          <button type="button" class="msg-side-item" id="msg-side-fav-btn"
+                  data-conv-id="<%= conv.id %>"
+                  data-fav="<%= convFav ? '1' : '0' %>"
+                  data-pinned="<%= convPinned ? '1' : '0' %>">
             <svg viewBox="0 0 24 24" fill="<%= convFav ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             <span class="msg-side-fav-label"><%= convFav ? 'Retirer des favoris' : 'Ajouter aux favoris' %></span>
-          </button>
-          <button type="button" class="msg-side-item" id="msg-side-pin-btn" data-conv-id="<%= conv.id %>" data-pinned="<%= convPinned ? '1' : '0' %>">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><path d="M12 2l1.5 5.5L19 9l-5 3.5.5 6-2.5-3-2.5 3 .5-6-5-3.5 5.5-1.5z"/></svg>
-            <span class="msg-side-pin-label"><%= convPinned ? 'Désépingler' : 'Épingler' %></span>
           </button>
           <button type="button" class="msg-side-item" id="msg-side-mute-btn" data-conv-id="<%= conv.id %>" data-muted="<%= convMuted ? '1' : '0' %>">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
@@ -165,19 +166,30 @@
           <% if (locals.firstUnreadId && m.id === locals.firstUnreadId) { %>
             <div class="msg-unread-divider" id="msg-first-unread"><span class="msg-unread-divider-label">Nouveau</span></div>
           <% } %>
-          <article class="msg-bubble msg-bubble--<%= m.sender_id === currentUser.id ? 'me' : 'them' %><%= (m.sender_id !== currentUser.id && partner.isAdmin) ? ' msg-bubble--admin' : '' %><%= m.content_ref ? ' msg-bubble--ref-only' : '' %>"
+          <%
+            var _crefParsed = null; var _isReply = false;
+            if (m.content_ref) { try { _crefParsed = JSON.parse(m.content_ref); _isReply = _crefParsed.type === 'reply'; } catch(_e) {} }
+            var _bubbleSender = m.sender_id === currentUser.id ? currentUser.displayName : partner.displayName;
+            var _bubblePayloadShort = (m.payload || '').replace(/"/g, '&quot;').substring(0, 80);
+          %>
+          <article class="msg-bubble msg-bubble--<%= m.sender_id === currentUser.id ? 'me' : 'them' %><%= (m.sender_id !== currentUser.id && partner.isAdmin) ? ' msg-bubble--admin' : '' %><%= (m.content_ref && !_isReply) ? ' msg-bubble--ref-only' : '' %>"
                    data-id="<%= m.id %>" data-ts="<%= m.created_at %>">
             <div class="msg-bubble-inner">
-              <% if (!m.content_ref) { %>
-                <div class="msg-bubble-text"><%- _fmtMsg(m.payload) %></div>
-              <% } %>
               <% if (m.content_ref) { %>
                 <div class="msg-bubble-ref" data-ref="<%= encodeURIComponent(m.content_ref) %>"></div>
+              <% } %>
+              <% if (!m.content_ref || _isReply) { %>
+                <div class="msg-bubble-text"><%- _fmtMsg(m.payload) %></div>
               <% } %>
               <% if (m.reaction) { %><span class="msg-bubble-reaction" data-id="<%= m.id %>"><%= m.reaction %></span><% } %>
             </div>
             <button type="button" class="msg-bubble-react-btn" data-id="<%= m.id %>" aria-label="Réagir" title="Réagir">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M6.5 12c.8 1.2 2 2 3.5 2s2.7-.8 3.5-2"/><circle cx="7.3" cy="8" r=".9" fill="currentColor" stroke="none"/><circle cx="12.7" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button type="button" class="msg-bubble-reply-btn" data-id="<%= m.id %>"
+                    data-sender="<%= _bubbleSender %>" data-text="<%= _bubblePayloadShort %>"
+                    aria-label="Répondre" title="Répondre">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 2 13 6 17"/><path d="M18 4v5a4 4 0 0 1-4 4H2"/></svg>
             </button>
           </article>
           <% }) %>
@@ -192,6 +204,15 @@
 
       <div class="msg-compose-wrap">
         <button type="button" class="msg-new-msg-chip" id="msg-new-msg-chip" hidden>Nouveau message</button>
+        <div class="msg-reply-bar" id="msg-reply-bar" hidden>
+          <div class="msg-reply-bar-content">
+            <span class="msg-reply-bar-sender" id="msg-reply-bar-sender"></span>
+            <span class="msg-reply-bar-text" id="msg-reply-bar-text"></span>
+          </div>
+          <button type="button" class="msg-reply-bar-close" id="msg-reply-bar-close" aria-label="Annuler la réponse">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="15" y2="15"/><line x1="15" y1="5" x2="5" y2="15"/></svg>
+          </button>
+        </div>
         <form class="msg-compose" id="msg-compose" autocomplete="off">
           <textarea class="msg-compose-input" id="msg-compose-input"
                     placeholder="Votre message…" rows="1" maxlength="900"
@@ -275,6 +296,8 @@
   var partnerId      = parseInt(state.partnerId, 10);
   var myId           = parseInt(state.myId, 10);
   var partnerIsAdmin = !!state.partnerIsAdmin;
+  var partnerName    = state.partnerName || '';
+  var myName         = state.myName || '';
 
   function escHtml(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -311,6 +334,15 @@
   };
 
   async function renderContentRef(el, ref) {
+    // Réponse : données embarquées, pas de fetch nécessaire
+    if (ref.type === 'reply') {
+      el.innerHTML =
+        '<div class="msg-bubble-quote">' +
+          '<span class="msg-bubble-quote-sender">' + escHtml(ref.sender || '') + '</span>' +
+          '<span class="msg-bubble-quote-text">' + escHtml((ref.text || '').substring(0, 100)) + '</span>' +
+        '</div>';
+      return;
+    }
     var href = ref.type === 'image' ? '/galerie/' + ref.id
              : ref.type === 'bd'    ? '/bd/' + ref.id
              : '/wiki/' + ref.id;
@@ -410,25 +442,88 @@
       }
     });
 
+    // ── File d'envoi : garantit l'ordre + retry auto à la reconnexion ──────
+    var sendQueue = []; // {text, replyToId, replyRef, pendingEl}
+    var _queueDraining = false;
+
+    function buildPendingBubble(text, replyRef) {
+      var el = document.createElement('article');
+      el.className = 'msg-bubble msg-bubble--me msg-bubble--pending';
+      el.dataset.id = 'pending-' + Date.now();
+      el.dataset.ts = new Date().toISOString();
+      var quoteHtml = '';
+      if (replyRef) {
+        quoteHtml = '<div class="msg-bubble-quote">' +
+          '<span class="msg-bubble-quote-sender">' + escHtml(replyRef.sender || '') + '</span>' +
+          '<span class="msg-bubble-quote-text">' + escHtml((replyRef.text || '').substring(0, 80)) + '</span>' +
+        '</div>';
+      }
+      el.innerHTML =
+        '<div class="msg-bubble-inner">' +
+          quoteHtml +
+          '<div class="msg-bubble-text">' + fmtMsg(text) + '</div>' +
+        '</div>' +
+        '<span class="msg-bubble-pending-icon" aria-label="En attente">' +
+          '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" width="12" height="12"><circle cx="10" cy="10" r="8"/><polyline points="10 6 10 10 13 12"/></svg>' +
+        '</span>';
+      return el;
+    }
+
+    async function drainQueue() {
+      if (_queueDraining || !sendQueue.length) return;
+      _queueDraining = true;
+      while (sendQueue.length > 0) {
+        var item = sendQueue[0];
+        if (item.pendingEl) item.pendingEl.classList.remove('msg-bubble--failed');
+        try {
+          var body = { text: item.text };
+          if (item.replyToId) body.replyToId = item.replyToId;
+          var r = await fetch('/messages/' + partnerId, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          var data = await r.json();
+          if (data.ok) {
+            sendQueue.shift();
+            if (data.msgId > lastMsgId) lastMsgId = data.msgId;
+            if (item.pendingEl && item.pendingEl.parentNode) item.pendingEl.remove();
+            appendBubble(data.msgId, item.text, new Date().toISOString(), true, item.replyRef || null, null);
+          } else {
+            if (item.pendingEl) item.pendingEl.classList.add('msg-bubble--failed');
+            break;
+          }
+        } catch (_) {
+          if (item.pendingEl) item.pendingEl.classList.add('msg-bubble--failed');
+          break;
+        }
+      }
+      _queueDraining = false;
+    }
+
     async function doSend() {
       var text = input.value.trim();
       if (!text) return;
       input.value = '';
       input.style.height = 'auto';
       if (navigator.vibrate) navigator.vibrate(30);
-      try {
-        var r = await fetch('/messages/' + partnerId, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: text }),
-        });
-        var data = await r.json();
-        if (data.ok) {
-          if (data.msgId > lastMsgId) lastMsgId = data.msgId;
-          appendBubble(data.msgId, text, new Date().toISOString(), true, null, null);
-        }
-      } catch (_) {}
+
+      var pendingEl = buildPendingBubble(text, activeReplyRef);
+      var container = document.getElementById('msg-thread-messages');
+      if (container) {
+        var anchor = document.getElementById('msg-typing-indicator');
+        container.insertBefore(pendingEl, anchor);
+        if (isNearBottom()) scrollToBottom();
+        if (newMsgChip) newMsgChip.hidden = true;
+      }
+
+      sendQueue.push({ text: text, replyToId: activeReplyId, replyRef: activeReplyRef, pendingEl: pendingEl });
+      closeReplyBar();
+      drainQueue();
     }
+
+    // Retry automatique dès que la connexion revient
+    window.addEventListener('online', drainQueue);
 
     compose.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -440,6 +535,42 @@
         e.preventDefault();
         doSend();
       }
+    });
+  }
+
+  // ── Réponse à un message ─────────────────────────────────────────────────
+  var activeReplyId  = null;
+  var activeReplyRef = null;
+  var replyBar       = document.getElementById('msg-reply-bar');
+  var replyBarSender = document.getElementById('msg-reply-bar-sender');
+  var replyBarText   = document.getElementById('msg-reply-bar-text');
+  var replyBarClose  = document.getElementById('msg-reply-bar-close');
+
+  function openReplyBar(msgId, senderName, text) {
+    activeReplyId  = msgId;
+    activeReplyRef = { type: 'reply', id: msgId, text: text, sender: senderName };
+    if (replyBarSender) replyBarSender.textContent = senderName;
+    if (replyBarText)   replyBarText.textContent   = text.substring(0, 80);
+    if (replyBar)       replyBar.hidden = false;
+    var inp = document.getElementById('msg-compose-input');
+    if (inp) inp.focus();
+  }
+
+  function closeReplyBar() {
+    activeReplyId  = null;
+    activeReplyRef = null;
+    if (replyBar) replyBar.hidden = true;
+  }
+
+  if (replyBarClose) replyBarClose.addEventListener('click', closeReplyBar);
+
+  // Délégation : click sur n'importe quel bouton reply du fil
+  var threadMessages = document.getElementById('msg-thread-messages');
+  if (threadMessages) {
+    threadMessages.addEventListener('click', function (e) {
+      var btn = e.target.closest('.msg-bubble-reply-btn');
+      if (!btn) return;
+      openReplyBar(parseInt(btn.dataset.id, 10), btn.dataset.sender || '', btn.dataset.text || '');
     });
   }
 
@@ -463,18 +594,25 @@
     if (contentRef) {
       refHtml = '<div class="msg-bubble-ref"></div>';
     }
-    // Texte masqué si contenu partagé (le payload n'est alors qu'un libellé
-    // auto-généré redondant avec le titre déjà affiché par la vignette).
-    var textHtml = contentRef ? '' : '<div class="msg-bubble-text">' + fmtMsg(text) + '</div>';
+    var isReply = contentRef && contentRef.type === 'reply';
+    // Texte masqué si contenu partagé sauf pour les réponses (qui montrent les deux).
+    var textHtml = (!contentRef || isReply) ? '<div class="msg-bubble-text">' + fmtMsg(text) + '</div>' : '';
     var reactionHtml = reaction ? '<span class="msg-bubble-reaction" data-id="' + id + '">' + reaction + '</span>' : '';
+    if (isReply) el.className += ' msg-bubble--ref-only'; // keep layout consistent; overridden by text presence below
+    el.className = el.className.replace(' msg-bubble--ref-only', ''); // reply shows text, don't hide
     el.innerHTML =
       '<div class="msg-bubble-inner">' +
-        textHtml +
         refHtml +
+        textHtml +
         reactionHtml +
       '</div>' +
       '<button type="button" class="msg-bubble-react-btn" data-id="' + id + '" aria-label="Réagir" title="Réagir">' +
         '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M6.5 12c.8 1.2 2 2 3.5 2s2.7-.8 3.5-2"/><circle cx="7.3" cy="8" r=".9" fill="currentColor" stroke="none"/><circle cx="12.7" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>' +
+      '</button>' +
+      '<button type="button" class="msg-bubble-reply-btn" data-id="' + id + '"' +
+        ' data-sender="' + escHtml(isMe ? myName : partnerName) + '" data-text="' + escHtml(text.substring(0, 80)) + '"' +
+        ' aria-label="Répondre" title="Répondre">' +
+        '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 2 13 6 17"/><path d="M18 4v5a4 4 0 0 1-4 4H2"/></svg>' +
       '</button>';
     if (!contentRef && window._msgLinkify) {
       var _tb = el.querySelector('.msg-bubble-text');
@@ -748,6 +886,7 @@
   if (sideFavBtn) {
     sideFavBtn.addEventListener('click', async function() {
       var cid = parseInt(this.dataset.convId, 10);
+      var nowFav = this.dataset.fav !== '1';
       try {
         var r = await fetch('/messages/conv/' + cid + '/fav', { method:'POST', headers:{'Content-Type':'application/json'} });
         var d = await r.json();
@@ -756,32 +895,46 @@
           return;
         }
         if (d.ok) {
-          sideFavBtn.dataset.fav = d.fav ? '1' : '0';
+          nowFav = !!d.fav;
+          sideFavBtn.dataset.fav = nowFav ? '1' : '0';
           var lbl = sideFavBtn.querySelector('.msg-side-fav-label');
-          if (lbl) lbl.textContent = d.fav ? 'Retirer des favoris' : 'Ajouter aux favoris';
+          if (lbl) lbl.textContent = nowFav ? 'Retirer des favoris' : 'Ajouter aux favoris';
           var ico = sideFavBtn.querySelector('svg');
-          if (ico) ico.setAttribute('fill', d.fav ? 'currentColor' : 'none');
+          if (ico) ico.setAttribute('fill', nowFav ? 'currentColor' : 'none');
           // Mettre à jour l'étoile dans la liste
           var listLink = document.querySelector('.msg-list-link[href="/messages/<%= partner.id %>"]');
           if (listLink) {
             var star = listLink.closest('.msg-list-item').querySelector('.msg-list-fav-star');
-            if (d.fav && !star) {
+            if (nowFav && !star) {
               var s = document.createElement('span');
               s.className = 'msg-list-fav-star';
               s.innerHTML = '<svg viewBox="0 0 12 12" fill="currentColor" width="10" height="10"><polygon points="6 1 7.5 4.5 11 4.8 8.5 7 9.3 10.5 6 8.5 2.7 10.5 3.5 7 1 4.8 4.5 4.5"/></svg>';
               var nameEl = listLink.querySelector('.msg-list-name');
               if (nameEl) nameEl.prepend(s);
-            } else if (!d.fav && star) {
+            } else if (!nowFav && star) {
               star.remove();
             }
           }
         }
       } catch(_) {}
+      // Synchroniser l'épinglage avec le favori
+      var nowPinned = nowFav;
+      sideFavBtn.dataset.pinned = nowPinned ? '1' : '0';
+      try {
+        await fetch('/messages/conv/' + cid + '/pin', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ pinned: nowPinned }) });
+      } catch(_) {}
+      // Syncer le bouton pin du dropdown desktop s'il existe
+      var desktopPinBtn = document.getElementById('msg-pin-btn');
+      if (desktopPinBtn) {
+        desktopPinBtn.dataset.pinned = nowPinned ? '1' : '0';
+        var pinLbl = desktopPinBtn.querySelector('.msg-pin-label');
+        if (pinLbl) pinLbl.textContent = nowPinned ? 'Désépingler' : 'Épingler';
+      }
       closeSidePanel();
     });
   }
 
-  ['msg-pin-btn','msg-side-pin-btn'].forEach(function(id) {
+  ['msg-pin-btn'].forEach(function(id) {
     var b = document.getElementById(id); if (b) b.addEventListener('click', function() { doPin(this); closeSidePanel(); });
   });
   ['msg-mute-btn','msg-side-mute-btn'].forEach(function(id) {
@@ -870,7 +1023,7 @@
   // Rattraper les messages manqués quand l'onglet redevient visible (tab switch,
   // veille écran) : le SSE peut avoir été suspendu par le navigateur.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) loadNewMessages();
+    if (!document.hidden) { loadNewMessages(); drainQueue(); }
   });
 
   try {
@@ -1284,6 +1437,12 @@
 .ext-link-modal-btn--trust{background:hsl(220,14%,24%);color:var(--fg)}
 .ext-link-modal-btn--cancel{background:hsl(44,90%,55%);color:#111}
 .ext-link-modal-btn:hover{opacity:.85}
+@media(min-width:641px){
+  /* Retour inutile : la liste reste toujours visible en colonne gauche */
+  .msg-thread-back{display:none}
+  /* Dossier dans le header : déjà dans le dropdown 3-points, pas besoin en double */
+  .msg-thread-library-btn{display:none}
+}
 </style>
 <script nonce="<%= nonce %>">
 // Conversion timestamps → heure locale de l'appareil

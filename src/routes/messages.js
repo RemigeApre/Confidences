@@ -5,6 +5,7 @@ const {
 } = require("../auth");
 const {
   getFirstUnreadId,
+  getMessageById,
   getMessagesAfter,
   getOrCreateConversation, getConversation, getConversations,
   insertMessage, getMessages, markRead, getUnreadCount, setMessageReaction,
@@ -298,13 +299,28 @@ function buildRouter(config) {
     if (!canMessage(uid, partnerId))
       return res.status(403).json({ error: "destinataire invalide" });
 
-    const { text, contentRef } = req.body;
+    const { text, contentRef, replyToId } = req.body;
     const trimmed = typeof text === "string" ? text.trim() : "";
     if (!trimmed) return res.status(400).json({ error: "message vide" });
     if (trimmed.length > 4000) return res.status(400).json({ error: "message trop long" });
 
     const conv = getOrCreateConversation(uid, partnerId);
-    const msgId = insertMessage(conv.id, uid, trimmed, contentRef ? JSON.stringify(contentRef) : null);
+
+    let refJson = contentRef ? JSON.stringify(contentRef) : null;
+    if (!refJson && replyToId) {
+      const refMsg = getMessageById(parseInt(replyToId, 10));
+      if (refMsg && refMsg.conv_id === conv.id) {
+        const refSender = getUserById(refMsg.sender_id);
+        refJson = JSON.stringify({
+          type: "reply",
+          id: refMsg.id,
+          text: (refMsg.payload || "").substring(0, 120),
+          sender: refSender ? refSender.display_name : "?",
+        });
+      }
+    }
+
+    const msgId = insertMessage(conv.id, uid, trimmed, refJson);
 
     if (contentRef && contentRef.type && contentRef.id) {
       addSharedItem(conv.id, contentRef.type, contentRef.id, uid);

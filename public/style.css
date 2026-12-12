@@ -1331,9 +1331,13 @@ a.amis-rp-item-name:hover{text-decoration:underline}
 .msg-list-title{font-size:1.1rem;font-weight:700;margin:0}
 .msg-list-empty{color:var(--muted);font-size:.85rem}
 .msg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}
-.msg-list-item{border-radius:10px;overflow:hidden;border:1px solid var(--border);transition:border-color .15s}
+.msg-list-item{border-radius:10px;overflow:hidden;border:1px solid var(--border);transition:border-color .15s,background .15s}
 .msg-list-item:hover{border-color:var(--muted)}
 .msg-list-item--unread{border-color:var(--accent)}
+.msg-list-item--active{border-color:transparent;background:hsl(217,62%,38%)}
+.msg-list-item--active .msg-list-link{color:#fff}
+.msg-list-item--active .msg-list-date{color:rgba(255,255,255,.65)}
+.msg-list-item--active .msg-list-unread-badge{background:#fff;color:hsl(217,62%,38%)}
 .msg-list-link{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;text-decoration:none;color:var(--fg)}
 .msg-list-avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;color:#fff}.msg-list-avatar--img{overflow:hidden;background:#111}.msg-list-avatar--img img{width:100%;height:100%;object-fit:cover;display:block}
 .msg-list-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}
@@ -1435,22 +1439,46 @@ a.amis-rp-item-name:hover{text-decoration:underline}
 .msg-bubble-reaction{display:inline-flex;align-items:center;justify-content:center;position:absolute;bottom:-.55rem;font-size:.85rem;background:var(--card-bg,hsl(220,15%,18%));border:1px solid var(--border);border-radius:999px;padding:.05rem .3rem;line-height:1.3}
 .msg-bubble--me .msg-bubble-reaction{right:.4rem}
 .msg-bubble--them .msg-bubble-reaction,.msg-bubble--admin .msg-bubble-reaction{left:.4rem}
-.msg-bubble-react-btn{position:absolute;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;border-radius:999px;display:flex;opacity:0;transition:opacity .15s,background .15s,color .15s}
-.msg-bubble-react-btn svg{width:16px;height:16px}
-.msg-bubble-react-btn:hover{color:var(--fg);background:#ffffff14}
+/* Boutons action bulle (réaction + réponse) */
+.msg-bubble-react-btn,.msg-bubble-reply-btn{position:absolute;top:50%;background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;border-radius:999px;display:flex;opacity:0;transition:opacity .15s,background .15s,color .15s}
+.msg-bubble-react-btn{transform:translateY(-50%)}
+.msg-bubble-reply-btn{transform:translateY(-50%)}
+.msg-bubble-react-btn svg,.msg-bubble-reply-btn svg{width:16px;height:16px}
+.msg-bubble-react-btn:hover,.msg-bubble-reply-btn:hover{color:var(--fg);background:#ffffff14}
 .msg-bubble--me .msg-bubble-react-btn{left:-1.9rem}
+.msg-bubble--me .msg-bubble-reply-btn{left:-3.6rem}
 .msg-bubble--them .msg-bubble-react-btn,.msg-bubble--admin .msg-bubble-react-btn{right:-1.9rem}
-.msg-bubble:hover .msg-bubble-react-btn,.msg-bubble-react-btn:focus-visible{opacity:1}
+.msg-bubble--them .msg-bubble-reply-btn,.msg-bubble--admin .msg-bubble-reply-btn{right:-3.6rem}
+.msg-bubble:hover .msg-bubble-react-btn,.msg-bubble-react-btn:focus-visible,
+.msg-bubble:hover .msg-bubble-reply-btn,.msg-bubble-reply-btn:focus-visible{opacity:1}
 .msg-reaction-picker{position:fixed;display:flex;gap:.15rem;background:var(--surface,#1e1e2e);border:1px solid var(--border);border-radius:999px;padding:.3rem .4rem;box-shadow:0 8px 24px #0006;z-index:320}
 .msg-reaction-picker-opt{background:none;border:none;cursor:pointer;font-size:1.05rem;padding:.1rem .25rem;border-radius:999px;line-height:1.3;transition:background .15s,transform .1s}
 .msg-reaction-picker-opt:hover{background:#ffffff14;transform:scale(1.15)}
+/* Bulle citation (réponse à un message) */
+.msg-bubble-quote{display:flex;flex-direction:column;gap:.12rem;border-left:3px solid var(--accent);padding:.3rem .5rem;background:rgba(255,255,255,.06);border-radius:0 6px 6px 0;margin-bottom:.3rem;cursor:pointer}
+.msg-bubble-quote-sender{font-size:.72rem;font-weight:700;color:var(--accent);line-height:1.2}
+.msg-bubble-quote-text{font-size:.78rem;color:var(--muted);line-height:1.3;white-space:pre-wrap;word-break:break-word;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* Barre "En réponse à…" au-dessus de la saisie */
+.msg-reply-bar{display:flex;align-items:center;gap:.5rem;padding:.35rem .8rem;background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.msg-reply-bar-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:.08rem}
+.msg-reply-bar-sender{font-size:.72rem;font-weight:700;color:var(--accent)}
+.msg-reply-bar-text{font-size:.78rem;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.msg-reply-bar-close{background:none;border:none;cursor:pointer;color:var(--muted);padding:.3rem;line-height:0;flex-shrink:0}
+.msg-reply-bar-close:hover{color:var(--fg)}
+.msg-reply-bar-close svg{width:15px;height:15px}
+/* Bulle en attente d'envoi */
+.msg-bubble--pending{opacity:.6}
+.msg-bubble--failed{opacity:.8}
+.msg-bubble-pending-icon{display:flex;align-items:center;justify-content:flex-end;padding:.15rem .5rem .1rem;line-height:0;color:var(--muted)}
+.msg-bubble--failed .msg-bubble-pending-icon{color:hsl(0,80%,55%)}
 @media(max-width:640px){
   /* Pas de hover sur tactile : bouton toujours visible, et cible agrandie
      (recommandation 44px minimum — ici ~38px, meilleur compromis dans une
      ligne de bulle déjà étroite). */
-  .msg-bubble-react-btn{opacity:1;position:static;transform:none;margin-left:.2rem;align-self:flex-end;width:38px;height:38px;justify-content:center;padding:0}
-  .msg-bubble-react-btn svg{width:18px;height:18px}
-  .msg-bubble--me .msg-bubble-react-btn,.msg-bubble--them .msg-bubble-react-btn,.msg-bubble--admin .msg-bubble-react-btn{left:auto;right:auto}
+  .msg-bubble-react-btn,.msg-bubble-reply-btn{opacity:1;position:static;transform:none;margin-left:.2rem;align-self:flex-end;width:38px;height:38px;justify-content:center;padding:0}
+  .msg-bubble-react-btn svg,.msg-bubble-reply-btn svg{width:18px;height:18px}
+  .msg-bubble--me .msg-bubble-react-btn,.msg-bubble--them .msg-bubble-react-btn,.msg-bubble--admin .msg-bubble-react-btn,
+  .msg-bubble--me .msg-bubble-reply-btn,.msg-bubble--them .msg-bubble-reply-btn,.msg-bubble--admin .msg-bubble-reply-btn{left:auto;right:auto}
   .msg-reaction-picker{gap:.3rem;padding:.35rem}
   .msg-reaction-picker-opt{min-width:38px;min-height:38px;display:flex;align-items:center;justify-content:center;font-size:1.15rem}
 }
