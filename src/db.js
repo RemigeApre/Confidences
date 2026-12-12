@@ -3873,6 +3873,12 @@ function _buildClassifyExpr(h) {
       OR lower(user_agent) LIKE '%scrapy%' OR lower(user_agent) LIKE 'java/%'
       OR lower(user_agent) LIKE 'libwww-perl%' THEN 'scraper'
     WHEN lower(user_agent) LIKE '%mozilla/5.0%'
+      AND user_id IS NULL
+      AND path_count > 80 THEN 'scraper'
+    WHEN lower(user_agent) LIKE '%mozilla/5.0%'
+      AND user_id IS NULL
+      AND active_hit_rate > 300 THEN 'scraper'
+    WHEN lower(user_agent) LIKE '%mozilla/5.0%'
       AND lower(user_agent) NOT LIKE '%mobile%'
       AND lower(user_agent) NOT LIKE '%iphone%'
       AND lower(user_agent) NOT LIKE '%android%'
@@ -3920,7 +3926,12 @@ function getIpSummary(hours, page, filters = {}) {
              MAX(CASE WHEN l.is_private = 1 THEN 1 ELSE 0 END) AS is_private,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
              m.manual_type AS manual_type,
-             COALESCE(m.analysed, 0) AS analysed
+             COALESCE(m.analysed, 0) AS analysed,
+             CASE
+               WHEN (julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24 > 0
+               THEN CAST(COUNT(*) AS REAL) / ((julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24)
+               ELSE CAST(COUNT(*) AS REAL) * 60
+             END AS active_hit_rate
       FROM ip_logs l
       LEFT JOIN ip_meta m ON m.ip = l.ip
       WHERE l.created_at >= datetime('now', '-' || ? || ' hours')
@@ -3957,6 +3968,7 @@ function getIpSummary(hours, page, filters = {}) {
       manual_type: r.manual_type || null,
       analysed: !!r.analysed,
       is_private: r.is_private === 1,
+      only_home: !r.paths_raw || r.paths_raw.split(',').filter(p => p && p !== '/').length === 0,
     })),
     total,
     page: pg,
