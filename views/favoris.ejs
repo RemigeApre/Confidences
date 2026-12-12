@@ -26,7 +26,6 @@
       <% } %>
       <div class="ph-profil-info">
         <span class="ph-profil-name"><%= currentUser.displayName %></span>
-        <span class="ph-profil-sub">Voir mon profil public</span>
       </div>
       <svg class="ph-profil-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 4 13 10 7 16"/></svg>
     </a>
@@ -35,7 +34,7 @@
     <div class="ph-coffre-section" id="ph-coffre-section">
 
       <%# Coffre + previews sur la même ligne %>
-      <% var unlockPrev = (unlocks || []).slice(0, 6); %>
+      <% var unlockPrev = (unlocks || []).slice(0, 8); %>
       <div class="ph-coffre-top">
         <div class="ph-lootbox-wrap">
           <button type="button" class="ph-lootbox-btn<%= lootboxCount === 0 ? ' ph-lootbox-btn--empty' : '' %>" id="ph-lootbox-btn" aria-label="Ouvrir une lootbox" <%= lootboxCount === 0 ? 'disabled' : '' %>>
@@ -59,8 +58,8 @@
                 <% if (u.thumb) { %><img src="<%= u.thumb %>" alt="" loading="lazy" /><% } else { %><span>&#127873;</span><% } %>
               </div>
             <% }) %>
-            <% if (unlocks.length > 6) { %>
-              <div class="ph-item-thumb ph-item-thumb--more">+<%= unlocks.length - 6 %></div>
+            <% if (unlocks.length > 8) { %>
+              <div class="ph-item-thumb ph-item-thumb--more">+<%= unlocks.length - 8 %></div>
             <% } %>
           </div>
         <% } %>
@@ -71,23 +70,21 @@
 
     <%# ── Partenaire (si concerné) — avant gestion ── %>
     <% if (locals.partner && partner) { %>
-    <div class="ph-card ph-card--partner">
-      <div class="ph-card-header ph-card-header--partner">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        Partenaire
-      </div>
-      <div class="ph-card-body ph-card-body--partner">
-        <% if (partner.profileImagePath) { %>
-          <img src="<%= partner.profileImagePath %>" alt="" class="ph-partner-avatar" />
-        <% } else { %>
-          <div class="ph-partner-avatar ph-partner-avatar--placeholder">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-          </div>
-        <% } %>
-        <span class="ph-partner-name"><%= partner.displayName %></span>
-        <a href="/couple" class="ph-card-link ph-card-link--partner">Profil commun</a>
-      </div>
-    </div>
+    <%
+      var _partnerSexe = partner.sexe || '';
+      var _partnerRowMod = _partnerSexe === 'femme' ? ' ph-partner-row--f' : (_partnerSexe === 'homme' ? ' ph-partner-row--m' : '');
+    %>
+    <a href="/couple" class="ph-partner-row<%= _partnerRowMod %>">
+      <% if (partner.profileImagePath) { %>
+        <img src="<%= partner.profileImagePath %>" alt="" class="ph-partner-row-avatar" />
+      <% } else { %>
+        <div class="ph-partner-row-avatar ph-partner-row-avatar--placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+        </div>
+      <% } %>
+      <span class="ph-partner-row-name"><%= partner.displayName %></span>
+      <svg class="ph-partner-row-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 4 13 10 7 16"/></svg>
+    </a>
     <% } %>
 
     <%# ── Gestion + Classeurs fusionnés ── %>
