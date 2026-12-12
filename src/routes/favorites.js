@@ -240,6 +240,14 @@ function buildFavoritesRouter(config) {
     const unlocks = getUserUnlocks(req.user.id);
     const lootboxCount = getLootboxCount(req.user.id);
     const partner = req.user.partnerId ? getUserById(req.user.partnerId) : null;
+    let partnerAvatarThumb = null;
+    if (partner && partner.profileImageId) {
+      const pImg = getGalleryImage(partner.profileImageId);
+      if (pImg) {
+        const pPath = (pImg.imagePaths && pImg.imagePaths[0]) || pImg.filename || null;
+        partnerAvatarThumb = pPath ? thumbUrl(pPath) : null;
+      }
+    }
     res.render("favoris", {
       config,
       wikiPages,
@@ -252,6 +260,7 @@ function buildFavoritesRouter(config) {
       unlocks,
       lootboxCount,
       partner,
+      partnerAvatarThumb,
     });
   }
 

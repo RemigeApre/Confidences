@@ -34,7 +34,11 @@
     <div class="ph-coffre-section" id="ph-coffre-section">
 
       <%# Coffre + previews sur la même ligne %>
-      <% var unlockPrev = (unlocks || []).slice(0, 8); %>
+      <%
+        var _unlockTotal = (unlocks || []).length;
+        var _unlockMax = _unlockTotal > 9 ? 8 : (_unlockTotal > 6 ? _unlockTotal : _unlockTotal);
+        var unlockPrev = (unlocks || []).slice(0, _unlockMax);
+      %>
       <div class="ph-coffre-top">
         <div class="ph-lootbox-wrap">
           <button type="button" class="ph-lootbox-btn<%= lootboxCount === 0 ? ' ph-lootbox-btn--empty' : '' %>" id="ph-lootbox-btn" aria-label="Ouvrir une lootbox" <%= lootboxCount === 0 ? 'disabled' : '' %>>
@@ -58,8 +62,8 @@
                 <% if (u.thumb) { %><img src="<%= u.thumb %>" alt="" loading="lazy" /><% } else { %><span>&#127873;</span><% } %>
               </div>
             <% }) %>
-            <% if (unlocks.length > 8) { %>
-              <div class="ph-item-thumb ph-item-thumb--more">+<%= unlocks.length - 8 %></div>
+            <% if (_unlockTotal > 8) { %>
+              <div class="ph-item-thumb ph-item-thumb--more">+<%= _unlockTotal - _unlockMax %></div>
             <% } %>
           </div>
         <% } %>
@@ -75,8 +79,8 @@
       var _partnerRowMod = _partnerSexe === 'femme' ? ' ph-partner-row--f' : (_partnerSexe === 'homme' ? ' ph-partner-row--m' : '');
     %>
     <a href="/couple" class="ph-partner-row<%= _partnerRowMod %>">
-      <% if (partner.profileImagePath) { %>
-        <img src="<%= partner.profileImagePath %>" alt="" class="ph-partner-row-avatar" />
+      <% if (locals.partnerAvatarThumb) { %>
+        <img src="<%= partnerAvatarThumb %>" alt="" class="ph-partner-row-avatar" />
       <% } else { %>
         <div class="ph-partner-row-avatar ph-partner-row-avatar--placeholder">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
