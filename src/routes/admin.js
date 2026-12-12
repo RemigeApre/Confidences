@@ -1972,21 +1972,27 @@ function buildAdminRouter(config) {
   //            lignes de commentaires (# ou ;).
   function _parseIpList(text) {
     const result = [];
+    const _isIp4   = s => /^\d{1,3}(\.\d{1,3}){3}$/.test(s);
+    const _isCidr4 = s => /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(s);
+    const _isIp6   = s => /^[0-9a-fA-F:]{3,39}$/.test(s) && s.includes(':');
+    const _push    = s => { if (_isIp4(s) || _isCidr4(s) || _isIp6(s)) result.push(s); };
+
     for (const rawLine of text.split(/[\r\n]+/)) {
-      // Retire les commentaires (# et ;) et tout ce qui suit un espace
-      const line = rawLine.replace(/[;#].*$/, '').trim();
+      const line = rawLine.trim();
       if (!line) continue;
-      // Sépare les tokens sur espace, virgule, tabulation
-      for (const token of line.split(/[\s,\t]+/)) {
-        const t = token.trim();
-        if (!t) continue;
-        // IP exacte (IPv4)
-        if (/^\d{1,3}(\.\d{1,3}){3}$/.test(t)) { result.push(t); continue; }
-        // CIDR IPv4
-        if (/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(t)) { result.push(t); continue; }
-        // IPv6 simple (exact, pas de CIDR)
-        if (/^[0-9a-fA-F:]{3,39}$/.test(t) && t.includes(':')) { result.push(t); continue; }
+
+      // ── Format Spamhaus NDJSON : {"cidr":"1.2.3.0/24","sblid":"...","rir":"..."}
+      if (line.startsWith('{')) {
+        try { const obj = JSON.parse(line); if (obj.cidr) _push(obj.cidr); } catch(_) {}
+        continue;
       }
+
+      // Retire les commentaires (# et ;)
+      const stripped = line.replace(/[;#].*$/, '').trim();
+      if (!stripped) continue;
+
+      // CSV / liste séparée par espaces, virgules, tabulations
+      for (const token of stripped.split(/[\s,\t]+/)) { _push(token.trim()); }
     }
     return result;
   }
