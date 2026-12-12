@@ -3984,11 +3984,17 @@ function getIpTypeCounts(hours) {
     WITH raw AS (
       SELECT l.ip,
              COUNT(*) AS hits,
+             COUNT(DISTINCT l.path) AS path_count,
              MAX(l.user_agent) AS user_agent,
              MAX(l.user_id) AS user_id,
              MAX(l.referer) AS referer,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
-             m.manual_type AS manual_type
+             m.manual_type AS manual_type,
+             CASE
+               WHEN (julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24 > 0
+               THEN CAST(COUNT(*) AS REAL) / ((julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24)
+               ELSE CAST(COUNT(*) AS REAL) * 60
+             END AS active_hit_rate
       FROM ip_logs l
       LEFT JOIN ip_meta m ON m.ip = l.ip
       WHERE l.created_at >= datetime('now', '-' || ? || ' hours')
@@ -4010,11 +4016,17 @@ function getIpWeeklyChart() {
       SELECT date(l.created_at, 'localtime') AS day,
              l.ip,
              COUNT(*) AS hits,
+             COUNT(DISTINCT l.path) AS path_count,
              MAX(l.user_agent) AS user_agent,
              MAX(l.user_id) AS user_id,
              MAX(l.referer) AS referer,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
-             m.manual_type AS manual_type
+             m.manual_type AS manual_type,
+             CASE
+               WHEN (julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24 > 0
+               THEN CAST(COUNT(*) AS REAL) / ((julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24)
+               ELSE CAST(COUNT(*) AS REAL) * 60
+             END AS active_hit_rate
       FROM ip_logs l
       LEFT JOIN ip_meta m ON m.ip = l.ip
       WHERE l.created_at >= datetime('now', '-7 days')

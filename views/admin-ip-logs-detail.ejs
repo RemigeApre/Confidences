@@ -20,11 +20,11 @@
 .ipd-val.muted{color:rgba(255,255,255,.3);font-style:italic}
 .ipd-flag-img{width:24px;height:18px;border-radius:2px;vertical-align:middle;margin-right:.4rem}
 .ipd-dot-unknown{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;vertical-align:middle;margin-right:.4rem}
-/* ── Log list ── */
+/* ── Log list (colonne principale, mobile uniquement) ── */
 .ipd-section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.3);margin:.5rem 0 .75rem}
 .ipd-empty{color:rgba(255,255,255,.3);font-size:.9rem;text-align:center;padding:3rem 0}
 .ipd-list{display:flex;flex-direction:column;gap:.2rem}
-.ipd-entry{display:flex;align-items:baseline;gap:.65rem;padding:.38rem .6rem;border-radius:7px;transition:background .1s}
+.ipd-entry{display:flex;align-items:baseline;gap:.65rem;padding:.38rem .6rem;border-radius:7px;transition:background .1s;border-left:3px solid var(--sec-col,rgba(255,255,255,.1))}
 .ipd-entry:hover{background:rgba(255,255,255,.025)}
 .ipd-time{font-size:.75rem;color:rgba(255,255,255,.35);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:7rem}
 .ipd-path{font-size:.82rem;color:#e2e8f0;font-family:monospace}
@@ -37,6 +37,24 @@
 .ipd-export-bar{display:flex;align-items:center;gap:.75rem;margin-top:1.5rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.07)}
 .ipd-export-btn{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;padding:.35rem .8rem;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.6);cursor:pointer;transition:background .1s,color .1s;text-decoration:none}
 .ipd-export-btn:hover{background:rgba(255,255,255,.09);color:#e2e8f0}
+/* ── Volet historique droit ────────────────────────────────────────────────── */
+.ipd-history-panel{display:none;position:fixed;right:0;top:var(--adm-nav-h,3.4rem);bottom:0;width:300px;background:linear-gradient(180deg,#16161e 0%,#121218 100%);border-left:1px solid rgba(255,255,255,.07);overflow-y:auto;z-index:4;flex-direction:column}
+@media(min-width:1240px){.ipd-history-panel{display:flex}.ipd-hist-main{display:none}}
+.ipd-hp-head{padding:.75rem 1rem .5rem;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:.6rem;flex-shrink:0}
+.ipd-hp-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.35);flex:1}
+.ipd-hp-total{font-size:.7rem;font-weight:700;color:rgba(255,255,255,.4);font-variant-numeric:tabular-nums}
+.ipd-hp-legend{padding:.5rem 1rem;display:flex;flex-wrap:wrap;gap:.35rem;border-bottom:1px solid rgba(255,255,255,.05);flex-shrink:0}
+.ipd-hp-leg{font-size:.58rem;font-weight:700;padding:.15rem .4rem;border-radius:3px;border-left:3px solid var(--lc);background:rgba(255,255,255,.04);color:rgba(255,255,255,.55);letter-spacing:.03em}
+.ipd-hp-entries{flex:1;overflow-y:auto;padding:.4rem 0 2rem;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
+.ipd-hp-day{font-size:.64rem;font-weight:600;color:rgba(255,255,255,.25);text-transform:capitalize;padding:.5rem 1rem .2rem;border-bottom:1px solid rgba(255,255,255,.04);margin-bottom:.1rem}
+.ipd-hp-entry{display:flex;align-items:center;gap:.45rem;padding:.28rem .6rem .28rem .0rem;border-left:3px solid var(--ec);transition:background .1s;cursor:default}
+.ipd-hp-entry:hover{background:rgba(255,255,255,.03)}
+.ipd-hp-etime{font-size:.62rem;color:rgba(255,255,255,.25);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.5rem;text-align:right;padding-right:.4rem}
+.ipd-hp-epath{font-size:.7rem;color:#cbd5e1;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ipd-hp-user{width:6px;height:6px;border-radius:50%;background:#a78bfa;flex-shrink:0}
+/* Flèche retour */
+.ipd-back{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;color:rgba(255,255,255,.4);text-decoration:none;padding:.25rem .5rem;border-radius:6px;transition:color .1s,background .1s}
+.ipd-back:hover{color:#7dd3fc;background:rgba(99,179,237,.08)}
 /* ── Appareils ── */
 .ipd-devices{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.75rem}
 .ipd-device{display:flex;align-items:center;gap:.75rem;padding:.55rem .8rem;border-radius:8px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025)}
@@ -72,6 +90,25 @@
 
 
 <%
+  // Classifier un chemin en section du site (couleur franche)
+  function _sectionOf(path) {
+    if (!path || path === '/') return { name: 'Accueil', color: '#94a3b8', key: 'home' };
+    var p = path.toLowerCase();
+    if (p.startsWith('/wiki') || p.startsWith('/codex')) return { name: 'Codex', color: '#38bdf8', key: 'codex' };
+    if (p.startsWith('/galeri') || p.startsWith('/gallery') || p.startsWith('/photo')) return { name: 'Galerie', color: '#c084fc', key: 'galerie' };
+    if (p.startsWith('/bd')) return { name: 'BD', color: '#fb923c', key: 'bd' };
+    if (p.startsWith('/quizz') || p.startsWith('/quiz')) return { name: 'Quizz', color: '#34d399', key: 'quizz' };
+    if (p.startsWith('/jeu')) return { name: 'Jeu', color: '#4ade80', key: 'jeu' };
+    if (p.startsWith('/ponhgup') || p.startsWith('/admin')) return { name: 'Admin', color: '#f87171', key: 'admin' };
+    if (p.startsWith('/profil') || p.startsWith('/compte') || p.startsWith('/auth') || p.startsWith('/login')) return { name: 'Compte', color: '#fbbf24', key: 'compte' };
+    return { name: 'Autre', color: 'rgba(255,255,255,.2)', key: 'autre' };
+  }
+  // Sections présentes pour la légende
+  var _secMap = {};
+  detail.forEach(function(r) { var s = _sectionOf(r.path); if (!_secMap[s.key]) _secMap[s.key] = s; });
+  var _sectionsPresent = Object.values(_secMap);
+%>
+<%
   // Agréger les données de la première entrée pour les champs fixes
   var _first = detail[0] || {};
   var _lang  = (_first.accept_language || '').split(',')[0].split(';')[0].trim();
@@ -92,6 +129,7 @@
 
 <div class="ipd-wrap">
   <div class="ipd-header">
+    <a href="/ponhgup/ip-logs" class="ipd-back">&#8592; Retour</a>
     <span class="ipd-ip"><%= ip %></span>
     <span id="ipd-geo-summary" style="font-size:.85rem;color:rgba(255,255,255,.4)">…</span>
     <button class="ipd-copy-profile" id="ipd-copy-profile" style="margin-left:auto">&#10697; Copier le profil</button>
@@ -225,7 +263,8 @@
     <button type="submit" class="ipd-note-submit">Enregistrer</button>
   </form>
 
-  <!-- Historique de navigation -->
+  <!-- Historique de navigation (colonne centrale, masqué en large écran) -->
+  <div class="ipd-hist-main">
   <p class="ipd-section-title" style="margin-top:1.5rem">Historique de navigation</p>
 
   <% if (!detail.length) { %>
@@ -251,7 +290,9 @@
           var _rRefLabel = '';
           if (_rRef) { try { _rRefLabel = new URL(_rRef).hostname.replace(/^www\./, ''); } catch(e) { _rRefLabel = _rRef.slice(0,30); } }
         %>
+          <% var _rSec = _sectionOf(r.path); %>
           <div class="ipd-entry"
+            style="--sec-col:<%- _rSec.color %>"
             data-log-time="<%= r.created_at %>"
             data-log-path="<%= r.path %>"
             data-log-ref="<%= r.referer || '' %>"
@@ -274,7 +315,53 @@
       <button class="ipd-export-btn" id="ipd-export-txt">&#8595; Texte brut</button>
     </div>
   <% } %>
-</div>
+  </div><!-- /ipd-hist-main -->
+</div><!-- /ipd-wrap -->
+
+<!-- Volet historique droit (visible >= 1240px) -->
+<aside class="ipd-history-panel">
+  <div class="ipd-hp-head">
+    <span class="ipd-hp-title">Historique</span>
+    <span class="ipd-hp-total"><%= detail.length %> req.</span>
+  </div>
+  <% if (_sectionsPresent.length > 1) { %>
+  <div class="ipd-hp-legend">
+    <% _sectionsPresent.forEach(function(s) { %>
+    <span class="ipd-hp-leg" style="--lc:<%- s.color %>"><%= s.name %></span>
+    <% }) %>
+  </div>
+  <% } %>
+  <div class="ipd-hp-entries">
+    <% if (!detail.length) { %>
+      <p style="font-size:.72rem;color:rgba(255,255,255,.25);text-align:center;padding:2rem 0">Aucun log</p>
+    <% } else { %>
+      <%
+        var _hpDays = [], _hpDkeys = {};
+        detail.forEach(function(r) {
+          var d = new Date(r.created_at);
+          var key = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+          if (!_hpDkeys[key]) {
+            _hpDkeys[key] = { label: d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' }), rows: [] };
+            _hpDays.push(_hpDkeys[key]);
+          }
+          _hpDkeys[key].rows.push(r);
+        });
+      %>
+      <% _hpDays.forEach(function(day) { %>
+        <div class="ipd-hp-day"><%= day.label %></div>
+        <% day.rows.forEach(function(r) {
+          var _hpSec = _sectionOf(r.path);
+        %>
+        <div class="ipd-hp-entry" style="--ec:<%- _hpSec.color %>" title="<%= r.path %>">
+          <span class="ipd-hp-etime"><%= new Date(r.created_at).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) %></span>
+          <span class="ipd-hp-epath"><%= r.path %></span>
+          <% if (r.user_id) { %><span class="ipd-hp-user" title="Connecté #<%= r.user_id %>"></span><% } %>
+        </div>
+        <% }) %>
+      <% }) %>
+    <% } %>
+  </div>
+</aside>
 
 <script nonce="<%= nonce %>">
 (function() {
