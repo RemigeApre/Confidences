@@ -769,12 +769,17 @@ function buildWikiRouter(config) {
     if (!ref) return fallback;
     try {
       const url = new URL(ref);
-      if (url.pathname === "/wiki") return fallback;
+      // Messagerie : ramener à la conversation exacte
+      if (url.pathname.startsWith("/messages")) return { href: url.pathname, label: "Messages" };
+      // Sommaire avec params de recherche/filtre : les préserver
+      if (url.pathname === "/wiki") return { href: "/wiki" + url.search, label: "Sommaire" };
+      // Toutes les pages (avec éventuels filtres)
       if (url.pathname === "/wiki/tous") return { href: "/wiki/tous" + url.search, label: "Toutes les pages" };
+      // Catégorie
       const m = url.pathname.match(/^\/wiki\/categorie\/([^/]+)$/);
       if (m) {
         const cat = CATEGORIES.find((c) => c.key === m[1]);
-        if (cat) return { href: url.pathname, label: cat.label };
+        if (cat) return { href: url.pathname + url.search, label: cat.label };
       }
     } catch (_) {}
     return fallback;
