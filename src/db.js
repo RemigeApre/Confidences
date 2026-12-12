@@ -7572,6 +7572,13 @@ function getMessages(convId, userId, limit, beforeId) {
   `).all(...params).map((m) => ({ ...m, created_at: toIsoUtc(m.created_at) }));
 }
 
+function getFirstUnreadId(convId, recipientId) {
+  const row = db.prepare(
+    `SELECT id FROM messages WHERE conv_id = ? AND sender_id != ? AND read_at IS NULL ORDER BY id ASC LIMIT 1`
+  ).get(convId, recipientId);
+  return row ? row.id : null;
+}
+
 function markRead(convId, recipientId) {
   const conv = db.prepare('SELECT * FROM conversations WHERE id=?').get(convId);
   if (!conv) return;
@@ -8231,6 +8238,7 @@ module.exports = {
   getFriendshipBetween,
   logAdminAudit,
   listAdminAudit,
+  getFirstUnreadId,
   getMessagesAfter,
   getOrCreateConversation,
   getConversation,

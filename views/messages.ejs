@@ -147,6 +147,9 @@
             <div class="msg-time-divider" data-ts="<%= m.created_at %>"><%= new Date(m.created_at).toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) %></div>
           <% } %>
           <% _prevTs = _ts; %>
+          <% if (locals.firstUnreadId && m.id === locals.firstUnreadId) { %>
+            <div class="msg-unread-divider" id="msg-first-unread">Nouveaux messages</div>
+          <% } %>
           <article class="msg-bubble msg-bubble--<%= m.sender_id === currentUser.id ? 'me' : 'them' %><%= (m.sender_id !== currentUser.id && partner.isAdmin) ? ' msg-bubble--admin' : '' %>"
                    data-id="<%= m.id %>" data-ts="<%= m.created_at %>">
             <div class="msg-bubble-inner">
@@ -843,8 +846,12 @@
     if (body) body.scrollTop = body.scrollHeight;
   }
 
-  // Initial scroll: defer past CSS fixed-layout settle
-  setTimeout(scrollToBottom, 0);
+  // Initial scroll: first unread message, or bottom if everything already read
+  setTimeout(function() {
+    var firstUnread = document.getElementById('msg-first-unread');
+    if (firstUnread) { firstUnread.scrollIntoView({ block: 'start' }); return; }
+    scrollToBottom();
+  }, 0);
 })();
 </script>
 <% } else { %>

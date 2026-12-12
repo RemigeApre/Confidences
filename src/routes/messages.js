@@ -4,6 +4,7 @@ const {
   requireUser, requireUserJson,
 } = require("../auth");
 const {
+  getFirstUnreadId,
   getMessagesAfter,
   getOrCreateConversation, getConversation, getConversations,
   insertMessage, getMessages, markRead, getUnreadCount, setMessageReaction,
@@ -246,6 +247,7 @@ function buildRouter(config) {
     if (!partner || !canMessage(uid, partnerId)) return res.redirect("/messages");
 
     const conv = getOrCreateConversation(uid, partnerId);
+    const firstUnreadId = getFirstUnreadId(conv.id, uid);
     markRead(conv.id, uid);
     // Prévient l'expéditeur, en direct, que ses messages viennent d'être lus
     // (indicateur "Vu" sous son dernier message — voir messages.ejs).
@@ -273,6 +275,7 @@ function buildRouter(config) {
       convMuted: !!(conv.p1_id === uid ? conv.muted_p1 : conv.muted_p2),
       messages: recentMessages.slice().reverse(),
       hasMoreMessages: recentMessages.length === 40,
+      firstUnreadId: firstUnreadId || null,
       navTitle: partner.displayName,
     });
   });
