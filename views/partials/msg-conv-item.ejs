@@ -1,5 +1,5 @@
 <%
-  var _showUnread = c.unread > 0 && !c.muted && !c.partnerIsAdmin;
+  var _showUnread = c.unread > 0 && !c.muted;
   var _rawLa = c.partnerLastActiveAt || null;
   var _onlineState = 0; // 0=hors ligne, 1=vert(<2min), 2=jaune(2-20min)
   if (_rawLa) {
@@ -10,7 +10,7 @@
   }
 %>
 <li class="msg-list-item<%= _showUnread ? ' msg-list-item--unread' : '' %><%= (currentPartnerId && c.partnerId === currentPartnerId) ? ' msg-list-item--active' : '' %>">
-  <% if (c.partnerIsAdmin) { %><div class="msg-admin-banner">Administration</div><% } %>
+  <% if (c.partnerIsAdmin) { %><div class="msg-admin-banner">contact admin</div><% } %>
   <a href="/messages/<%= c.partnerId %>" class="msg-list-link">
     <div class="msg-list-avatar-wrap<%= _onlineState === 1 ? ' msg-list-avatar-wrap--online' : (_onlineState === 2 ? ' msg-list-avatar-wrap--away' : '') %>">
       <%- include('msg-avatar', { avatarClass: 'msg-list-avatar', thumb: c.partnerAvatarThumb, crop: c.partnerAvatarCrop, color: c.partnerColor, initial: c.partnerName }) %>
