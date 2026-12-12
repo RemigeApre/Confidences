@@ -4029,6 +4029,16 @@ function getIpSummary(hours, page, filters = {}) {
   const typeFilter = validTypes.length === 0 ? '' :
     `AND computed_type IN (${validTypes.map(t => `'${t}'`).join(',')})`;
 
+  const _NAV_FILTERS = { home: 'AND has_non_home_path = 0', explored: 'AND has_non_home_path = 1' };
+  const _FLAG_FILTERS = {
+    review:        'AND needs_review = 1',
+    'admin-attempt': 'AND has_admin_attempt = 1',
+    'admin-access':  'AND has_admin_access = 1',
+    'admin-flag':    'AND admin_login_count >= 2',
+  };
+  const navFilter  = _NAV_FILTERS[filters.nav]  || '';
+  const flagFilter = _FLAG_FILTERS[filters.flag] || '';
+
   const cteSql = `
     WITH raw AS (
       SELECT l.ip,
@@ -4065,7 +4075,8 @@ function getIpSummary(hours, page, filters = {}) {
                WHEN (julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24 > 0
                THEN CAST(COUNT(*) AS REAL) / ((julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24)
                ELSE CAST(COUNT(*) AS REAL) * 60
-             END AS active_hit_rate
+             END AS active_hit_rate,
+             MAX(CASE WHEN l.path <> '/' THEN 1 ELSE 0 END) AS has_non_home_path
       FROM ip_logs l
       LEFT JOIN ip_meta m ON m.ip = l.ip
       WHERE l.created_at >= datetime('now', '-' || ? || ' hours')
@@ -4073,10 +4084,12 @@ function getIpSummary(hours, page, filters = {}) {
       GROUP BY l.ip
     ),
     classified AS (SELECT *, ${classifyExpr} AS computed_type FROM raw)
-    SELECT * FROM classified WHERE 1=1 ${typeFilter}`;
+    SELECT * FROM classified WHERE 1=1 ${typeFilter}${navFilter}${flagFilter}`;
 
   const { total } = db.prepare(`SELECT COUNT(*) AS total FROM (${cteSql})`).get(h);
-  const rows = db.prepare(`${cteSql} ORDER BY ${sortCol} ${sortDir} LIMIT ? OFFSET ?`).all(h, IP_SUMMARY_PAGE_SIZE, offset);
+  const rows = filters.noLimit
+    ? db.prepare(`${cteSql} ORDER BY ${sortCol} ${sortDir}`).all(h)
+    : db.prepare(`${cteSql} ORDER BY ${sortCol} ${sortDir} LIMIT ? OFFSET ?`).all(h, IP_SUMMARY_PAGE_SIZE, offset);
 
   const userIds = [...new Set(rows.map(r => r.user_id).filter(Boolean))];
   const userMap = {};

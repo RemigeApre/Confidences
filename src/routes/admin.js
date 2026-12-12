@@ -2038,10 +2038,15 @@ function buildAdminRouter(config) {
     const typesRaw = String(req.query.types || '');
     const VALID = new Set(['confirmed','human','legit','scraper','strange']);
     const types = typesRaw.split(',').map(t => t.trim()).filter(t => VALID.has(t));
-    const { rows: logs, total, pages } = getIpSummary(hours, page, { types, sort, dir });
+    const VALID_NAV  = new Set(['all','home','explored']);
+    const VALID_FLAG = new Set(['all','review','admin-attempt','admin-access','admin-flag']);
+    const nav  = VALID_NAV.has(req.query.nav)   ? req.query.nav   : 'all';
+    const flag = VALID_FLAG.has(req.query.flag)  ? req.query.flag  : 'all';
+    const hasFilter = nav !== 'all' || flag !== 'all';
+    const { rows: logs, total, pages } = getIpSummary(hours, page, { types, sort, dir, nav, flag, noLimit: hasFilter });
     const typeCounts  = getIpTypeCounts(hours);
     const weeklyChart = getIpWeeklyChart();
-    res.render('admin-ip-logs', { config, hours, logs, total, page, pages, types, sort, dir, typeCounts, weeklyChart });
+    res.render('admin-ip-logs', { config, hours, logs, total, page, pages, types, sort, dir, nav, flag, typeCounts, weeklyChart });
   });
 
   router.get('/ip-logs/:ip', requireAdmin, (req, res) => {

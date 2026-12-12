@@ -130,7 +130,9 @@
     <p class="ipl-sb-title">Type</p>
     <%
       var _activeTypes = new (function(){ this._s = new Set(types); this.has = function(t){ return this._s.has(t); }; })();
-      var _baseQ = '?h=' + hours + '&sort=' + sort + '&dir=' + dir;
+      var _navQ  = nav  !== 'all' ? '&nav='  + nav  : '';
+      var _flagQ = flag !== 'all' ? '&flag=' + flag : '';
+      var _baseQ = '?h=' + hours + '&sort=' + sort + '&dir=' + dir + _navQ + _flagQ;
       function _typeLink(t) {
         var cur = types.slice();
         if (t === 'all') return _baseQ;
@@ -152,33 +154,39 @@
 
   <div class="ipl-sb-section">
     <p class="ipl-sb-title">Navigation</p>
+    <%
+      var _navBase = '?h=' + hours + (types.length ? '&types=' + types.join(',') : '') + '&sort=' + sort + '&dir=' + dir + _flagQ;
+    %>
     <div class="ipl-type-filter-wrap">
-      <button class="ipl-filter-btn active" id="ipl-nav-all" data-nav-filter="all">Toutes</button>
-      <button class="ipl-filter-btn" id="ipl-nav-explored" data-nav-filter="explored">
+      <a href="<%= _navBase %>" class="ipl-filter-btn<%= nav === 'all' ? ' active' : '' %>">Toutes</a>
+      <a href="<%= _navBase + '&nav=explored' %>" class="ipl-filter-btn<%= nav === 'explored' ? ' active' : '' %>">
         <span class="ipl-nav-dot ipl-nav-dot--nav" style="margin-right:.3rem"></span>A navigu&eacute;
-      </button>
-      <button class="ipl-filter-btn" id="ipl-nav-home" data-nav-filter="home">
+      </a>
+      <a href="<%= _navBase + '&nav=home' %>" class="ipl-filter-btn<%= nav === 'home' ? ' active' : '' %>">
         <span class="ipl-nav-dot ipl-nav-dot--home" style="margin-right:.3rem"></span>Accueil seul
-      </button>
+      </a>
     </div>
   </div>
 
   <div class="ipl-sb-section">
     <p class="ipl-sb-title">Drapeaux</p>
+    <%
+      var _flagBase = '?h=' + hours + (types.length ? '&types=' + types.join(',') : '') + '&sort=' + sort + '&dir=' + dir + _navQ;
+    %>
     <div class="ipl-type-filter-wrap">
-      <button class="ipl-filter-btn" id="ipl-flag-review" data-flag-filter="review">
+      <a href="<%= _flagBase + '&flag=review' %>" class="ipl-filter-btn<%= flag === 'review' ? ' active' : '' %>">
         <span class="ipl-nav-dot ipl-nav-dot--review" style="margin-right:.3rem"></span>&Agrave; revoir
-      </button>
-      <button class="ipl-filter-btn" id="ipl-flag-admin-attempt" data-flag-filter="admin-attempt">
+      </a>
+      <a href="<%= _flagBase + '&flag=admin-attempt' %>" class="ipl-filter-btn<%= flag === 'admin-attempt' ? ' active' : '' %>">
         <span class="ipl-nav-dot ipl-nav-dot--admin-attempt" style="margin-right:.3rem"></span>Tentative admin
-      </button>
-      <button class="ipl-filter-btn" id="ipl-flag-admin-access" data-flag-filter="admin-access">
+      </a>
+      <a href="<%= _flagBase + '&flag=admin-access' %>" class="ipl-filter-btn<%= flag === 'admin-access' ? ' active' : '' %>">
         <span class="ipl-nav-dot ipl-nav-dot--admin-access" style="margin-right:.3rem"></span>Acc&egrave;s admin
-      </button>
-      <button class="ipl-filter-btn" id="ipl-flag-admin-flag" data-flag-filter="admin-flag">
+      </a>
+      <a href="<%= _flagBase + '&flag=admin-flag' %>" class="ipl-filter-btn<%= flag === 'admin-flag' ? ' active' : '' %>">
         &#128681; Login &times;2+
-      </button>
-      <button class="ipl-filter-btn" id="ipl-flag-clear" data-flag-filter="all">Effacer</button>
+      </a>
+      <a href="<%= _flagBase %>" class="ipl-filter-btn<%= flag === 'all' ? ' active' : '' %>">Effacer</a>
     </div>
   </div>
 
@@ -189,12 +197,19 @@
     </select>
   </div>
 
+  <% if (nav !== 'all' || flag !== 'all') { %>
+  <p class="ipl-sb-count"><%= total %> adresse<%= total !== 1 ? 's' : '' %> (tout affich&eacute;)</p>
+  <% } else { %>
   <p class="ipl-sb-count"><%= total %> adresse<%= total !== 1 ? 's' : '' %> &middot; p.<%= page %>/<%= pages %></p>
+  <% } %>
 </aside>
 
 <div class="ipl-wrap">
   <div class="ipl-toolbar">
     <h1 class="ipl-h1">IP Logger</h1>
+    <% if (nav !== 'all' || flag !== 'all') { %>
+    <button id="ipl-copy-btn" style="font-size:.75rem;padding:.3rem .8rem;border-radius:6px;border:1px solid rgba(125,211,252,.25);background:rgba(125,211,252,.07);color:#7dd3fc;cursor:pointer;transition:background .1s" title="Copier les IPs filtr&eacute;es">Copier les IPs</button>
+    <% } %>
   </div>
 
   <%
@@ -254,7 +269,7 @@
       <tr>
         <%
           var _typesQ = types.length ? '&types=' + types.join(',') : '';
-          var _sbase = '?h=' + hours + _typesQ;
+          var _sbase = '?h=' + hours + _typesQ + _navQ + _flagQ;
           function _sortLink(key) {
             var d = (sort === key && dir === 'asc') ? 'desc' : (sort === key && dir === 'desc') ? 'asc' : 'desc';
             if (key === 'recent' || key === 'hits' || key === 'pages') d = (sort === key && dir === 'desc') ? 'asc' : 'desc';
@@ -351,10 +366,10 @@
   </table>
   <% } %>
 
-  <% if (pages > 1) { %>
+  <% if (pages > 1 && nav === 'all' && flag === 'all') { %>
   <nav class="ipl-pagination" aria-label="Pages">
     <% var baseQ = '?h=' + hours + (types.length ? '&types=' + types.join(',') : '') + '&sort=' + sort + '&dir=' + dir; %>
-    <% if (page > 1) { %><a href="<%= baseQ %>&page=<%= page - 1 %>" class="ipl-pg-btn">&#8592; Préc.</a><% } else { %><span class="ipl-pg-btn ipl-pg-btn--disabled">&#8592; Préc.</span><% } %>
+    <% if (page > 1) { %><a href="<%= baseQ %>&page=<%= page - 1 %>" class="ipl-pg-btn">&#8592; Pr&eacute;c.</a><% } else { %><span class="ipl-pg-btn ipl-pg-btn--disabled">&#8592; Pr&eacute;c.</span><% } %>
     <span class="ipl-pg-info">Page <%= page %> / <%= pages %></span>
     <% if (page < pages) { %><a href="<%= baseQ %>&page=<%= page + 1 %>" class="ipl-pg-btn">Suiv. &#8594;</a><% } else { %><span class="ipl-pg-btn ipl-pg-btn--disabled">Suiv. &#8594;</span><% } %>
   </nav>
@@ -543,47 +558,29 @@
   // ── 5. Filtres client-side ───────────────────────────────────────────────────
 
   var currentCountry = '';
-  var currentNavFilter = 'all'; // 'all' | 'home' | 'explored'
-  var currentFlagFilter = 'all'; // 'all' | 'review' | 'admin-attempt' | 'admin-access' | 'admin-flag'
 
   function applyFilters() {
     rows.forEach(function(r) {
       var countryOk = !currentCountry || r.dataset.country === currentCountry;
-      var navOk = currentNavFilter === 'all'
-        || (currentNavFilter === 'home'     && r.dataset.onlyHome === '1')
-        || (currentNavFilter === 'explored' && r.dataset.onlyHome === '0');
-      var flagOk = currentFlagFilter === 'all'
-        || (currentFlagFilter === 'review'        && r.dataset.needsReview === '1')
-        || (currentFlagFilter === 'admin-attempt' && r.dataset.adminAttempt === '1')
-        || (currentFlagFilter === 'admin-access'  && r.dataset.adminAccess === '1')
-        || (currentFlagFilter === 'admin-flag'    && parseInt(r.dataset.adminLoginCount || '0') >= 2);
-      r.classList.toggle('ipl-row--hidden', !(countryOk && navOk && flagOk));
+      r.classList.toggle('ipl-row--hidden', !countryOk);
     });
   }
 
-  function applyCountryFilter() { applyFilters(); }
-
-  // Boutons filtre navigation
-  document.querySelectorAll('[data-nav-filter]').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      currentNavFilter = btn.dataset.navFilter;
-      document.querySelectorAll('[data-nav-filter]').forEach(function(b) {
-        b.classList.toggle('active', b === btn);
+  // Bouton copier IPs filtrées
+  var copyBtn = document.getElementById('ipl-copy-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function() {
+      var ips = rows.filter(function(r) { return !r.classList.contains('ipl-row--hidden'); })
+                    .map(function(r) { return r.dataset.ip; })
+                    .filter(Boolean)
+                    .join('\n');
+      navigator.clipboard.writeText(ips).then(function() {
+        var orig = copyBtn.textContent;
+        copyBtn.textContent = 'Copié !';
+        setTimeout(function() { copyBtn.textContent = orig; }, 1500);
       });
-      applyFilters();
     });
-  });
-
-  // Boutons filtre drapeaux
-  document.querySelectorAll('[data-flag-filter]').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      currentFlagFilter = btn.dataset.flagFilter;
-      document.querySelectorAll('[data-flag-filter]').forEach(function(b) {
-        b.classList.toggle('active', b === btn);
-      });
-      applyFilters();
-    });
-  });
+  }
 
   // ── 6. Géolocalisation ───────────────────────────────────────────────────
 
