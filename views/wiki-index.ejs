@@ -699,5 +699,81 @@
 
 })();
 </script>
+<script nonce="<%= nonce %>">
+// ── Regroupement familles variantes ─────────────────────────────────────────
+(function() {
+  var list = document.getElementById('wiki-list');
+  if (!list) return;
+
+  // Construire les maps id→card et parentId→[children]
+  var byId = {};
+  var byParent = {};
+  list.querySelectorAll('.wiki-card[data-id]').forEach(function(card) {
+    var id = card.dataset.id;
+    byId[id] = card;
+    var pid = card.dataset.parentId;
+    if (pid) {
+      if (!byParent[pid]) byParent[pid] = [];
+      byParent[pid].push(card);
+    }
+  });
+
+  // Marquer les parents qui ont des enfants
+  Object.keys(byParent).forEach(function(pid) {
+    var parent = byId[pid];
+    if (parent) parent.classList.add('wiki-card--has-variants');
+  });
+
+  // Synchroniser la visibilité d'une famille
+  var _busy = false;
+  function syncFamily(changedCard) {
+    if (_busy) return;
+    var id = changedCard.dataset.id;
+    var pid = changedCard.dataset.parentId;
+
+    // Identifier tous les membres de la famille
+    var family = [];
+    var rootId = pid || id;
+    var root = byId[rootId];
+    if (root) family.push(root);
+    var children = byParent[rootId] || [];
+    children.forEach(function(c) { family.push(c); });
+    if (family.length <= 1) return;
+
+    // Si au moins un membre est visible, rendre tous visibles
+    var anyVisible = family.some(function(c) {
+      return !c.hidden && !c.classList.contains('wiki-page-hidden');
+    });
+
+    _busy = true;
+    family.forEach(function(c) {
+      if (anyVisible) {
+        c.hidden = false;
+        c.classList.remove('wiki-page-hidden');
+      }
+    });
+    _busy = false;
+  }
+
+  // Observer les changements de visibilité
+  var obs = new MutationObserver(function(mutations) {
+    mutations.forEach(function(m) {
+      if (m.type === 'attributes' && (m.attributeName === 'hidden' || m.attributeName === 'class')) {
+        var card = m.target;
+        if (!card.dataset || !card.dataset.id) return;
+        var pid = card.dataset.parentId;
+        if (!pid && !byParent[card.dataset.id]) return; // pas de famille
+        syncFamily(card);
+      }
+    });
+  });
+
+  obs.observe(list, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['hidden', 'class']
+  });
+})();
+</script>
 <%- include('partials/ai-nav', { aiNavPages: locals.aiNavPages || [] }) %>
 <%- include('partials/foot') %>

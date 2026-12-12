@@ -115,6 +115,8 @@
   data-sous-cat="<%= (page.meta && page.meta.sous_cat) || '' %>"
   data-empty="<%= wcIsEmpty ? '1' : '0' %>"
   data-is-sub="<%= page.parentId ? '1' : '0' %>"
+  data-id="<%= page.id %>"
+  <% if (page.parentId) { %>data-parent-id="<%= page.parentId %>"<% } %>
   data-partner-rated="<%= page.partnerReaction ? '1' : '0' %>">
 
   <%
@@ -249,7 +251,10 @@
       <%# ── Bande titre + catégorie (commune aux deux cas) ─────────────── %>
       <div class="wiki-card-accent">
         <p class="wiki-card-title" data-fr="<%= _wcTitleFr %>" data-en="<%= _wcTitleEn %>"><%= _wcTitleFr %></p>
-        <% if (wcShowBadge) { %><span class="wiki-card-accent-label" data-fr="<%= cat ? cat.label : page.category %>" data-en="<%= WC_CAT_EN[page.category] || (cat ? cat.label : page.category) %>"><%= cat ? cat.label : page.category %></span><% } %>
+        <div class="wiki-card-accent-row">
+          <% if (page.parentId) { %><span class="wiki-card-variant-label">Variante</span><% } %>
+          <% if (wcShowBadge) { %><span class="wiki-card-accent-label" data-fr="<%= cat ? cat.label : page.category %>" data-en="<%= WC_CAT_EN[page.category] || (cat ? cat.label : page.category) %>"><%= cat ? cat.label : page.category %></span><% } %>
+        </div>
       </div>
 
     </div><%# /wiki-card-front %>
