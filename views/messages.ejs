@@ -512,6 +512,11 @@
     // concernait que l'ancien dernier message. Il réapparaîtra si/quand le
     // nouveau dernier message (le mien) est lu, via l'événement SSE "seen".
     if (seenIndicator) seenIndicator.hidden = true;
+    // Message du partenaire reçu : l'indicateur de frappe devient obsolète.
+    if (!isMe && typingIndicator) {
+      typingIndicator.hidden = true;
+      clearTimeout(typingTimer);
+    }
     var tsMs = Date.parse(ts);
     if (lastRenderedTs === null || (tsMs - lastRenderedTs) >= 2 * 60 * 60 * 1000) {
       var divider = document.createElement('div');
