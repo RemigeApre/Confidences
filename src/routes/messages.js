@@ -281,9 +281,12 @@ function buildRouter(config) {
     // contacté, mais ce rappel ne concerne pas les admins déjà amis).
     const friendship = getFriendshipBetween(uid, partnerId);
     const isFriendWithPartner = !!(friendship && friendship.status === "accepted");
-    const showAdminNotice = !!partner.isAdmin && !isFriendWithPartner;
 
     const recentMessages = getMessages(conv.id, uid, 25, null);
+    const _oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const _lastMsg = recentMessages.length ? recentMessages[recentMessages.length - 1] : null;
+    const _noRecentAdminMsg = !_lastMsg || new Date(_lastMsg.created_at).getTime() < _oneWeekAgo;
+    const showAdminNotice = !!partner.isAdmin && _noRecentAdminMsg;
     const cpId = req.user.partnerId || null;
     res.render("messages", {
       config,
