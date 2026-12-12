@@ -22,6 +22,7 @@ const buildRacesRouter = require("./routes/races");
 const { buildRouter: buildMessagesRouter } = require("./routes/messages");
 const { sendRecapEmails } = require("./recap");
 const { sendAdminMessageAlerts } = require("./adminMsgAlert");
+const { sendMail } = require("./mailer");
 const { attachUser } = require("./auth");
 const { isFrenchIp } = require("./geo");
 const {
@@ -283,6 +284,7 @@ app.use((req, res, next) => {
   res.set("X-Frame-Options", "DENY");
   res.set("X-Content-Type-Options", "nosniff");
   res.set("Referrer-Policy", "no-referrer-when-downgrade");
+  res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
   if (req.secure) res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
@@ -898,8 +900,25 @@ app.use((req, res, next) => {
   next();
 });
 
+// ── Rate limit spécifique /api/search (20 req/60s par IP) ───────────────────
+// La recherche est coûteuse (5 requêtes SQL full-scan). La limite globale
+// (300/60s) est trop laxiste pour cet endpoint : 20/60s est suffisant pour
+// un usage humain et coupe court à tout abus automatisé.
+const _searchRl = new Map();
+setInterval(() => {
+  const cutoff = Date.now() - _RL_WINDOW_MS;
+  for (const [ip, e] of _searchRl) if (e.windowStart < cutoff) _searchRl.delete(ip);
+}, 5 * 60 * 1000).unref();
+
 // ── Recherche globale multi-section ─────────────────────────────────────────
 app.get("/api/search", function (req, res) {
+  const _sip = ((req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim());
+  if (!_RL_EXEMPT.has(_sip)) {
+    const _now = Date.now(); let _se = _searchRl.get(_sip);
+    if (!_se || _now - _se.windowStart >= _RL_WINDOW_MS) { _se = { count: 1, windowStart: _now }; _searchRl.set(_sip, _se); }
+    else _se.count++;
+    if (_se.count > 20) return res.status(429).json({ results: {} });
+  }
   var q = String(req.query.q || "").trim();
   if (q.length < 2) return res.json({ results: {} });
   // Log la requête de recherche pour l'IP (détection de prompt injection, enum)
@@ -1547,6 +1566,70 @@ setInterval(() => { sendRecapEmails().catch(() => {}); }, 24 * 60 * 60 * 1000);
 // rapport au seuil d'1h, et lancé une première fois au démarrage.
 sendAdminMessageAlerts().catch(() => {});
 setInterval(() => { sendAdminMessageAlerts().catch(() => {}); }, 15 * 60 * 1000);
+
+// ── Surveillance sécurité automatique ────────────────────────────────────────
+// Toutes les 5 min : détecte les patterns suspects dans les logs (burst 404,
+// hits honeypot, tentatives login) et envoie un mail d'alerte si seuil dépassé.
+// Anti-spam : 1 alerte max toutes les 6h (cooldown en mémoire).
+let _lastSecurityAlertAt = 0;
+const _SECURITY_ALERT_COOLDOWN = 6 * 60 * 60 * 1000;
+function _runSecurityWatch() {
+  try {
+    const dest = process.env.ADMIN_ALERT_EMAIL || process.env.SMTP_FROM;
+    if (!dest) return;
+    const now = Date.now();
+    if (now - _lastSecurityAlertAt < _SECURITY_ALERT_COOLDOWN) return;
+    const lines = [];
+
+    // 1. IPs avec beaucoup de 404 sur les 10 dernières minutes
+    try {
+      const rows = db.prepare(
+        `SELECT ip, COUNT(*) AS n FROM ip_logs
+         WHERE status_code = 404 AND created_at >= datetime('now','-10 minutes')
+         GROUP BY ip HAVING n >= 30 ORDER BY n DESC LIMIT 5`
+      ).all();
+      if (rows.length) {
+        lines.push('404 suspects (10 min) :');
+        rows.forEach(r => lines.push(`  ${r.ip} — ${r.n} requêtes`));
+      }
+    } catch (_) {}
+
+    // 2. Pics de honeypot (blocs temporaires récents, reason = honeypot:*)
+    try {
+      const rows = db.prepare(
+        `SELECT ip, reason FROM ip_blacklist
+         WHERE reason LIKE 'honeypot:%' AND expires_at > datetime('now') AND expires_at <= datetime('now','+1 hour')
+         ORDER BY expires_at DESC LIMIT 10`
+      ).all();
+      if (rows.length) {
+        lines.push(`Honeypot : ${rows.length} IP(s) bloquée(s) dans la dernière heure`);
+        rows.slice(0, 5).forEach(r => lines.push(`  ${r.ip} (${r.reason})`));
+      }
+    } catch (_) {}
+
+    // 3. Comptes ciblés par brute-force (>= 5 échecs récents)
+    try {
+      const rows = db.prepare(
+        `SELECT username, count FROM login_failures
+         WHERE last_at >= datetime('now','-10 minutes') AND count >= 5
+         ORDER BY count DESC LIMIT 5`
+      ).all();
+      if (rows.length) {
+        lines.push('Brute-force login (10 min) :');
+        rows.forEach(r => lines.push(`  ${r.username} — ${r.count} échecs`));
+      }
+    } catch (_) {}
+
+    if (!lines.length) return;
+    _lastSecurityAlertAt = now;
+    sendMail({
+      to: dest,
+      subject: '[Confidences] Alerte sécurité — activité suspecte',
+      text: ['Activité suspecte détectée :', '', ...lines, '', `Heure : ${new Date().toISOString()}`].join('\n'),
+    }).catch(() => {});
+  } catch (_) {}
+}
+setInterval(_runSecurityWatch, 5 * 60 * 1000).unref();
 
 // Lien de désinscription du récap mail — pas de login requis (cliqué depuis
 // un mail, potentiellement sur un autre appareil) : le token identifie le

@@ -3987,7 +3987,6 @@ try {
 
 // Hash court (8 chars) dérivé du User-Agent pour distinguer les appareils
 // d'une même IP. Pas cryptographique — juste un discriminant stable.
-const _crypto = require('crypto');
 function _deviceKey(ua) {
   if (!ua) return '';
   return _crypto.createHash('sha1').update(ua).digest('hex').slice(0, 8);
