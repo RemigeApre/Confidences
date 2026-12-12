@@ -3844,7 +3844,7 @@ function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secCh
 
 const IP_SUMMARY_PAGE_SIZE = 25;
 
-const _VALID_IP_TYPES = new Set(['all','confirmed','human','legit','scraper','strange']);
+const _VALID_IP_TYPES = new Set(['all','confirmed','human','legit','scraper','strange','ai']);
 const _SORT_COLS = { hits:'hits', pages:'path_count', ip:'ip', analysed:'analysed', type:'computed_type', recent:'last_seen' };
 
 // Génère l'expression CASE SQL de classification UA.
@@ -3853,8 +3853,10 @@ function _buildClassifyExpr(h) {
   return `CASE
     WHEN has_span_referer = 1 THEN 'scraper'
     WHEN user_id IS NOT NULL  THEN 'confirmed'
-    WHEN manual_type IN ('strange','scraper','legit','human','confirmed') THEN manual_type
+    WHEN manual_type IN ('strange','scraper','legit','human','confirmed','ai') THEN manual_type
     WHEN manual_type IS NOT NULL THEN 'scraper'
+    WHEN has_scan_path = 1 THEN 'strange'
+    WHEN has_llms_path = 1 THEN 'ai'
     WHEN referer <> '' AND referer NOT LIKE 'http://%' AND referer NOT LIKE 'https://%' THEN 'strange'
     WHEN lower(user_agent) LIKE '%googlebot%' OR lower(user_agent) LIKE '%bingbot%'
       OR lower(user_agent) LIKE '%ahrefsbot%' OR lower(user_agent) LIKE '%semrushbot%'
@@ -3927,6 +3929,12 @@ function getIpSummary(hours, page, filters = {}) {
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
              MAX(CASE WHEN l.path = '/ponhgup' THEN 1 ELSE 0 END) AS has_admin_attempt,
              MAX(CASE WHEN l.path LIKE '/ponhgup/%' THEN 1 ELSE 0 END) AS has_admin_access,
+             MAX(CASE WHEN l.path LIKE '/llms%' THEN 1 ELSE 0 END) AS has_llms_path,
+             MAX(CASE WHEN l.path LIKE '/.aws/%' OR l.path LIKE '/.env%' OR l.path LIKE '/.git/%'
+                       OR l.path LIKE '/etc/%' OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
+                       OR l.path LIKE '/phpmyadmin%' OR l.path LIKE '/.htaccess%'
+                       OR l.path LIKE '/config.php%' OR l.path LIKE '/xmlrpc.php%'
+                  THEN 1 ELSE 0 END) AS has_scan_path,
              m.manual_type AS manual_type,
              COALESCE(m.analysed, 0) AS analysed,
              CASE
@@ -3993,6 +4001,12 @@ function getIpTypeCounts(hours) {
              MAX(l.user_id) AS user_id,
              MAX(l.referer) AS referer,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
+             MAX(CASE WHEN l.path LIKE '/llms%' THEN 1 ELSE 0 END) AS has_llms_path,
+             MAX(CASE WHEN l.path LIKE '/.aws/%' OR l.path LIKE '/.env%' OR l.path LIKE '/.git/%'
+                       OR l.path LIKE '/etc/%' OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
+                       OR l.path LIKE '/phpmyadmin%' OR l.path LIKE '/.htaccess%'
+                       OR l.path LIKE '/config.php%' OR l.path LIKE '/xmlrpc.php%'
+                  THEN 1 ELSE 0 END) AS has_scan_path,
              m.manual_type AS manual_type,
              CASE
                WHEN (julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24 > 0
@@ -4007,7 +4021,7 @@ function getIpTypeCounts(hours) {
     classified AS (SELECT *, ${classifyExpr} AS computed_type FROM raw)
     SELECT computed_type, COUNT(*) AS cnt FROM classified GROUP BY computed_type
   `).all(h);
-  const counts = { human: 0, confirmed: 0, legit: 0, scraper: 0, strange: 0 };
+  const counts = { human: 0, confirmed: 0, legit: 0, scraper: 0, strange: 0, ai: 0 };
   for (const r of rows) if (r.computed_type in counts) counts[r.computed_type] = r.cnt;
   return counts;
 }
@@ -4025,6 +4039,12 @@ function getIpWeeklyChart() {
              MAX(l.user_id) AS user_id,
              MAX(l.referer) AS referer,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
+             MAX(CASE WHEN l.path LIKE '/llms%' THEN 1 ELSE 0 END) AS has_llms_path,
+             MAX(CASE WHEN l.path LIKE '/.aws/%' OR l.path LIKE '/.env%' OR l.path LIKE '/.git/%'
+                       OR l.path LIKE '/etc/%' OR l.path LIKE '/wp-admin%' OR l.path LIKE '/phpinfo%'
+                       OR l.path LIKE '/phpmyadmin%' OR l.path LIKE '/.htaccess%'
+                       OR l.path LIKE '/config.php%' OR l.path LIKE '/xmlrpc.php%'
+                  THEN 1 ELSE 0 END) AS has_scan_path,
              m.manual_type AS manual_type,
              CASE
                WHEN (julianday(MAX(l.created_at)) - julianday(MIN(l.created_at))) * 24 > 0
