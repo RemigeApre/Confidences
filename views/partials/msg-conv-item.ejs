@@ -1,22 +1,24 @@
 <%
   var _showUnread = c.unread > 0 && !c.muted && !c.partnerIsAdmin;
   var _rawLa = c.partnerLastActiveAt || null;
-  var _isOnline = false;
+  var _onlineState = 0; // 0=hors ligne, 1=vert(<2min), 2=jaune(2-20min)
   if (_rawLa) {
     var _laIso = _rawLa.indexOf('T') === -1 ? _rawLa.replace(' ', 'T') + 'Z' : _rawLa;
-    _isOnline = (Date.now() - new Date(_laIso).getTime()) < 2 * 60 * 1000;
+    var _laDiff = Date.now() - new Date(_laIso).getTime();
+    if (_laDiff < 2 * 60 * 1000)       _onlineState = 1;
+    else if (_laDiff < 20 * 60 * 1000) _onlineState = 2;
   }
 %>
 <li class="msg-list-item<%= _showUnread ? ' msg-list-item--unread' : '' %><%= (currentPartnerId && c.partnerId === currentPartnerId) ? ' msg-list-item--active' : '' %>">
+  <% if (c.partnerIsAdmin) { %><div class="msg-admin-banner">Administration</div><% } %>
   <a href="/messages/<%= c.partnerId %>" class="msg-list-link">
-    <div class="msg-list-avatar-wrap<%= _isOnline ? ' msg-list-avatar-wrap--online' : '' %>">
+    <div class="msg-list-avatar-wrap<%= _onlineState === 1 ? ' msg-list-avatar-wrap--online' : (_onlineState === 2 ? ' msg-list-avatar-wrap--away' : '') %>">
       <%- include('msg-avatar', { avatarClass: 'msg-list-avatar', thumb: c.partnerAvatarThumb, crop: c.partnerAvatarCrop, color: c.partnerColor, initial: c.partnerName }) %>
     </div>
     <div class="msg-list-info">
       <span class="msg-list-name">
         <% if (c.pinned && !c.partnerIsAdmin) { %><svg class="msg-list-pin-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.5 5.5L19 9l-5 3.5.5 6-2.5-3-2.5 3 .5-6-5-3.5 5.5-1.5z"/></svg><% } %>
         <%= c.partnerName %>
-        <% if (c.partnerIsAdmin) { %><span class="msg-admin-badge">admin</span><% } %>
         <% if (c.isCouplePartner) { %><span class="msg-couple-badge">partenaire</span><% } %>
       </span>
       <span class="msg-list-date"><%= new Date(c.last_message_at).toLocaleDateString('fr-FR', {day:'numeric',month:'short'}) %></span>

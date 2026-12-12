@@ -162,29 +162,16 @@
     <% } %>
 
     <% var _currentPartnerId = partner ? partner.id : null; %>
-    <% var _adminConvs = (convs || []).filter(function (c) { return c.partnerIsAdmin; }); %>
-    <% var _normalConvs = (convs || []).filter(function (c) { return !c.partnerIsAdmin; }); %>
+    <% var _allConvsSorted = (convs || []).slice().sort(function(a,b){ return (b.last_message_at||'').localeCompare(a.last_message_at||''); }); %>
 
-    <% if (!convs || !convs.length) { %>
+    <% if (!_allConvsSorted.length) { %>
       <p class="msg-list-empty">Aucune conversation pour l'instant.</p>
     <% } else { %>
-      <% if (_adminConvs.length) { %>
-      <div class="msg-admin-section">
-        <div class="msg-admin-section-label">Administration</div>
-        <ul class="msg-list">
-          <% _adminConvs.forEach(function (c) { %>
-            <%- include('partials/msg-conv-item', { c: c, currentPartnerId: _currentPartnerId }) %>
-          <% }) %>
-        </ul>
-      </div>
-      <% } %>
-      <% if (_normalConvs.length) { %>
       <ul class="msg-list">
-        <% _normalConvs.forEach(function (c) { %>
+        <% _allConvsSorted.forEach(function (c) { %>
           <%- include('partials/msg-conv-item', { c: c, currentPartnerId: _currentPartnerId }) %>
         <% }) %>
       </ul>
-      <% } %>
     <% } %>
   </div>
 
@@ -801,13 +788,22 @@
 /* Active conv highlight */
 .msg-list-item--active,.msg-list-item--active:hover{background:hsl(250,30%,16%);border-color:var(--accent)!important}
 
-/* ── Wrapper avatar + dot ── */
+/* ── Wrapper avatar + dot online/away ── */
 .msg-list-avatar-wrap{position:relative;flex-shrink:0}
-.msg-list-avatar-wrap--online::after{
+.msg-list-avatar-wrap--online::after,
+.msg-list-avatar-wrap--away::after{
   content:'';position:absolute;bottom:1px;right:1px;
-  width:9px;height:9px;border-radius:50%;
-  background:hsl(140,70%,45%);
-  border:2px solid var(--bg);
+  width:9px;height:9px;border-radius:50%;border:2px solid var(--bg);
+}
+.msg-list-avatar-wrap--online::after{background:hsl(140,70%,45%)}
+.msg-list-avatar-wrap--away::after{background:hsl(44,90%,52%)}
+
+/* ── Bandeau admin intégré ── */
+.msg-admin-banner{
+  font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
+  color:hsl(220,70%,70%);background:hsl(220,45%,14%);
+  text-align:center;padding:.18rem .5rem;
+  border-radius:10px 10px 0 0;border-bottom:1px solid hsl(220,45%,22%);
 }
 
 /* Mobile: single-panel */
@@ -822,19 +818,18 @@
   .msg-compose{padding:.5rem .75rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom));position:relative;z-index:5;background:var(--bg)}
   .msg-bubble{max-width:88%}
 
-  /* 1. FAB "+" nouvelle discussion */
+  /* 1. FAB "+" nouvelle discussion — centré, légèrement plus haut */
   .msg-fab{
     display:flex;align-items:center;justify-content:center;
-    position:fixed;bottom:calc(4rem + env(safe-area-inset-bottom));right:1rem;
+    position:fixed;bottom:calc(5.5rem + env(safe-area-inset-bottom));right:1.1rem;
     width:52px;height:52px;border-radius:50%;
     background:var(--accent);color:#fff;
-    font-size:1.6rem;font-weight:300;line-height:1;
+    font-size:2rem;font-weight:300;line-height:52px;padding:0;
     border:none;cursor:pointer;z-index:40;
     box-shadow:0 4px 16px rgba(0,0,0,.4);
   }
   .msg-app--thread-open .msg-fab{display:none}
   .msg-new-conv{display:none}
-  /* Quand msg-new-conv est ouvert via le FAB, on le réaffiche en overlay bas */
   .msg-new-conv[open]{
     display:block;position:fixed;left:0;right:0;
     bottom:calc(4rem + env(safe-area-inset-bottom));
@@ -845,22 +840,17 @@
   }
   .msg-new-conv[open] > summary{display:none}
 
-  /* 2. Section admin : centrée + en bas */
-  .msg-admin-section{order:10;margin-top:.5rem;border-top:1px solid var(--border);padding-top:.75rem}
-  .msg-admin-section-label{text-align:center;font-weight:700}
-  .msg-panel-list{display:flex;flex-direction:column}
-  .msg-list{order:1}
-
-  /* 4. Nom + date sur la même ligne */
-  .msg-list-info{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex:1;min-width:0}
-  .msg-list-name{font-size:.88rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 1. Nom + date sur la même ligne */
+  .msg-list-info{flex-direction:row;align-items:center;justify-content:space-between;gap:.5rem}
+  .msg-list-name{font-size:1rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .msg-list-date{font-size:.72rem;color:var(--muted);white-space:nowrap;flex-shrink:0}
 
-  /* 5. Avatar carré (pas cercle), radius aligné avec l'item */
-  .msg-list-avatar,.msg-list-avatar--img{border-radius:8px;width:46px;height:46px}
-  .msg-list-avatar-wrap--online::after{bottom:2px;right:2px;width:11px;height:11px;border-width:2px}
+  /* Avatar carré */
+  .msg-list-avatar,.msg-list-avatar--img{border-radius:8px;width:48px;height:48px}
+  .msg-list-avatar-wrap--online::after,
+  .msg-list-avatar-wrap--away::after{bottom:2px;right:2px;width:11px;height:11px;border-width:2px}
 
-  /* 6. Rectangle bleu pour messages non lus */
+  /* Rectangle bleu pour messages non lus */
   .msg-list-item--unread{background:hsl(220,45%,14%);border-color:hsl(220,55%,35%)}
   .msg-list-item--unread:hover{border-color:hsl(220,55%,45%)}
   .msg-list-item--unread .msg-list-name{color:#fff}
