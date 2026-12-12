@@ -378,7 +378,7 @@
   if (compose) {
     input.addEventListener('input', function () {
       this.style.height = 'auto';
-      this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+      this.style.height = Math.min(this.scrollHeight, window.innerWidth <= 640 ? 92 : 160) + 'px';
       var now = Date.now();
       if (now - lastTypingSent > 2000) {
         sendTyping();
@@ -391,6 +391,7 @@
       if (!text) return;
       input.value = '';
       input.style.height = 'auto';
+      if (navigator.vibrate) navigator.vibrate(30);
       try {
         var r = await fetch('/messages/' + partnerId, {
           method: 'POST',
@@ -451,6 +452,10 @@
       '<button type="button" class="msg-bubble-react-btn" data-id="' + id + '" aria-label="Réagir" title="Réagir">' +
         '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M6.5 12c.8 1.2 2 2 3.5 2s2.7-.8 3.5-2"/><circle cx="7.3" cy="8" r=".9" fill="currentColor" stroke="none"/><circle cx="12.7" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>' +
       '</button>';
+    if (!contentRef && window._msgLinkify) {
+      var _tb = el.querySelector('.msg-bubble-text');
+      if (_tb) window._msgLinkify(_tb);
+    }
     if (contentRef) {
       try { renderContentRef(el.querySelector('.msg-bubble-ref'), contentRef); } catch (_) {}
     }
@@ -1143,9 +1148,12 @@
   .msg-app{max-width:100%;border:none}
   .msg-panel-thread{display:none}
   .msg-panel-list{width:100%;border:none;padding:.75rem .9rem}
-  /* Thread en plein écran — couvre topbar et tabbar */
+  /* Thread en plein écran — couvre topbar et tabbar.
+     height utilise --msg-thread-h (mis à jour par visualViewport sur iOS)
+     pour que la barre de composition reste visible quand le clavier est ouvert. */
   .msg-app--thread-open .msg-panel-thread{
-    display:flex;position:fixed;inset:0;z-index:25;background:var(--bg);
+    display:flex;position:fixed;top:0;left:0;right:0;bottom:auto;
+    height:var(--msg-thread-h,100dvh);z-index:25;background:var(--bg);
   }
   .msg-app--thread-open .mobile-topbar{display:none!important}
   .msg-app--thread-open .mobile-tabbar{display:none!important}
@@ -1192,6 +1200,25 @@
 
 /* FAB masqué sur desktop */
 @media(min-width:641px){.msg-fab{display:none}}
+/* ── Lien externe dans les bulles ── */
+.msg-ext-link{color:rgba(255,255,255,.85);text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);cursor:pointer;word-break:break-all}
+.msg-bubble--them .msg-ext-link,.msg-bubble--admin .msg-ext-link{color:hsl(214,80%,72%);text-decoration-color:hsl(214,60%,45%)}
+/* ── Modale lien externe ── */
+.ext-link-modal{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:1rem}
+.ext-link-modal[hidden]{display:none}
+.ext-link-modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.72)}
+.ext-link-modal-box{position:relative;z-index:1;background:hsl(220,14%,16%);border:1px solid var(--border);border-radius:14px;padding:1.4rem;max-width:360px;width:100%}
+.ext-link-modal-header{display:flex;align-items:center;gap:.7rem;margin-bottom:.7rem}
+.ext-link-modal-header svg{flex-shrink:0;color:hsl(44,90%,55%)}
+.ext-link-modal-title{font-size:.95rem;font-weight:700;color:hsl(44,90%,60%)}
+.ext-link-modal-warn{font-size:.82rem;color:var(--muted);line-height:1.55;margin-bottom:.8rem}
+.ext-link-modal-url{font-size:.72rem;color:var(--fg);background:hsl(220,14%,11%);border:1px solid var(--border);border-radius:7px;padding:.4rem .65rem;word-break:break-all;margin-bottom:1rem;max-height:3.2rem;overflow:hidden;opacity:.75}
+.ext-link-modal-actions{display:flex;flex-direction:column;gap:.45rem}
+.ext-link-modal-btn{display:block;width:100%;padding:.62rem 1rem;border-radius:8px;font-size:.88rem;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;border:none;transition:opacity .15s;line-height:1.3}
+.ext-link-modal-btn--vm{background:hsl(250,45%,28%);color:#fff}
+.ext-link-modal-btn--trust{background:hsl(220,14%,24%);color:var(--fg)}
+.ext-link-modal-btn--cancel{background:hsl(44,90%,55%);color:#111}
+.ext-link-modal-btn:hover{opacity:.85}
 </style>
 <script nonce="<%= nonce %>">
 // Conversion timestamps → heure locale de l'appareil
@@ -1236,5 +1263,126 @@
   window._msgToUtc = toUtc;
   window._msgFmtTs = fmt;
 })();
+
+// ── iOS : visualViewport — maintient la barre de composition visible ─────────
+// Sur iOS Safari, le clavier ne réduit pas window.innerHeight ni 100dvh.
+// window.visualViewport.height reflète la vraie hauteur visible (au-dessus du clavier).
+// On met à jour --msg-thread-h à chaque resize du viewport (clavier ouvert/fermé).
+(function () {
+  if (!window.visualViewport) return;
+  function _updateH() {
+    document.documentElement.style.setProperty('--msg-thread-h', window.visualViewport.height + 'px');
+  }
+  _updateH();
+  window.visualViewport.addEventListener('resize', _updateH);
+})();
+
+// ── Swipe droite pour revenir à la liste des conversations ───────────────────
+// Déclenché uniquement depuis le bord gauche (<= 40px) pour ne pas interférer
+// avec la sélection de texte ou le scroll horizontal des cartes wiki.
+(function () {
+  var panel = document.querySelector('.msg-panel-thread');
+  if (!panel) return;
+  var sx = 0, sy = 0;
+  panel.addEventListener('touchstart', function (e) {
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+  }, { passive: true });
+  panel.addEventListener('touchend', function (e) {
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = Math.abs(e.changedTouches[0].clientY - sy);
+    if (sx <= 40 && dx > 55 && dy < 60) {
+      window.location.href = '/messages';
+    }
+  }, { passive: true });
+})();
+
+// ── Liens externes : linkification + modale avertissement ───────────────────
+(function () {
+  var URL_RE = /https?:\/\/\S+/g;
+
+  function linkifyEl(el) {
+    if (!el) return;
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function (textNode) {
+      var text = textNode.textContent;
+      URL_RE.lastIndex = 0;
+      if (!URL_RE.test(text)) return;
+      URL_RE.lastIndex = 0;
+      var parts = text.split(URL_RE);
+      var matches = text.match(URL_RE) || [];
+      var frag = document.createDocumentFragment();
+      parts.forEach(function (part, i) {
+        frag.appendChild(document.createTextNode(part));
+        if (i < matches.length) {
+          // Supprimer la ponctuation finale improbable dans une URL
+          var raw = matches[i];
+          var clean = raw.replace(/[.,!?;:)\]'"]+$/, '');
+          var after = raw.slice(clean.length);
+          var a = document.createElement('a');
+          a.href = '#';
+          a.className = 'msg-ext-link';
+          a.dataset.href = clean;
+          a.textContent = clean;
+          frag.appendChild(a);
+          if (after) frag.appendChild(document.createTextNode(after));
+        }
+      });
+      textNode.parentNode.replaceChild(frag, textNode);
+    });
+  }
+
+  // Linkifier les bulles déjà dans le DOM (messages chargés côté serveur)
+  document.querySelectorAll('.msg-bubble-text').forEach(linkifyEl);
+  // Exposer pour buildBubbleEl (messages reçus via SSE / envoyés en temps réel)
+  window._msgLinkify = linkifyEl;
+
+  // ── Modale ──────────────────────────────────────────────────────────────
+  var modal = document.getElementById('ext-link-modal');
+  if (!modal) return;
+  var urlEl    = document.getElementById('ext-link-modal-url');
+  var btnTrust = document.getElementById('ext-link-btn-trust');
+  var btnVm    = document.getElementById('ext-link-btn-vm');
+  var backdrop = document.getElementById('ext-link-modal-backdrop');
+  var btnCancel = document.getElementById('ext-link-btn-cancel');
+
+  function openModal(href) {
+    urlEl.textContent = href;
+    btnTrust.href = href;
+    // Browserling ouvre le lien dans un navigateur distant isolé
+    btnVm.href = 'https://www.browserling.com/browse/win10/chrome/' + encodeURIComponent(href);
+    modal.hidden = false;
+  }
+  function closeModal() { modal.hidden = true; }
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('.msg-ext-link');
+    if (link) { e.preventDefault(); openModal(link.dataset.href); return; }
+    if (e.target === backdrop) closeModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+  });
+  btnCancel.addEventListener('click', closeModal);
+})();
 </script>
+<div class="ext-link-modal" id="ext-link-modal" hidden role="dialog" aria-modal="true">
+  <div class="ext-link-modal-backdrop" id="ext-link-modal-backdrop"></div>
+  <div class="ext-link-modal-box">
+    <div class="ext-link-modal-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span class="ext-link-modal-title">Vous quittez Confidences</span>
+    </div>
+    <p class="ext-link-modal-warn">Nous vous conseillons de ne pas faire confiance aux liens qui vous sont partagés.</p>
+    <div class="ext-link-modal-url" id="ext-link-modal-url"></div>
+    <div class="ext-link-modal-actions">
+      <a class="ext-link-modal-btn ext-link-modal-btn--vm" id="ext-link-btn-vm" href="#" target="_blank" rel="noopener noreferrer">Ouvrir dans une VM (Browserling)</a>
+      <a class="ext-link-modal-btn ext-link-modal-btn--trust" id="ext-link-btn-trust" href="#" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Je fais confiance</a>
+      <button type="button" class="ext-link-modal-btn ext-link-modal-btn--cancel" id="ext-link-btn-cancel">Rester sur le site</button>
+    </div>
+  </div>
+</div>
 <%- include('partials/foot') %>

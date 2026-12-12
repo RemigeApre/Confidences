@@ -7488,11 +7488,24 @@ function getConversations(userId) {
     .map((c) => ({ ...c, unread: c.unread > 0 ? c.unread : (c.unreadOverride ? 1 : 0) }));
 }
 
+// Whitelist des noms de colonnes utilisés dans des requêtes avec interpolation
+// de chaîne. Les valeurs viennent toujours d'une comparaison avec des données
+// en base (jamais d'une entrée utilisateur directe), donc non exploitables —
+// mais cette garde empêche toute régression future.
+const _SAFE_CONV_COLS = new Set([
+  'pinned_p1','pinned_p2','fav_p1','fav_p2','muted_p1','muted_p2',
+  'unread_override_p1','unread_override_p2','del_p1','del_p2','hidden_p1','hidden_p2',
+]);
+function _assertConvCol(col) {
+  if (!_SAFE_CONV_COLS.has(col)) throw new Error('unsafe col: ' + col);
+  return col;
+}
+
 // Épingle/désépingle une discussion pour un profil (l'autre n'est pas affecté).
 function setConversationPinned(convId, userId, pinned) {
   const conv = getConversation(convId);
   if (!conv) return false;
-  const col = conv.p1_id === userId ? 'pinned_p1' : 'pinned_p2';
+  const col = _assertConvCol(conv.p1_id === userId ? 'pinned_p1' : 'pinned_p2');
   db.prepare(`UPDATE conversations SET ${col} = ? WHERE id = ?`).run(pinned ? 1 : 0, convId);
   return true;
 }
@@ -7501,7 +7514,7 @@ function setConversationPinned(convId, userId, pinned) {
 function toggleConversationFav(convId, userId) {
   const conv = getConversation(convId);
   if (!conv) return { ok: false, error: 'conv_not_found' };
-  const col = conv.p1_id === userId ? 'fav_p1' : 'fav_p2';
+  const col = _assertConvCol(conv.p1_id === userId ? 'fav_p1' : 'fav_p2');
   const current = conv[col] || 0;
   if (!current) {
     // Vérifier la limite avant d'ajouter
@@ -7519,7 +7532,7 @@ function toggleConversationFav(convId, userId) {
 function setConversationMuted(convId, userId, muted) {
   const conv = getConversation(convId);
   if (!conv) return false;
-  const col = conv.p1_id === userId ? 'muted_p1' : 'muted_p2';
+  const col = _assertConvCol(conv.p1_id === userId ? 'muted_p1' : 'muted_p2');
   db.prepare(`UPDATE conversations SET ${col} = ? WHERE id = ?`).run(muted ? 1 : 0, convId);
   return true;
 }
@@ -7530,7 +7543,7 @@ function setConversationMuted(convId, userId, muted) {
 function markConversationUnread(convId, userId) {
   const conv = getConversation(convId);
   if (!conv) return false;
-  const col = conv.p1_id === userId ? 'unread_override_p1' : 'unread_override_p2';
+  const col = _assertConvCol(conv.p1_id === userId ? 'unread_override_p1' : 'unread_override_p2');
   db.prepare(`UPDATE conversations SET ${col} = 1 WHERE id = ?`).run(convId);
   return true;
 }
@@ -7604,7 +7617,7 @@ function markRead(convId, recipientId) {
   if (!conv) return;
   db.prepare(`UPDATE messages SET read_at = datetime('now')
               WHERE conv_id = ? AND sender_id != ? AND read_at IS NULL`).run(convId, recipientId);
-  const col = conv.p1_id === recipientId ? 'unread_override_p1' : 'unread_override_p2';
+  const col = _assertConvCol(conv.p1_id === recipientId ? 'unread_override_p1' : 'unread_override_p2');
   db.prepare(`UPDATE conversations SET ${col} = 0 WHERE id = ?`).run(convId);
 }
 
@@ -7618,7 +7631,7 @@ function clearConversation(convId, userId) {
   const conv = db.prepare('SELECT * FROM conversations WHERE id=?').get(convId);
   if (!conv) return false;
   if (conv.p1_id !== userId && conv.p2_id !== userId) return false;
-  const delCol = conv.p1_id === userId ? 'del_p1' : 'del_p2';
+  const delCol = _assertConvCol(conv.p1_id === userId ? 'del_p1' : 'del_p2');
   db.prepare(`UPDATE messages SET ${delCol} = 1 WHERE conv_id = ?`).run(convId);
   db.prepare('DELETE FROM messages WHERE conv_id = ? AND del_p1 = 1 AND del_p2 = 1').run(convId);
   return true;
