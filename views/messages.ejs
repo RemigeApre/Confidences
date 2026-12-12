@@ -320,8 +320,9 @@
     }
   }
 
+  var _refPromises = [];
   document.querySelectorAll('.msg-bubble-ref[data-ref]').forEach(function (el) {
-    try { renderContentRef(el, JSON.parse(decodeURIComponent(el.dataset.ref))); } catch (_) {}
+    try { _refPromises.push(renderContentRef(el, JSON.parse(decodeURIComponent(el.dataset.ref)))); } catch (_) {}
   });
 
   // ── Visionneuse d'image (remplace la navigation vers /galerie/:id au clic
@@ -850,11 +851,35 @@
     body.scrollTop = el.offsetTop - 12;
   }
 
-  // Scroll initial : on tire plusieurs fois pour couvrir le settle du layout fixed mobile
-  var _initScroll = document.getElementById('msg-first-unread') ? scrollToFirstUnread : scrollToBottom;
-  _initScroll();
-  setTimeout(_initScroll, 50);
-  setTimeout(_initScroll, 200);
+  // ── Scroll initial fiabilisé ──────────────────────────────────────────────
+  // Problème : renderContentRef() est async (fetch réseau), et les <img>
+  // injectées chargent après. Chaque chargement agrandit scrollHeight APRÈS
+  // le scroll initial → on se retrouve en haut.
+  // Solution : scroll immédiat (cas sans async), puis re-scroll après que
+  // tous les refs ET toutes les images soient chargés.
+  var _hasFirstUnread = !!document.getElementById('msg-first-unread');
+  var _doScroll = _hasFirstUnread ? scrollToFirstUnread : scrollToBottom;
+
+  // 1. Immédiat (fonctionne si pas de contenu async)
+  _doScroll();
+
+  // 2. Après tous les fetch de refs
+  Promise.all(_refPromises).then(function () {
+    _doScroll();
+    // 3. Après toutes les images injectées par les refs
+    var imgs = document.querySelectorAll('#msg-thread-messages img');
+    var pending = imgs.length;
+    if (!pending) return;
+    function _onImg() { if (--pending <= 0) _doScroll(); }
+    imgs.forEach(function (img) {
+      if (img.complete) { _onImg(); return; }
+      img.addEventListener('load',  _onImg);
+      img.addEventListener('error', _onImg);
+    });
+  }).catch(function () { _doScroll(); });
+
+  // 4. Filet de sécurité absolu : 1s après le chargement de la page
+  setTimeout(_doScroll, 1000);
 })();
 </script>
 <% } else { %>
