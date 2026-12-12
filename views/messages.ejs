@@ -837,7 +837,12 @@
 
   function scrollToBottom() {
     var body = document.getElementById('msg-thread-body');
-    if (body) body.scrollTop = body.scrollHeight;
+    if (!body) return;
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        body.scrollTop = body.scrollHeight;
+      });
+    });
   }
 
   scrollToBottom();
@@ -878,11 +883,18 @@
 .msg-side-panel{
   position:fixed;top:0;right:0;height:100%;width:min(82%,300px);
   background:var(--card);border-left:1px solid var(--border);
-  z-index:60;display:flex;flex-direction:column;
-  transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);
-  overflow-y:auto;
+  z-index:60;display:flex;flex-direction:column;overflow-y:auto;
+  transform:translateX(100%);
+  visibility:hidden;pointer-events:none;
+  transition:transform .28s cubic-bezier(.4,0,.2,1),
+             visibility 0s linear .28s;
 }
-.msg-side-panel.is-open{transform:translateX(0)}
+.msg-side-panel.is-open{
+  transform:translateX(0);
+  visibility:visible;pointer-events:auto;
+  transition:transform .28s cubic-bezier(.4,0,.2,1),
+             visibility 0s linear 0s;
+}
 .msg-side-backdrop{
   position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:59;
   opacity:0;pointer-events:none;transition:opacity .28s;
