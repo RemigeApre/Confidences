@@ -115,6 +115,8 @@ const {
   isBlacklisted,
   addToBlacklist,
   removeFromBlacklist,
+  recordFormInput,
+  getFormInputsForIp,
   listCodexAuthors,
   getCodexAuthorBySlug,
   createCodexAuthor,
@@ -301,6 +303,8 @@ function buildAdminRouter(config) {
     // Échec : incrémenter par IP et par username
     loginThrottle.recordFailure(key);
     recordLoginFailure(rawUsername);
+    // Log du username tenté (jamais le mot de passe)
+    recordFormInput((req.ip || '').replace(/^::ffff:/, ''), 'login', rawUsername, '/ponhgup/85zapnte');
 
     // Escalade du statut selon le nombre d'échecs sur ce username
     const targetUser = getUserByUsername(rawUsername);
@@ -1976,12 +1980,13 @@ function buildAdminRouter(config) {
   });
 
   router.get('/ip-logs/:ip', requireAdmin, (req, res) => {
-    const ip     = decodeURIComponent(req.params.ip);
-    const detail  = getIpDetail(ip, 300);
-    const devices = getIpDevices(ip);
-    const notes   = getIpNotes(ip);
-    const meta    = { ...getIpMeta(ip), is_blacklisted: isBlacklisted(ip) };
-    res.render('admin-ip-logs-detail', { config, ip, detail, devices, notes, meta });
+    const ip        = decodeURIComponent(req.params.ip);
+    const detail    = getIpDetail(ip, 300);
+    const devices   = getIpDevices(ip);
+    const notes     = getIpNotes(ip);
+    const meta      = { ...getIpMeta(ip), is_blacklisted: isBlacklisted(ip) };
+    const formInputs = getFormInputsForIp(ip);
+    res.render('admin-ip-logs-detail', { config, ip, detail, devices, notes, meta, formInputs });
   });
 
   router.post('/ip-logs/:ip/meta', requireAdmin, (req, res) => {
@@ -2152,6 +2157,8 @@ function buildAdminRouter(config) {
     const cleanIp = ip.replace(/^::ffff:/, '');
     const geo = geoip.lookup(cleanIp);
     if (!geo) return res.json({ unknown: true });
+    const org = geo.org || '';
+    const is_datacenter = /amazon|google|microsoft|azure|digitalocean|linode|akamai|cloudflare|ovh|hetzner|vultr|contabo|leaseweb|choopa|fastly|incapsula|cogent|lumen|hurricane|he\.net|zscaler|scaleway|kimsufi|online\.net|gcore|datacamp|m247|combahton|datacent|hostin|vps|cloud|vpn|proxy|anonym|tor\b|server|dedicat/i.test(org);
     res.json({
       countryCode: (geo.country || '').toLowerCase(),
       countryCodeUpper: geo.country || '',
@@ -2161,6 +2168,8 @@ function buildAdminRouter(config) {
       lat: geo.ll ? geo.ll[0] : null,
       lon: geo.ll ? geo.ll[1] : null,
       range: geo.range ? geo.range.join(' – ') : '',
+      org: org,
+      is_datacenter: is_datacenter,
     });
   });
 

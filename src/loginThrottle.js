@@ -5,8 +5,8 @@
 // humain qui se trompe peut toujours reessayer, juste un peu plus tard.
 
 const FREE_ATTEMPTS = 3;
-const BASE_DELAY_MS = 5000;
-const MAX_DELAY_MS = 5 * 60 * 1000;
+const BASE_DELAY_MS = 30 * 1000;    // 30s au 4e essai
+const MAX_DELAY_MS  = 24 * 60 * 60 * 1000; // plafond 24h
 
 function delayFor(failures) {
   if (failures <= FREE_ATTEMPTS) return 0;

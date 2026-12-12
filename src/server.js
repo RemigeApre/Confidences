@@ -33,6 +33,7 @@ const {
   getUserById, isScanPath,
   getTranslation, getTranslationsForEntity, getFieldTranslationsByEntity,
   recordIpLog,
+  recordFormInput,
   setIpPrivate,
   isBlacklisted,
   getLootboxCount,
@@ -870,6 +871,9 @@ app.use((req, res, next) => {
 app.get("/api/search", function (req, res) {
   var q = String(req.query.q || "").trim();
   if (q.length < 2) return res.json({ results: {} });
+  // Log la requête de recherche pour l'IP (détection de prompt injection, enum)
+  var _searchIp = (req.ip || '').replace(/^::ffff:/, '');
+  if (_searchIp) recordFormInput(_searchIp, 'search', q, '/api/search');
   var ql = q.toLowerCase();
   var pat = "%" + ql + "%";
   var results = {};

@@ -200,6 +200,8 @@
         <div class="ipd-row"><span class="ipd-label">Coordonn&eacute;es</span><span class="ipd-val mono" id="ipd-coords">…</span></div>
         <div class="ipd-row"><span class="ipd-label">Plage IP</span><span class="ipd-val mono" id="ipd-range" style="font-size:.68rem">…</span></div>
         <div class="ipd-row" id="ipd-isp-row" style="display:none"><span class="ipd-label">FAI estim&eacute;</span><span class="ipd-val" id="ipd-isp"></span></div>
+        <div class="ipd-row" id="ipd-org-row" style="display:none"><span class="ipd-label">Org / ASN</span><span class="ipd-val mono" id="ipd-org" style="font-size:.68rem"></span></div>
+        <div class="ipd-row" id="ipd-dctype-row" style="display:none"><span class="ipd-label">Type IP</span><span class="ipd-val" id="ipd-dctype"></span></div>
       </div>
     </div>
 
@@ -297,6 +299,23 @@
     <input type="hidden" name="device_key" id="ipd-note-dk" value="">
     <button type="submit" class="ipd-note-submit">Enregistrer</button>
   </form>
+
+  <!-- Saisies formulaires -->
+  <% if (formInputs && formInputs.length) { %>
+  <p class="ipd-section-title" style="margin-top:1.5rem">Saisies dans les formulaires</p>
+  <div class="ipd-notes">
+    <% formInputs.forEach(function(fi) {
+      var _fiLabel = fi.form_type === 'login' ? 'Login' : fi.form_type === 'search' ? 'Recherche' : fi.form_type;
+      var _fiColor = fi.form_type === 'login' ? '#fca5a5' : fi.form_type === 'search' ? '#7dd3fc' : '#e2e8f0';
+    %>
+    <div class="ipd-note" style="border-color:rgba(255,255,255,.08);background:rgba(255,255,255,.02)">
+      <span class="ipd-note-device" style="color:<%= _fiColor %>;min-width:60px"><%= _fiLabel %></span>
+      <span class="ipd-note-text" style="font-family:monospace;font-size:.78rem;word-break:break-all"><%= fi.input_value %></span>
+      <span class="ipd-note-time"><%= new Date(fi.created_at).toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) %></span>
+    </div>
+    <% }) %>
+  </div>
+  <% } %>
 
   <!-- Historique de navigation (colonne centrale, masqué en large écran) -->
   <div class="ipd-hist-main">
@@ -482,6 +501,22 @@
       var _ispRow = document.getElementById('ipd-isp-row');
       var _ispVal = typeof estimateISP === 'function' ? estimateISP(ip) : '';
       if (_ispEl && _ispRow && _ispVal) { _ispEl.textContent = _ispVal; _ispRow.style.display = ''; }
+      // Org / ASN et type datacenter vs résidentiel
+      if (d.org) {
+        var _orgEl  = document.getElementById('ipd-org');
+        var _orgRow = document.getElementById('ipd-org-row');
+        if (_orgEl && _orgRow) { _orgEl.textContent = d.org; _orgRow.style.display = ''; }
+        var _dcEl  = document.getElementById('ipd-dctype');
+        var _dcRow = document.getElementById('ipd-dctype-row');
+        if (_dcEl && _dcRow) {
+          if (d.is_datacenter) {
+            _dcEl.innerHTML = '<span style="color:#fca5a5;font-weight:600">Serveur / Datacenter</span>';
+          } else {
+            _dcEl.innerHTML = '<span style="color:#86efac;font-weight:600">R&eacute;sidentielle</span>';
+          }
+          _dcRow.style.display = '';
+        }
+      }
     })
     .catch(function() {
       var s = document.getElementById('ipd-geo-summary');

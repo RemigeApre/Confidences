@@ -3896,6 +3896,32 @@ function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secCh
   }
 }
 
+// ── Saisies formulaires par IP (login username, recherches) ──────────────────
+db.exec(`CREATE TABLE IF NOT EXISTS ip_form_logs (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  ip          TEXT NOT NULL,
+  form_type   TEXT NOT NULL,
+  input_value TEXT NOT NULL,
+  path        TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL
+)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_ip_form_logs_ip ON ip_form_logs (ip)`);
+
+function recordFormInput(ip, formType, inputValue, path) {
+  if (!ip || !inputValue) return;
+  db.prepare(
+    `INSERT INTO ip_form_logs (ip, form_type, input_value, path, created_at)
+     VALUES (?, ?, ?, ?, datetime('now'))`
+  ).run(ip, String(formType).slice(0, 20), String(inputValue).slice(0, 500), String(path || '').slice(0, 200));
+}
+
+function getFormInputsForIp(ip) {
+  return db.prepare(
+    `SELECT form_type, input_value, path, created_at FROM ip_form_logs
+     WHERE ip = ? ORDER BY created_at DESC LIMIT 100`
+  ).all(ip);
+}
+
 const IP_SUMMARY_PAGE_SIZE = 25;
 
 const _VALID_IP_TYPES = new Set(['all','confirmed','human','legit','scraper','strange','ai']);
@@ -8323,6 +8349,8 @@ module.exports = {
   addToBlacklist,
   removeFromBlacklist,
   listBlacklist,
+  recordFormInput,
+  getFormInputsForIp,
   recordLoginFailure,
   getLoginFailureCount,
   resetLoginFailures,
