@@ -203,6 +203,7 @@ function buildRouter(config) {
         partnerIsAdmin: !!(isP1 ? c.p2_is_admin : c.p1_is_admin),
         partnerAvatarThumb: avatar.thumb,
         partnerAvatarCrop: avatar.crop,
+        partnerLastActiveAt: isP1 ? c.p2_last_active : c.p1_last_active,
         isCouplePartner: couplePartnerId ? pId === couplePartnerId : false,
       };
     });

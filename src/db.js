@@ -7466,8 +7466,10 @@ function getConversations(userId) {
     SELECT c.*,
       u1.display_name AS p1_name, u1.profile_color AS p1_color, u1.is_admin AS p1_is_admin,
       u1.profile_image_id AS p1_image_id, u1.profile_image_crop AS p1_image_crop,
+      u1.last_active_at AS p1_last_active,
       u2.display_name AS p2_name, u2.profile_color AS p2_color, u2.is_admin AS p2_is_admin,
       u2.profile_image_id AS p2_image_id, u2.profile_image_crop AS p2_image_crop,
+      u2.last_active_at AS p2_last_active,
       (SELECT COUNT(*) FROM messages m
        WHERE m.conv_id = c.id AND m.sender_id != ? AND m.read_at IS NULL
          AND (c.p1_id = ? AND m.del_p1 = 0 OR c.p2_id = ? AND m.del_p2 = 0)) AS unread,

@@ -28,8 +28,9 @@
     var _onWiki    = _path.indexOf("/wiki") === 0;
     var _onGalerie = _path.indexOf("/galerie") === 0 || _path.indexOf("/bd") === 0 || _path.indexOf("/nouvelles") === 0 || _path.indexOf("/liens") === 0 || _path.indexOf("/parodies") === 0 || _path.indexOf("/tags") === 0 || _path.indexOf("/protagonistes") === 0;
     var _onNouvelles = _path.indexOf("/nouvelles") === 0;
-    var _onQuizz   = _path.indexOf("/quizz") === 0;
-    var _onCouple  = _path.indexOf("/couple") === 0;
+    var _onQuizz    = _path.indexOf("/quizz") === 0;
+    var _onMessages = _path.indexOf("/messages") === 0;
+    var _onCouple   = _path.indexOf("/couple") === 0;
     var _onJeu     = _path.indexOf("/jeu") === 0;
     var _onGalerieOnly = _path.indexOf("/galerie") === 0;
     var _onBd     = _path.indexOf("/bd") === 0;
@@ -230,6 +231,15 @@
   /* Cache le bouton filtre standalone dans le contenu (remplacé par celui du header) */
   .mobile-filter-toggle { display: none; }
 }
+/* Badge messages sur le tabbar */
+.mobile-tabbar-badge {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  background: hsl(0,80%,55%); color: #fff;
+  font-size: .6rem; font-weight: 700; line-height: 16px;
+  border-radius: 8px; text-align: center;
+  pointer-events: none;
+}
 /* Langue : affiche le bon drapeau */
 .mobile-topbar-btn .flag-en { display: none; }
 [data-lang=en] .mobile-topbar-btn .flag-fr { display: none; }
@@ -273,7 +283,17 @@
     </a>
   <% } %>
 
-  <%# 4. Quizz — bulle question mark (Lucide message-circle-question) %>
+  <%# 4. Messages %>
+  <% if (currentUser) { %>
+  <a href="/messages" class="mobile-tabbar-link mobile-tabbar-link--messages<%= _onMessages ? ' active' : '' %>" aria-label="Messages" title="Messages" style="position:relative">
+    <% if (_onMessages) { %>
+      <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7l-5 4V5Z"/></svg>
+    <% } else { %>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <% } %>
+    <% if (!_onMessages && locals.unreadMessagesCount > 0) { %><span class="mobile-tabbar-badge"><%= locals.unreadMessagesCount %></span><% } %>
+  </a>
+  <% } else { %>
   <a href="/quizz" class="mobile-tabbar-link mobile-tabbar-link--quizz<%= _onQuizz ? ' active' : '' %>" aria-label="Quizz" title="Quizz">
     <% if (_onQuizz) { %>
       <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M2 12a10 10 0 1 1 3.9 7.9L2 22l2.1-7.9A9.96 9.96 0 0 1 2 12Zm10-3a1 1 0 0 0-1 1 1 1 0 1 1-2 0 3 3 0 1 1 4.12 2.77c-.07.04-.12.1-.12.23v.5a1 1 0 1 1-2 0v-.5c0-.93.6-1.72 1.47-2.06A1 1 0 0 0 12 9Zm-1 7a1 1 0 1 1 2 0 1 1 0 0 1-2 0Z"/></svg>
@@ -281,6 +301,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
     <% } %>
   </a>
+  <% } %>
 
   <%# 5. Burger menu — 3 lignes vides → 3 lignes pleines %>
   <a href="/mobile-menu" class="mobile-tabbar-link mobile-tabbar-link--burger<%= _onMenu ? ' active' : '' %>" aria-label="Menu" title="Menu">

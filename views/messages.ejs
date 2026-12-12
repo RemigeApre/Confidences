@@ -139,6 +139,11 @@
 
   <%# ── Panneau gauche : liste des conversations ─────────────────────── %>
   <div class="msg-panel-list">
+    <%# FAB mobile "+" — masqué sur desktop, remplace le bouton texte %>
+    <% if (friends && friends.length) { %>
+    <button type="button" class="msg-fab" id="msg-fab" aria-label="Nouvelle discussion">+</button>
+    <% } %>
+
     <% if (friends && friends.length) { %>
     <details class="msg-new-conv" id="msg-new-conv">
       <summary class="msg-new-conv-toggle">+ Nouvelle discussion</summary>
@@ -184,6 +189,22 @@
   </div>
 
 </main>
+
+<script nonce="<%= nonce %>">
+(function() {
+  var fab = document.getElementById('msg-fab');
+  var newConv = document.getElementById('msg-new-conv');
+  if (!fab || !newConv) return;
+  fab.addEventListener('click', function() {
+    newConv.open = !newConv.open;
+  });
+  document.addEventListener('click', function(e) {
+    if (newConv.open && !newConv.contains(e.target) && e.target !== fab) {
+      newConv.open = false;
+    }
+  });
+})();
+</script>
 
 <% if (partner) { %>
 <script nonce="<%= nonce %>">
@@ -780,6 +801,15 @@
 /* Active conv highlight */
 .msg-list-item--active,.msg-list-item--active:hover{background:hsl(250,30%,16%);border-color:var(--accent)!important}
 
+/* ── Wrapper avatar + dot ── */
+.msg-list-avatar-wrap{position:relative;flex-shrink:0}
+.msg-list-avatar-wrap--online::after{
+  content:'';position:absolute;bottom:1px;right:1px;
+  width:9px;height:9px;border-radius:50%;
+  background:hsl(140,70%,45%);
+  border:2px solid var(--bg);
+}
+
 /* Mobile: single-panel */
 @media(max-width:640px){
   .msg-app{max-width:100%;border:none}
@@ -789,11 +819,54 @@
   .msg-app--thread-open .msg-panel-list{display:none}
   .msg-thread-header{padding:.5rem .75rem}
   .msg-thread-body{padding:.5rem .75rem}
-  /* Fond opaque + au-dessus du reste + marge pour l'encoche (sinon le champ
-     de saisie pouvait se retrouver visuellement couvert, ex. par le bouton
-     "Inviter" flottant) et toujours entièrement cliquable en bas d'écran. */
   .msg-compose{padding:.5rem .75rem;padding-bottom:calc(.5rem + env(safe-area-inset-bottom));position:relative;z-index:5;background:var(--bg)}
   .msg-bubble{max-width:88%}
+
+  /* 1. FAB "+" nouvelle discussion */
+  .msg-fab{
+    display:flex;align-items:center;justify-content:center;
+    position:fixed;bottom:calc(4rem + env(safe-area-inset-bottom));right:1rem;
+    width:52px;height:52px;border-radius:50%;
+    background:var(--accent);color:#fff;
+    font-size:1.6rem;font-weight:300;line-height:1;
+    border:none;cursor:pointer;z-index:40;
+    box-shadow:0 4px 16px rgba(0,0,0,.4);
+  }
+  .msg-app--thread-open .msg-fab{display:none}
+  .msg-new-conv{display:none}
+  /* Quand msg-new-conv est ouvert via le FAB, on le réaffiche en overlay bas */
+  .msg-new-conv[open]{
+    display:block;position:fixed;left:0;right:0;
+    bottom:calc(4rem + env(safe-area-inset-bottom));
+    background:var(--card);border-top:1px solid var(--border);
+    border-radius:16px 16px 0 0;z-index:35;
+    padding:.75rem .9rem calc(.75rem + env(safe-area-inset-bottom));
+    max-height:60vh;overflow-y:auto;
+  }
+  .msg-new-conv[open] > summary{display:none}
+
+  /* 2. Section admin : centrée + en bas */
+  .msg-admin-section{order:10;margin-top:.5rem;border-top:1px solid var(--border);padding-top:.75rem}
+  .msg-admin-section-label{text-align:center;font-weight:700}
+  .msg-panel-list{display:flex;flex-direction:column}
+  .msg-list{order:1}
+
+  /* 4. Nom + date sur la même ligne */
+  .msg-list-info{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex:1;min-width:0}
+  .msg-list-name{font-size:.88rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msg-list-date{font-size:.72rem;color:var(--muted);white-space:nowrap;flex-shrink:0}
+
+  /* 5. Avatar carré (pas cercle), radius aligné avec l'item */
+  .msg-list-avatar,.msg-list-avatar--img{border-radius:8px;width:46px;height:46px}
+  .msg-list-avatar-wrap--online::after{bottom:2px;right:2px;width:11px;height:11px;border-width:2px}
+
+  /* 6. Rectangle bleu pour messages non lus */
+  .msg-list-item--unread{background:hsl(220,45%,14%);border-color:hsl(220,55%,35%)}
+  .msg-list-item--unread:hover{border-color:hsl(220,55%,45%)}
+  .msg-list-item--unread .msg-list-name{color:#fff}
 }
+
+/* FAB masqué sur desktop */
+@media(min-width:641px){.msg-fab{display:none}}
 </style>
 <%- include('partials/foot') %>
