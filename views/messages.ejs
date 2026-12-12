@@ -144,6 +144,17 @@
           <% if (showAdminNotice) { %>
             <div class="msg-system-banner">&Eacute;vitez le spam ou tout comportement d&eacute;plac&eacute;. Parlez-nous de vos id&eacute;es, de vos critiques et de vos probl&egrave;mes.</div>
           <% } %>
+          <%
+            // Mise en forme légère : **gras**, _italique_, __souligné__
+            // Appliqué APRÈS l'échappement HTML pour ne pas créer de faille XSS.
+            function _fmtMsg(raw) {
+              var s = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+              s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+              s = s.replace(/__(.+?)__/g, '<u>$1</u>');
+              s = s.replace(/(?<![_*])_([^_\n]+)_(?![_*])/g, '<em>$1</em>');
+              return s;
+            }
+          %>
           <% var _prevTs = null; %>
           <% messages.forEach(function(m) { %>
           <% var _ts = new Date(m.created_at).getTime(); %>
@@ -158,7 +169,7 @@
                    data-id="<%= m.id %>" data-ts="<%= m.created_at %>">
             <div class="msg-bubble-inner">
               <% if (!m.content_ref) { %>
-                <div class="msg-bubble-text"><%- m.payload.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>') %></div>
+                <div class="msg-bubble-text"><%- _fmtMsg(m.payload) %></div>
               <% } %>
               <% if (m.content_ref) { %>
                 <div class="msg-bubble-ref" data-ref="<%= encodeURIComponent(m.content_ref) %>"></div>
@@ -267,6 +278,16 @@
 
   function escHtml(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // Mise en forme légère : **gras**, _italique_, __souligné__
+  // Appliqué après escHtml — le texte est déjà sûr à ce stade.
+  function fmtMsg(text) {
+    var s = escHtml(text).replace(/\n/g, '<br>');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/__(.+?)__/g, '<u>$1</u>');
+    s = s.replace(/(?<![_*])_([^_\n]+)_(?![_*])/g, '<em>$1</em>');
+    return s;
   }
 
   // Normalise les timestamps SQLite UTC (sans Z) → Date correcte dans le fuseau local
@@ -444,7 +465,7 @@
     }
     // Texte masqué si contenu partagé (le payload n'est alors qu'un libellé
     // auto-généré redondant avec le titre déjà affiché par la vignette).
-    var textHtml = contentRef ? '' : '<div class="msg-bubble-text">' + escHtml(text).replace(/\n/g, '<br>') + '</div>';
+    var textHtml = contentRef ? '' : '<div class="msg-bubble-text">' + fmtMsg(text) + '</div>';
     var reactionHtml = reaction ? '<span class="msg-bubble-reaction" data-id="' + id + '">' + reaction + '</span>' : '';
     el.innerHTML =
       '<div class="msg-bubble-inner">' +
@@ -835,11 +856,11 @@
     typingTimer = setTimeout(function () { typingIndicator.hidden = true; }, 3000);
   }
 
-  // Filet de secours : le SSE ci-dessous livre les nouveaux messages quasi
-  // instantanément dans l'immense majorité des cas, mais une connexion SSE
-  // peut se couper silencieusement (proxy, veille mobile…) — ce polling,
-  // bien plus espacé que par le passé, rattrape ce cas sans spammer le serveur.
-  setInterval(loadNewMessages, 20000);
+  // Filet de secours : le SSE livre les messages quasi-instantanément quand
+  // la connexion est stable. Ce polling court (4 s) rattrape les cas où le
+  // SSE se coupe silencieusement (proxy, veille mobile, reconnexion réseau).
+  // Avec compression() exclu des SSE (fix délai), on peut descendre sans risque.
+  setInterval(loadNewMessages, 4000);
 
   // Rattraper les messages manqués quand l'onglet redevient visible (tab switch,
   // veille écran) : le SSE peut avoir été suspendu par le navigateur.

@@ -157,7 +157,15 @@ app.use(function servePrecompressed(req, res, next) {
 // Compression gzip/brotli des reponses texte (HTML/CSS/JS/JSON) : aucune
 // compression n'etait active avant (ni ici, ni dans le nginx.example.conf
 // fourni), donc tout partait "brut" sur le reseau.
-app.use(compression());
+// SSE (text/event-stream) doit être exclu : compression() bufferize les
+// réponses avant de les envoyer, ce qui retarde chaque événement SSE de
+// plusieurs secondes (délai observé : 7-15 s entre envoi et réception).
+app.use(compression({
+  filter: function (req, res) {
+    if (res.getHeader('Content-Type') === 'text/event-stream') return false;
+    return compression.filter(req, res);
+  },
+}));
 
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(express.json({ limit: '2mb' }));
