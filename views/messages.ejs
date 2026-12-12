@@ -173,7 +173,6 @@
             <div class="msg-typing-dots"><span></span><span></span><span></span></div>
           </div>
         </div>
-        <div id="msg-bottom-anchor" style="height:1px;flex-shrink:0"></div>
       </div>
 
       <form class="msg-compose" id="msg-compose" autocomplete="off">
@@ -840,18 +839,22 @@
   }
 
   function scrollToBottom() {
-    var anchor = document.getElementById('msg-bottom-anchor');
-    if (anchor) { anchor.scrollIntoView(false); return; }
     var body = document.getElementById('msg-thread-body');
     if (body) body.scrollTop = body.scrollHeight;
   }
 
-  // Initial scroll: first unread message, or bottom if everything already read
-  setTimeout(function() {
-    var firstUnread = document.getElementById('msg-first-unread');
-    if (firstUnread) { firstUnread.scrollIntoView({ block: 'start' }); return; }
-    scrollToBottom();
-  }, 0);
+  function scrollToFirstUnread() {
+    var body = document.getElementById('msg-thread-body');
+    var el   = document.getElementById('msg-first-unread');
+    if (!body || !el) { scrollToBottom(); return; }
+    body.scrollTop = el.offsetTop - 12;
+  }
+
+  // Scroll initial : on tire plusieurs fois pour couvrir le settle du layout fixed mobile
+  var _initScroll = document.getElementById('msg-first-unread') ? scrollToFirstUnread : scrollToBottom;
+  _initScroll();
+  setTimeout(_initScroll, 50);
+  setTimeout(_initScroll, 200);
 })();
 </script>
 <% } else { %>
