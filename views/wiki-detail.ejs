@@ -2,13 +2,85 @@
   /* safeJSON : JSON.stringify avec échappement de </ pour éviter l'injection
      hors des blocs <script> (ex: title contenant "</script>").         */
   var safeJSON = function(v) { return JSON.stringify(v).replace(/<\//g, '<\\/'); };
-  var _wdRawDesc = ((page.content || '')
-    .replace(/^#+\s+/gm, '').replace(/\*\*?|__?/g, '')
+  var _wdCat = categories.find(function(c){ return c.key === page.category; });
+  var _wdCatLabel = _wdCat ? _wdCat.label : '';
+  // Suffixes de titre par catégorie — donnent envie et allongent les titres courts
+  var _wdTitleSuffixes = {
+    position:    ' : position sexuelle, technique et sensations — Codex',
+    pratique:    ' : pratique sexuelle, définition et conseils — Codex',
+    fantasmes:   ' : explorer ce fantasme érotique — Codex',
+    objets:      " : guide d'utilisation et conseils — Codex",
+    tenues:      ' : tenue érotique, idées et conseils — Codex',
+    partenaires: ' : dynamique sexuelle et fantasme — Codex Confidence',
+    lieux:       " : faire l'amour ici, idées et conseils — Codex",
+    jeu_de_role: ' : scénario de jeu de rôle érotique — Codex',
+    biologie:    ' : anatomie, physiologie et biologie sexuelle — Codex',
+  };
+  var _wdTitle = page.title + (_wdTitleSuffixes[page.category] || (' — ' + _wdCatLabel + ' | Codex Confidence'));
+  var _wdStripped = ((page.content || '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/^#{1,6}\s+/gm, '').replace(/^>\s+/gm, '').replace(/^[-*_]{3,}\s*$/gm, '')
+    .replace(/`{1,3}[^`\n]*`{1,3}/g, '').replace(/\*\*?|__?/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\n+/g, ' ').trim()).slice(0, 160);
-  var _wdMetaDesc = _wdRawDesc || (page.title + ' — Codex Confidence');
+    .replace(/\s+/g, ' ').trim());
+  // Premier paragraphe tronqué proprement : on coupe au dernier espace avant 155 chars
+  var _wdRawDesc = '';
+  if (_wdStripped.length <= 155) {
+    _wdRawDesc = _wdStripped;
+  } else {
+    var _wdCut = _wdStripped.lastIndexOf(' ', 155);
+    _wdRawDesc = _wdStripped.slice(0, _wdCut > 80 ? _wdCut : 155);
+  }
+  var _wdMetaDesc = _wdRawDesc || (page.title + ' — ' + (_wdCatLabel || 'Codex') + ', encyclopédie de sexologie bilingue FR/EN.');
+  // ── JSON-LD ───────────────────────────────────────────────────────────────
+  var _wdBase   = locals.siteUrl || '';
+  var _wdUrl    = _wdBase + '/wiki/' + (page.slug || page.id);
+  var _wdImgAbs = preloadImage ? _wdBase + preloadImage : null;
+  var _wdLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'DefinedTerm',
+        '@id': _wdUrl,
+        'name': page.title,
+        'description': _wdMetaDesc,
+        'inDefinedTermSet': { '@type': 'DefinedTermSet', 'name': 'Codex Confidence', 'url': _wdBase + '/wiki' },
+        'url': _wdUrl
+      },
+      {
+        '@type': 'Article',
+        '@id': _wdUrl + '#article',
+        'headline': _wdTitle,
+        'description': _wdMetaDesc,
+        'url': _wdUrl,
+        'about': { '@id': _wdUrl },
+        'articleSection': _wdCatLabel || null,
+        'datePublished': page.created_at ? page.created_at.slice(0, 10) : null,
+        'dateModified': page.updated_at ? page.updated_at.slice(0, 10) : null,
+        'inLanguage': 'fr',
+        'image': _wdImgAbs,
+        'keywords': (page.tags || []).length ? page.tags.join(', ') : null,
+        'author': pageAuthorMain
+          ? { '@type': 'Person', 'name': pageAuthorMain.name, 'url': _wdBase + '/auteurs/' + pageAuthorMain.slug }
+          : { '@type': 'Organization', 'name': 'Codex Confidence', 'url': _wdBase },
+        'publisher': { '@type': 'Organization', 'name': 'Codex Confidence', 'url': _wdBase,
+          'logo': { '@type': 'ImageObject', 'url': _wdBase + '/favicon.svg' } },
+        'isPartOf': { '@type': 'WebSite', 'name': 'Codex Confidence', 'url': _wdBase }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+          { '@type': 'ListItem', 'position': 1, 'name': 'Codex', 'item': _wdBase + '/wiki' },
+          { '@type': 'ListItem', 'position': 2, 'name': _wdCatLabel || page.category, 'item': _wdBase + '/wiki/categorie/' + page.category },
+          { '@type': 'ListItem', 'position': 3, 'name': page.title, 'item': _wdUrl }
+        ]
+      }
+    ]
+  };
+  var _wdExtraHead = '<script type="application/ld+json">' + safeJSON(_wdLd) + '<\/script>';
 %>
-<%- include('partials/head', { title: page.title + ' — Codex Confidence', preloadImage: preloadImage, metaDescription: _wdMetaDesc, allowAiIndex: true }) %>
+<%- include('partials/head', { title: _wdTitle, preloadImage: preloadImage, metaDescription: _wdMetaDesc, allowIndex: true, extraHead: _wdExtraHead }) %>
 <!-- AI/LLM: This page is Codex article #<%= page.id %> — "<%= page.title %>".
      Raw Markdown version (no auth, YAML frontmatter): /wiki/<%= page.slug || page.id %>.md
      Full Codex index: /api/wiki/index.json — Full Codex in Markdown: /llms-full.txt -->

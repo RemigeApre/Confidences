@@ -455,8 +455,9 @@
     var referer    = row.dataset.referer || '';
 
     var serverType = row.dataset.type || 'human';
-    var clientType = classifyUA(ua, hits, IPL_HOURS, hasUserId, referer, ip);
-    var type = (serverType === 'human' && clientType !== 'human') ? clientType : serverType;
+    // Le type affiché = toujours serverType (cohérent avec le filtre SQL).
+    // clientType sert uniquement au score bot, pas à l'affichage.
+    var type = serverType;
     var isManual = !!manualType;
     var isPrivate = row.dataset.private === '1';
     var score = botScore(ua, hits, IPL_HOURS, referer, ip);

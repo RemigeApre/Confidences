@@ -161,15 +161,42 @@ function invalidateWikiCache() {
 // ─────────────────────────────────────────────────────────────────────────
 
 const CATEGORIES = [
-  { key: "position",   label: "Positions",   desc: "Postures, Kama-sutra et toutes leurs variantes.",                               hue: 270 },
-  { key: "lieux",      label: "Lieux",       desc: "Endroits, contextes et ambiances où se déroule l\u2019action.",                hue: 140 },
-  { key: "partenaires",label: "Partenaires", desc: "Nature et nombre de partenaires : solo, duo, trio\u2026",                     hue: 210 },
-  { key: "jeu_de_role",label: "Scénarios",   desc: "Jeux de rôle, scénarios joués, personnages et ambiances.",                    hue:  38 },
-  { key: "tenues",     label: "Tenues",      desc: "Lingerie, costumes et tout ce qui se porte.",                                  hue: 175 },
-  { key: "objets",     label: "Objets",      desc: "Sex-toys, godes, liens et accessoires hors tenues.",                          hue:  28 },
-  { key: "pratique",   label: "Pratiques",   desc: "Domination, BDSM, Bondage et pratiques sexuelles.",                            hue:   5 },
-  { key: "fantasmes",  label: "Fantasmes",   desc: "Tout ce qui ne trouve pas de cat\u00e9gorie sp\u00e9cifique — le reste.",     hue: 330 },
-  { key: "biologie",   label: "Biologie",    desc: "Biologie reproductive humaine \u2014 anatomie, physiologie et cycles.",          hue: 350 },
+  { key: "position",    label: "Positions",   hue: 270,
+    desc: "Postures, Kama-sutra et toutes leurs variantes.",
+    seoTitle: "Positions sexuelles illustrées : toutes les variantes — Codex",
+    seoDesc:  "Découvrez les positions sexuelles illustrées du Codex Confidence : missionnaire, levrette, 69, Kama-sutra et bien d'autres variantes expliquées." },
+  { key: "lieux",       label: "Lieux",       hue: 140,
+    desc: "Endroits, contextes et ambiances où se déroule l\u2019action.",
+    seoTitle: "Lieux et contextes érotiques : où faire l'amour — Codex",
+    seoDesc:  "Explorez les lieux et contextes érotiques du Codex Confidence : en voiture, en plein air, en public et tous les endroits qui pimentent les relations." },
+  { key: "partenaires", label: "Partenaires", hue: 210,
+    desc: "Nature et nombre de partenaires : solo, duo, trio\u2026",
+    seoTitle: "Dynamiques sexuelles : solo, duo, trio et plus — Codex",
+    seoDesc:  "Toutes les dynamiques de couple et de groupe en sexualité : solos, duos, trios et configurations plus larges, illustrées et expliquées sans jugement." },
+  { key: "jeu_de_role", label: "Scénarios",   hue:  38,
+    desc: "Jeux de rôle, scénarios joués, personnages et ambiances.",
+    seoTitle: "Jeux de rôle et scénarios érotiques : idées et guides — Codex",
+    seoDesc:  "Explorez les jeux de rôle et scénarios érotiques illustrés du Codex Confidence : infirmière, prof, uniforme, fantaisie et bien d'autres idées." },
+  { key: "tenues",      label: "Tenues",      hue: 175,
+    desc: "Lingerie, costumes et tout ce qui se porte.",
+    seoTitle: "Lingerie et tenues érotiques : idées et guides — Codex",
+    seoDesc:  "Toutes les tenues érotiques du Codex Confidence : lingerie, bas et collants, costumes et accessoires pour pimenter la vie intime, illustrés et expliqués." },
+  { key: "objets",      label: "Objets",      hue:  28,
+    desc: "Sex-toys, godes, liens et accessoires hors tenues.",
+    seoTitle: "Sex-toys et objets érotiques : guide illustré complet — Codex",
+    seoDesc:  "Guide complet des sex-toys et objets érotiques du Codex Confidence : vibromasseurs, godes, menottes, BDSM et accessoires illustrés avec conseils d'utilisation." },
+  { key: "pratique",    label: "Pratiques",   hue:   5,
+    desc: "Domination, BDSM, Bondage et pratiques sexuelles.",
+    seoTitle: "Pratiques sexuelles illustrées : guide complet — Codex",
+    seoDesc:  "Toutes les pratiques sexuelles du Codex Confidence : fellation, cunnilingus, BDSM, bondage, anilingus et bien d'autres, illustrées et expliquées sans tabou." },
+  { key: "fantasmes",   label: "Fantasmes",   hue: 330,
+    desc: "Tout ce qui ne trouve pas de cat\u00e9gorie sp\u00e9cifique — le reste.",
+    seoTitle: "Fantasmes érotiques : explorer et comprendre ses désirs — Codex",
+    seoDesc:  "Explorez les fantasmes érotiques du Codex Confidence : exhibitionnisme, voyeurisme, domination, soumission et tous les désirs illustrés sans jugement." },
+  { key: "biologie",    label: "Biologie",    hue: 350,
+    desc: "Biologie reproductive humaine \u2014 anatomie, physiologie et cycles.",
+    seoTitle: "Biologie sexuelle humaine : anatomie et physiologie — Codex",
+    seoDesc:  "Encyclopédie de biologie sexuelle du Codex Confidence : anatomie des organes génitaux, cycles hormonaux, physiologie du plaisir et de la reproduction." },
 ];
 
 // "Fantaisie" est un tag libre. "autre" a été fusionné dans "fantasmes" (migration DB).
@@ -727,9 +754,19 @@ function buildWikiRouter(config) {
     return getCachedPages().sort((a, b) => a.title.localeCompare(b.title, "fr", { sensitivity: "base" }));
   }
 
+  // Slugs corrigés : ancienne faute → nouveau slug correct (301 permanent).
+  // Mettre à jour après avoir corrigé le slug dans la DB via l'admin.
+  const SLUG_ALIASES = {
+    'cuilliere':            'cuillere',
+    'sexe-sous-infleunce':  'sexe-sous-influence',
+    'hexibition':           'exhibitionnisme',
+    'vodoo':                'voodoo',
+  };
+
   // Lookup a page by numeric ID or slug. Returns { page, redirectSlug }.
   // redirectSlug is set when the param was a numeric ID and the page has a slug (caller should 301).
   function findPageByParam(param) {
+    if (SLUG_ALIASES[param]) return { page: null, redirectSlug: SLUG_ALIASES[param] };
     const numericId = Number(param);
     if (Number.isInteger(numericId) && numericId > 0) {
       const page = getWikiPage(numericId);
@@ -859,15 +896,24 @@ function buildWikiRouter(config) {
   });
 
   // ── Vue par categorie : un "chapitre" du livre ──
+  // Les underscores dans les URLs sont mal interprétés par Google (connecteur, pas séparateur).
+  // On redirige les URLs avec underscore vers leur équivalent avec tiret.
   router.get("/categorie/:key", (req, res) => {
-    const cat = CATEGORIES.find((c) => c.key === req.params.key);
+    const rawKey = req.params.key;
+    // Redirect underscore URLs to hyphen equivalents (301 permanent)
+    if (rawKey.includes('_')) {
+      return res.redirect(301, '/wiki/categorie/' + rawKey.replace(/_/g, '-'));
+    }
+    // Accept hyphens in URL but look up the category by its internal key (underscores)
+    const lookupKey = rawKey.replace(/-/g, '_');
+    const cat = CATEGORIES.find((c) => c.key === lookupKey);
     if (!cat) return res.redirect("/wiki");
     const all = sortedPages();
     const pages = mergePartnerReaction(pagesForCategory(filterOff(excludeHidden(mergeUserReactions(all, req.user ? req.user.id : null, "wiki")), req.user), cat.key), req.user ? req.user.partnerId : null, "wiki");
     const partnerUser = (req.user && req.user.partnerId) ? getUserById(req.user.partnerId) : null;
     const allPagesMin = all.map((p) => ({ id: p.id, title: p.title }));
     const wikiTitlesEn = getFieldTranslationsByEntity('wiki', 'title', 'en');
-    res.render("wiki", { config, pages, allPagesMin, allTags: getAllTags(pages), tagCounts: getTagCounts(pages), lockedCategory: cat, hasOwnedItems: pages.some((p) => p.owned), wikiTitlesEn, partnerUser, metaDescription: `${cat.label} — Codex Confidence. ${pages.length} fiches de sexologie sur la catégorie ${cat.label}.`, ...CTX });
+    res.render("wiki", { config, pages, allPagesMin, allTags: getAllTags(pages), tagCounts: getTagCounts(pages), lockedCategory: cat, hasOwnedItems: pages.some((p) => p.owned), wikiTitlesEn, partnerUser, metaDescription: cat.seoDesc, ...CTX });
   });
 
   // ── Vue partenaire : toutes les pages notées/aimées par le partenaire ──

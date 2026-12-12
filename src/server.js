@@ -1381,7 +1381,7 @@ app.get("/api/wiki/index.json", (req, res) => {
 app.get("/sitemap.xml", (req, res) => {
   const siteUrl = (req.secure ? "https" : "http") + "://" + req.get("host");
   try {
-    const pages = listWikiPages();
+    const pages = listWikiPages().filter((p) => p.stage === "published");
     const WIKI_CATS = buildWikiRouter.CATEGORIES || [];
 
     // Pages de catégories (1 URL par catégorie)
@@ -1389,19 +1389,19 @@ app.get("/sitemap.xml", (req, res) => {
       "  <url>\n" +
       `    <loc>${siteUrl}/wiki/categorie/${c.key}</loc>\n` +
       "    <changefreq>weekly</changefreq>\n" +
-      "    <priority>0.8</priority>\n" +
+      "    <priority>0.7</priority>\n" +
       "  </url>"
     );
 
-    // Articles individuels
+    // Articles individuels — uniquement les pages publiées
     const pageUrls = pages.map((p) => {
       const lastmod = p.updatedAt ? p.updatedAt.slice(0, 10) : (p.createdAt ? p.createdAt.slice(0, 10) : "");
       return (
         "  <url>\n" +
         `    <loc>${siteUrl}/wiki/${p.slug || p.id}</loc>\n` +
         (lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : "") +
-        "    <changefreq>monthly</changefreq>\n" +
-        "    <priority>0.6</priority>\n" +
+        "    <changefreq>weekly</changefreq>\n" +
+        "    <priority>0.9</priority>\n" +
         "  </url>"
       );
     });

@@ -1,6 +1,33 @@
-<%- include('partials/head', { title: 'Codex' }) %>
 <%
   var safeJSON = function(v) { return JSON.stringify(v).replace(/<\//g, '<\\/'); };
+  var _wiBase = locals.siteUrl || '';
+  var _wiLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': _wiBase + '/#website',
+        'name': 'Codex Confidence',
+        'url': _wiBase,
+        'description': 'Encyclopédie de sexologie bilingue FR/EN : positions, pratiques, fantasmes et biologie.',
+        'inLanguage': ['fr', 'en'],
+        'potentialAction': { '@type': 'SearchAction', 'target': _wiBase + '/wiki?q={search_term_string}', 'query-input': 'required name=search_term_string' }
+      },
+      {
+        '@type': 'DefinedTermSet',
+        '@id': _wiBase + '/wiki#codex',
+        'name': 'Codex Confidence',
+        'description': 'Encyclopédie illustrée de sexologie bilingue FR/EN.',
+        'url': _wiBase + '/wiki',
+        'inLanguage': ['fr', 'en'],
+        'publisher': { '@type': 'Organization', 'name': 'Codex Confidence', 'url': _wiBase }
+      }
+    ]
+  };
+  var _wiExtraHead = '<script type="application/ld+json">' + safeJSON(_wiLd) + '<\/script>';
+%>
+<%- include('partials/head', { title: 'Codex Confidence — Encyclopédie illustrée de sexologie FR/EN', metaDescription: 'Encyclopédie de sexologie bilingue FR/EN : positions, pratiques, fantasmes, biologie. Toutes les fiches du Codex Confidence.', allowIndex: true, extraHead: _wiExtraHead }) %>
+<%
   var WI_CAT_EN = {
     partenaires: 'Partners', position: 'Position', fantasmes: 'Fantasies',
     pratique: 'Practice', objets: 'Objects', lieux: 'Places',
