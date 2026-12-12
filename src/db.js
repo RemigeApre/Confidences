@@ -489,6 +489,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS conversations (
 // "⋮" du fil de discussion (partials/messages.ejs).
 try { db.exec("ALTER TABLE conversations ADD COLUMN pinned_p1 INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 try { db.exec("ALTER TABLE conversations ADD COLUMN pinned_p2 INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+try { db.exec("ALTER TABLE conversations ADD COLUMN fav_p1 INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+try { db.exec("ALTER TABLE conversations ADD COLUMN fav_p2 INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 try { db.exec("ALTER TABLE conversations ADD COLUMN muted_p1 INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 try { db.exec("ALTER TABLE conversations ADD COLUMN muted_p2 INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 try { db.exec("ALTER TABLE conversations ADD COLUMN unread_override_p1 INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
@@ -7475,13 +7477,14 @@ function getConversations(userId) {
          AND (c.p1_id = ? AND m.del_p1 = 0 OR c.p2_id = ? AND m.del_p2 = 0)) AS unread,
       CASE WHEN c.p1_id = ? THEN c.pinned_p1 ELSE c.pinned_p2 END AS pinned,
       CASE WHEN c.p1_id = ? THEN c.muted_p1 ELSE c.muted_p2 END AS muted,
-      CASE WHEN c.p1_id = ? THEN c.unread_override_p1 ELSE c.unread_override_p2 END AS unreadOverride
+      CASE WHEN c.p1_id = ? THEN c.unread_override_p1 ELSE c.unread_override_p2 END AS unreadOverride,
+      CASE WHEN c.p1_id = ? THEN c.fav_p1 ELSE c.fav_p2 END AS fav
     FROM conversations c
     JOIN users u1 ON u1.id = c.p1_id
     JOIN users u2 ON u2.id = c.p2_id
     WHERE c.p1_id = ? OR c.p2_id = ?
-    ORDER BY pinned DESC, c.last_message_at DESC
-  `).all(userId, userId, userId, userId, userId, userId, userId, userId)
+    ORDER BY fav DESC, pinned DESC, c.last_message_at DESC
+  `).all(userId, userId, userId, userId, userId, userId, userId, userId, userId)
     .map((c) => ({ ...c, unread: c.unread > 0 ? c.unread : (c.unreadOverride ? 1 : 0) }));
 }
 
@@ -7492,6 +7495,23 @@ function setConversationPinned(convId, userId, pinned) {
   const col = conv.p1_id === userId ? 'pinned_p1' : 'pinned_p2';
   db.prepare(`UPDATE conversations SET ${col} = ? WHERE id = ?`).run(pinned ? 1 : 0, convId);
   return true;
+}
+
+// Ajoute/retire un favori (max 3 par utilisateur).
+function toggleConversationFav(convId, userId) {
+  const conv = getConversation(convId);
+  if (!conv) return { ok: false, error: 'conv_not_found' };
+  const col = conv.p1_id === userId ? 'fav_p1' : 'fav_p2';
+  const current = conv[col] || 0;
+  if (!current) {
+    // Vérifier la limite avant d'ajouter
+    const count = db.prepare(
+      `SELECT COUNT(*) AS n FROM conversations WHERE (p1_id = ? AND fav_p1 = 1) OR (p2_id = ? AND fav_p2 = 1)`
+    ).get(userId, userId).n;
+    if (count >= 3) return { ok: false, error: 'max_reached' };
+  }
+  db.prepare(`UPDATE conversations SET ${col} = ? WHERE id = ?`).run(current ? 0 : 1, convId);
+  return { ok: true, fav: !current };
 }
 
 // Met en sourdine/réactive une discussion pour un profil (voir aussi
@@ -8249,6 +8269,7 @@ module.exports = {
   setMessageReaction,
   setConversationPinned,
   setConversationMuted,
+  toggleConversationFav,
   markConversationUnread,
   clearConversation,
   getUnreadCount,

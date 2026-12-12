@@ -102,6 +102,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
             Bibliothèque partagée
           </a>
+          <button type="button" class="msg-side-item" id="msg-side-fav-btn" data-conv-id="<%= conv.id %>" data-fav="<%= convFav ? '1' : '0' %>">
+            <svg viewBox="0 0 24 24" fill="<%= convFav ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span class="msg-side-fav-label"><%= convFav ? 'Retirer des favoris' : 'Ajouter aux favoris' %></span>
+          </button>
           <button type="button" class="msg-side-item" id="msg-side-pin-btn" data-conv-id="<%= conv.id %>" data-pinned="<%= convPinned ? '1' : '0' %>">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20" aria-hidden="true"><path d="M12 2l1.5 5.5L19 9l-5 3.5.5 6-2.5-3-2.5 3 .5-6-5-3.5 5.5-1.5z"/></svg>
             <span class="msg-side-pin-label"><%= convPinned ? 'Désépingler' : 'Épingler' %></span>
@@ -620,6 +624,9 @@
 
   function openSidePanel() {
     if (!sidePanel) return;
+    // Les inline styles priment sur les classes — on les vide pour laisser le CSS prendre le relais
+    sidePanel.style.transform = '';
+    sidePanel.style.visibility = '';
     sidePanel.classList.add('is-open');
     if (sideBackdrop) sideBackdrop.classList.add('is-open');
     sidePanel.setAttribute('aria-hidden', 'false');
@@ -629,6 +636,13 @@
     sidePanel.classList.remove('is-open');
     if (sideBackdrop) sideBackdrop.classList.remove('is-open');
     sidePanel.setAttribute('aria-hidden', 'true');
+    // Restaurer les inline styles après la transition pour bloquer tout flash futur
+    setTimeout(function() {
+      if (!sidePanel.classList.contains('is-open')) {
+        sidePanel.style.transform = 'translateX(100%)';
+        sidePanel.style.visibility = 'hidden';
+      }
+    }, 300);
   }
 
   if (mobileOptBtn) mobileOptBtn.addEventListener('click', openSidePanel);
@@ -675,6 +689,43 @@
     var r = await fetch('/messages/conv/' + cid, { method:'DELETE', headers:{'Content-Type':'application/json'} });
     var data = await r.json();
     if (data.ok) window.location.href = '/messages';
+  }
+
+  var sideFavBtn = document.getElementById('msg-side-fav-btn');
+  if (sideFavBtn) {
+    sideFavBtn.addEventListener('click', async function() {
+      var cid = parseInt(this.dataset.convId, 10);
+      try {
+        var r = await fetch('/messages/conv/' + cid + '/fav', { method:'POST', headers:{'Content-Type':'application/json'} });
+        var d = await r.json();
+        if (!r.ok && d.error === 'max_reached') {
+          alert('Tu as déjà 3 favoris. Retire-en un avant d\'en ajouter un autre.');
+          return;
+        }
+        if (d.ok) {
+          sideFavBtn.dataset.fav = d.fav ? '1' : '0';
+          var lbl = sideFavBtn.querySelector('.msg-side-fav-label');
+          if (lbl) lbl.textContent = d.fav ? 'Retirer des favoris' : 'Ajouter aux favoris';
+          var ico = sideFavBtn.querySelector('svg');
+          if (ico) ico.setAttribute('fill', d.fav ? 'currentColor' : 'none');
+          // Mettre à jour l'étoile dans la liste
+          var listLink = document.querySelector('.msg-list-link[href="/messages/<%= partner.id %>"]');
+          if (listLink) {
+            var star = listLink.closest('.msg-list-item').querySelector('.msg-list-fav-star');
+            if (d.fav && !star) {
+              var s = document.createElement('span');
+              s.className = 'msg-list-fav-star';
+              s.innerHTML = '<svg viewBox="0 0 12 12" fill="currentColor" width="10" height="10"><polygon points="6 1 7.5 4.5 11 4.8 8.5 7 9.3 10.5 6 8.5 2.7 10.5 3.5 7 1 4.8 4.5 4.5"/></svg>';
+              var nameEl = listLink.querySelector('.msg-list-name');
+              if (nameEl) nameEl.prepend(s);
+            } else if (!d.fav && star) {
+              star.remove();
+            }
+          }
+        }
+      } catch(_) {}
+      closeSidePanel();
+    });
   }
 
   ['msg-pin-btn','msg-side-pin-btn'].forEach(function(id) {

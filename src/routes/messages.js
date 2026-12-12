@@ -8,7 +8,7 @@ const {
   getMessagesAfter,
   getOrCreateConversation, getConversation, getConversations,
   insertMessage, getMessages, markRead, getUnreadCount, setMessageReaction,
-  setConversationPinned, setConversationMuted, markConversationUnread,
+  setConversationPinned, setConversationMuted, toggleConversationFav, markConversationUnread,
   addSharedItem, getSharedItems, removeSharedItem,
   getFriends, getUserById, getFriendshipBetween,
   clearConversation,
@@ -273,6 +273,7 @@ function buildRouter(config) {
       showAdminNotice,
       convPinned: !!(conv.p1_id === uid ? conv.pinned_p1 : conv.pinned_p2),
       convMuted: !!(conv.p1_id === uid ? conv.muted_p1 : conv.muted_p2),
+      convFav: !!(conv.p1_id === uid ? conv.fav_p1 : conv.fav_p2),
       messages: recentMessages.slice().reverse(),
       hasMoreMessages: recentMessages.length === 25,
       firstUnreadId: firstUnreadId || null,
@@ -359,6 +360,19 @@ function buildRouter(config) {
       return res.status(403).json({ error: "accès refusé" });
     setConversationMuted(convId, uid, !!req.body.muted);
     res.json({ ok: true });
+  });
+
+  // POST /messages/conv/:convId/fav — toggle favori (max 3)
+  router.post("/conv/:convId/fav", requireUserJson, (req, res) => {
+    const uid = req.user.id;
+    const convId = parseInt(req.params.convId, 10);
+    const conv = getConversation(convId);
+    if (!isConvParticipant(conv, uid))
+      return res.status(403).json({ error: "accès refusé" });
+    const result = toggleConversationFav(convId, uid);
+    if (!result.ok && result.error === 'max_reached')
+      return res.status(400).json({ error: "max_reached" });
+    res.json({ ok: true, fav: result.fav });
   });
 
   // POST /messages/conv/:convId/mark-unread — pense-bête (menu ⋮)
