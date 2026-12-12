@@ -4031,6 +4031,7 @@ function getIpSummary(hours, page, filters = {}) {
       FROM ip_logs l
       LEFT JOIN ip_meta m ON m.ip = l.ip
       WHERE l.created_at >= datetime('now', '-' || ? || ' hours')
+        AND l.ip NOT IN (SELECT ip FROM ip_blacklist)
       GROUP BY l.ip
     ),
     classified AS (SELECT *, ${classifyExpr} AS computed_type FROM raw)
@@ -4109,6 +4110,7 @@ function getIpTypeCounts(hours) {
       FROM ip_logs l
       LEFT JOIN ip_meta m ON m.ip = l.ip
       WHERE l.created_at >= datetime('now', '-' || ? || ' hours')
+        AND l.ip NOT IN (SELECT ip FROM ip_blacklist)
       GROUP BY l.ip
     ),
     classified AS (SELECT *, ${classifyExpr} AS computed_type FROM raw)
@@ -4151,6 +4153,7 @@ function getIpWeeklyChart() {
       FROM ip_logs l
       LEFT JOIN ip_meta m ON m.ip = l.ip
       WHERE l.created_at >= datetime('now', '-7 days')
+        AND l.ip NOT IN (SELECT ip FROM ip_blacklist)
       GROUP BY date(l.created_at, 'localtime'), l.ip
     ),
     classified AS (SELECT *, ${classifyExpr} AS computed_type FROM day_ip)

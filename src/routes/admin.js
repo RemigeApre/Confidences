@@ -1963,6 +1963,17 @@ function buildAdminRouter(config) {
     res.redirect("/ponhgup/jeux?success=1");
   });
 
+  // ── IP Blacklist ───────────────────────────────────────────────────────────
+  router.get('/ip-blacklist', requireAdmin, (req, res) => {
+    const list = listBlacklist();
+    res.render('admin-ip-blacklist', { config, list });
+  });
+
+  router.post('/ip-blacklist/:ip/remove', requireAdmin, (req, res) => {
+    removeFromBlacklist(decodeURIComponent(req.params.ip));
+    res.redirect('/ponhgup/ip-blacklist');
+  });
+
   // ── IP Logger ──────────────────────────────────────────────────────────────
   router.get('/ip-logs', requireAdmin, (req, res) => {
     const hours = Math.min(720, Math.max(1, parseInt(req.query.h) || 48));
