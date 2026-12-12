@@ -76,10 +76,12 @@
 .ipl-lang-txt{font-size:.65rem;color:rgba(255,255,255,.35)}
 .ipl-type--manual{outline:2px solid rgba(255,255,255,.3);outline-offset:1px}
 /* ── Pastille navigation ─────────────────────────────────────────────────── */
-.ipl-nav-dot-cell{width:1.5rem}
+.ipl-nav-dot-cell{width:2.5rem;display:flex;align-items:center;gap:.3rem;justify-content:center}
 .ipl-nav-dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle}
 .ipl-nav-dot--home{background:#ef4444;box-shadow:0 0 4px rgba(239,68,68,.5)}
 .ipl-nav-dot--nav{background:#22c55e;box-shadow:0 0 4px rgba(34,197,94,.4)}
+.ipl-nav-dot--admin-attempt{background:#a855f7;box-shadow:0 0 4px rgba(168,85,247,.5)}
+.ipl-nav-dot--admin-access{background:#3b82f6;box-shadow:0 0 4px rgba(59,130,246,.5)}
 /* ── Pagination ──────────────────────────────────────────────────────────── */
 .ipl-pagination{display:flex;align-items:center;justify-content:center;gap:1rem;margin:1.5rem 0 3rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.06)}
 .ipl-pg-btn{font-size:.78rem;padding:.35rem .9rem;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#7dd3fc;text-decoration:none;transition:background .1s}
@@ -139,6 +141,19 @@
       <a href="<%= _typeLink('legit') %>" class="ipl-filter-btn<%= types.indexOf('legit')!==-1 ? ' active' : '' %>"><span class="ipl-type ipl-type--legit">&#10003; Bot l&eacute;gitime</span></a>
       <a href="<%= _typeLink('scraper') %>" class="ipl-filter-btn<%= types.indexOf('scraper')!==-1 ? ' active' : '' %>"><span class="ipl-type ipl-type--scraper">&#9889; Scraper</span></a>
       <a href="<%= _typeLink('strange') %>" class="ipl-filter-btn<%= types.indexOf('strange')!==-1 ? ' active' : '' %>"><span class="ipl-type ipl-type--strange">&#9888; IP &Eacute;trange</span></a>
+    </div>
+  </div>
+
+  <div class="ipl-sb-section">
+    <p class="ipl-sb-title">Navigation</p>
+    <div class="ipl-type-filter-wrap">
+      <button class="ipl-filter-btn active" id="ipl-nav-all" data-nav-filter="all">Toutes</button>
+      <button class="ipl-filter-btn" id="ipl-nav-explored" data-nav-filter="explored">
+        <span class="ipl-nav-dot ipl-nav-dot--nav" style="margin-right:.3rem"></span>A navigu&eacute;
+      </button>
+      <button class="ipl-filter-btn" id="ipl-nav-home" data-nav-filter="home">
+        <span class="ipl-nav-dot ipl-nav-dot--home" style="margin-right:.3rem"></span>Accueil seul
+      </button>
     </div>
   </div>
 
@@ -265,7 +280,7 @@
         var _langMap = {fr:'fr',en:'gb',de:'de',es:'es',it:'it',pt:'pt',nl:'nl',pl:'pl',ru:'ru',ar:'sa',zh:'cn',ja:'jp',ko:'kr',sv:'se',da:'dk',fi:'fi',nb:'no',tr:'tr',cs:'cz',ro:'ro',hu:'hu',uk:'ua',el:'gr',vi:'vn',th:'th'};
         var _langFlag = _langMap[_langCode] || '';
       %>
-      <tr class="ipl-row" data-ip="<%= row.ip %>" data-ua="<%= (row.user_agent || '').replace(/"/g,'&quot;') %>" data-hits="<%= row.hits %>" data-userid="<%= row.user_id || '' %>" data-lastseen="<%= row.last_seen %>" data-type="<%= row.computed_type %>" data-manualtype="<%= row.manual_type || '' %>" data-analysed="<%= row.analysed ? '1' : '' %>" data-referer="<%= (row.referer || '').replace(/"/g,'&quot;').slice(0,200) %>" data-private="<%= row.is_private ? '1' : '' %>">
+      <tr class="ipl-row" data-ip="<%= row.ip %>" data-ua="<%= (row.user_agent || '').replace(/"/g,'&quot;') %>" data-hits="<%= row.hits %>" data-userid="<%= row.user_id || '' %>" data-lastseen="<%= row.last_seen %>" data-type="<%= row.computed_type %>" data-manualtype="<%= row.manual_type || '' %>" data-analysed="<%= row.analysed ? '1' : '' %>" data-referer="<%= (row.referer || '').replace(/"/g,'&quot;').slice(0,200) %>" data-private="<%= row.is_private ? '1' : '' %>" data-only-home="<%= row.only_home ? '1' : '0' %>" data-admin-attempt="<%= row.has_admin_attempt ? '1' : '0' %>" data-admin-access="<%= row.has_admin_access ? '1' : '0' %>">
         <td class="ipl-type-cell"></td>
         <td class="ipl-ip">
           <a href="/ponhgup/ip-logs/<%= encodeURIComponent(row.ip) %>"><%= row.ip %></a>
@@ -288,8 +303,9 @@
         <td class="ipl-isp-cell ipl-isp" data-geo-isp="<%= row.ip %>"></td>
         <td class="ipl-time"><% if (isRecent) { %><span class="ipl-new" title="Actif r&eacute;cemment"></span><% } %><%= fmtTime(row.last_seen) %></td>
         <td class="ipl-score-cell"></td>
-        <td class="ipl-nav-dot-cell" title="<%= row.only_home ? 'Accueil uniquement' : 'A navigué sur d\'autres pages' %>">
-          <span class="ipl-nav-dot ipl-nav-dot--<%= row.only_home ? 'home' : 'nav' %>"></span>
+        <td class="ipl-nav-dot-cell">
+          <span class="ipl-nav-dot ipl-nav-dot--<%= row.only_home ? 'home' : 'nav' %>" title="<%= row.only_home ? 'Accueil uniquement' : 'A navigué sur d\'autres pages' %>"></span>
+          <% if (row.has_admin_access) { %><span class="ipl-nav-dot ipl-nav-dot--admin-access" title="Acc&egrave;s admin authentifi&eacute;"></span><% } else if (row.has_admin_attempt) { %><span class="ipl-nav-dot ipl-nav-dot--admin-attempt" title="Tentative sur la page admin"></span><% } %>
         </td>
       </tr>
       <% }) %>
@@ -486,18 +502,33 @@
     row.querySelector('.ipl-isp-cell').textContent = ispVal === '—' ? '' : ispVal;
   });
 
-  // ── 5. Filtres client-side (pays uniquement — type géré côté serveur via URL) ──
+  // ── 5. Filtres client-side ───────────────────────────────────────────────────
 
   var currentCountry = '';
+  var currentNavFilter = 'all'; // 'all' | 'home' | 'explored'
 
   function applyFilters() {
     rows.forEach(function(r) {
       var countryOk = !currentCountry || r.dataset.country === currentCountry;
-      r.classList.toggle('ipl-row--hidden', !countryOk);
+      var navOk = currentNavFilter === 'all'
+        || (currentNavFilter === 'home'     && r.dataset.onlyHome === '1')
+        || (currentNavFilter === 'explored' && r.dataset.onlyHome === '0');
+      r.classList.toggle('ipl-row--hidden', !(countryOk && navOk));
     });
   }
 
   function applyCountryFilter() { applyFilters(); }
+
+  // Boutons filtre navigation
+  document.querySelectorAll('[data-nav-filter]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      currentNavFilter = btn.dataset.navFilter;
+      document.querySelectorAll('[data-nav-filter]').forEach(function(b) {
+        b.classList.toggle('active', b === btn);
+      });
+      applyFilters();
+    });
+  });
 
   // ── 6. Géolocalisation ───────────────────────────────────────────────────
 

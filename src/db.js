@@ -3925,6 +3925,8 @@ function getIpSummary(hours, page, filters = {}) {
              MAX(l.sec_ch_ua_platform) AS sec_ch_ua_platform,
              MAX(CASE WHEN l.is_private = 1 THEN 1 ELSE 0 END) AS is_private,
              MAX(CASE WHEN l.referer LIKE '<span class=%' THEN 1 ELSE 0 END) AS has_span_referer,
+             MAX(CASE WHEN l.path = '/ponhgup' THEN 1 ELSE 0 END) AS has_admin_attempt,
+             MAX(CASE WHEN l.path LIKE '/ponhgup/%' THEN 1 ELSE 0 END) AS has_admin_access,
              m.manual_type AS manual_type,
              COALESCE(m.analysed, 0) AS analysed,
              CASE
@@ -3969,6 +3971,8 @@ function getIpSummary(hours, page, filters = {}) {
       analysed: !!r.analysed,
       is_private: r.is_private === 1,
       only_home: !r.paths_raw || r.paths_raw.split(',').filter(p => p && p !== '/').length === 0,
+      has_admin_attempt: r.has_admin_attempt === 1,
+      has_admin_access:  r.has_admin_access  === 1,
     })),
     total,
     page: pg,
