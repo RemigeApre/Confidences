@@ -182,6 +182,17 @@
   <script id="wiki-existing-pages" type="application/json"><%- safeJSON(pages.map(function(p){ return { id: p.id, title: p.title, category: p.category, extraCats: p.extraCategories || [], rating: p.rating || 0, date: new Date(p.updatedAt).getTime() }; })) %></script>
   <script id="wiki-current-page-meta" type="application/json"><%- safeJSON({ id: page.id, category: page.category }) %></script>
 
+  <%# ── Fil d'Ariane HTML (crawlable par Google, complète le JSON-LD BreadcrumbList) ── %>
+  <nav class="wiki-breadcrumb" aria-label="Fil d'Ariane">
+    <ol>
+      <li><a href="/wiki">Codex</a></li>
+      <% if (cat) { %>
+      <li><a href="/wiki/categorie/<%= page.category.replace(/_/g, '-') %>"><%= cat.label %></a></li>
+      <% } %>
+      <li><span><%= page.title %></span></li>
+    </ol>
+  </nav>
+
   <article class="wiki-detail" style="--ch-hue: <%= cat ? cat.hue : 220 %>">
 
     <%# ─ Bandeau : retour + titre (mobile / fallback) ─ %>
