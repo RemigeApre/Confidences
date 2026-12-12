@@ -421,8 +421,10 @@
 .wiki-cats-collapsible { display: contents; }
 @media(max-width:640px) {
   .wiki-cats-collapsible { display: block; margin-bottom: 1.1rem; }
+  /* Toujours déplié sur mobile : le summary est masqué */
+  .wiki-cats-collapsible > summary { display: none !important; }
 
-  /* Summary — pill centrée élégante */
+  /* Summary — pill centrée élégante (desktop uniquement désormais, conservé pour référence) */
   .wiki-cats-collapsible > summary {
     display: flex; align-items: center; justify-content: center; gap: .5rem;
     width: fit-content; margin: 0 auto .9rem;
@@ -475,11 +477,10 @@
 </style>
 <script nonce="<%= nonce %>">
 (function() {
-  // Sur desktop : ouvrir le volet catégories (toujours visible)
-  if (window.innerWidth > 640) {
-    var catDetails = document.querySelector('.wiki-cats-collapsible');
-    if (catDetails) catDetails.open = true;
-  }
+  // Toujours ouvrir le volet catégories (desktop : toujours visible ;
+  // mobile : summary masqué en CSS, mais open nécessaire pour afficher le contenu)
+  var catDetails = document.querySelector('.wiki-cats-collapsible');
+  if (catDetails) catDetails.open = true;
 
   // ── Transition smooth pour <details> ──────────────────────────────────
   var DUR = 280;
