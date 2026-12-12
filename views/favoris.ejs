@@ -8,130 +8,42 @@
     <%# ── 1. Coffre ── %>
     <div class="ph-coffre-section" id="ph-coffre-section">
 
-      <%# Lootbox flottante, hors encart %>
-      <div class="ph-lootbox-wrap">
-        <button type="button" class="ph-lootbox-btn<%= lootboxCount === 0 ? ' ph-lootbox-btn--empty' : '' %>" id="ph-lootbox-btn" aria-label="Ouvrir une lootbox" <%= lootboxCount === 0 ? 'disabled' : '' %>>
-          <svg class="ph-lootbox-svg" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect x="5" y="38" width="90" height="37" rx="6" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,30%)' : 'hsl(240,8%,18%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="2"/>
-            <rect x="5" y="38" width="90" height="12" rx="3" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,40%)' : 'hsl(240,8%,22%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="2"/>
-            <path d="M50 38 Q50 20 35 20 Q20 20 20 34 Q20 44 50 38Z" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,35%)' : 'hsl(240,8%,20%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="1.5"/>
-            <path d="M50 38 Q50 20 65 20 Q80 20 80 34 Q80 44 50 38Z" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,35%)' : 'hsl(240,8%,20%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="1.5"/>
-            <rect x="44" y="38" width="12" height="12" rx="2" fill="<%= lootboxCount > 0 ? 'hsl(44,95%,55%)' : 'hsl(240,8%,26%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(44,70%,40%)' : 'hsl(240,8%,32%)' %>" stroke-width="1.5"/>
-          </svg>
-          <span class="ph-lootbox-count" id="ph-lootbox-count"><%= lootboxCount %></span>
-          <span class="ph-lootbox-label">
-            <% if (lootboxCount === 0) { %>aucun coffre<% } else if (lootboxCount === 1) { %>1 à ouvrir<% } else { %><%= lootboxCount %> à ouvrir<% } %>
-          </span>
-        </button>
-      </div>
-
-      <%# Items sans encart — grille pleine largeur %>
-      <% var unlockPrev = (unlocks || []).slice(0, 8); %>
-      <% if (unlockPrev.length) { %>
-        <div class="ph-items-grid">
-          <% unlockPrev.forEach(function(u) { %>
-            <div class="ph-item-thumb">
-              <% if (u.thumb) { %><img src="<%= u.thumb %>" alt="" loading="lazy" /><% } else { %><span>&#127873;</span><% } %>
-            </div>
-          <% }) %>
-          <% if (unlocks.length > 8) { %>
-            <div class="ph-item-thumb ph-item-thumb--more">+<%= unlocks.length - 8 %></div>
-          <% } %>
+      <%# Coffre + previews sur la même ligne %>
+      <% var unlockPrev = (unlocks || []).slice(0, 6); %>
+      <div class="ph-coffre-top">
+        <div class="ph-lootbox-wrap">
+          <button type="button" class="ph-lootbox-btn<%= lootboxCount === 0 ? ' ph-lootbox-btn--empty' : '' %>" id="ph-lootbox-btn" aria-label="Ouvrir une lootbox" <%= lootboxCount === 0 ? 'disabled' : '' %>>
+            <svg class="ph-lootbox-svg" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="5" y="38" width="90" height="37" rx="6" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,30%)' : 'hsl(240,8%,18%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="2"/>
+              <rect x="5" y="38" width="90" height="12" rx="3" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,40%)' : 'hsl(240,8%,22%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="2"/>
+              <path d="M50 38 Q50 20 35 20 Q20 20 20 34 Q20 44 50 38Z" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,35%)' : 'hsl(240,8%,20%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="1.5"/>
+              <path d="M50 38 Q50 20 65 20 Q80 20 80 34 Q80 44 50 38Z" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,35%)' : 'hsl(240,8%,20%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="1.5"/>
+              <rect x="44" y="38" width="12" height="12" rx="2" fill="<%= lootboxCount > 0 ? 'hsl(44,95%,55%)' : 'hsl(240,8%,26%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(44,70%,40%)' : 'hsl(240,8%,32%)' %>" stroke-width="1.5"/>
+            </svg>
+            <span class="ph-lootbox-count" id="ph-lootbox-count"><%= lootboxCount %></span>
+            <span class="ph-lootbox-label">
+              <% if (lootboxCount === 0) { %>aucun coffre<% } else if (lootboxCount === 1) { %>1 à ouvrir<% } else { %><%= lootboxCount %> à ouvrir<% } %>
+            </span>
+          </button>
         </div>
-      <% } else { %>
-        <p class="ph-empty-hint">Coffre vide</p>
-      <% } %>
+        <% if (unlockPrev.length) { %>
+          <div class="ph-items-grid">
+            <% unlockPrev.forEach(function(u) { %>
+              <div class="ph-item-thumb">
+                <% if (u.thumb) { %><img src="<%= u.thumb %>" alt="" loading="lazy" /><% } else { %><span>&#127873;</span><% } %>
+              </div>
+            <% }) %>
+            <% if (unlocks.length > 6) { %>
+              <div class="ph-item-thumb ph-item-thumb--more">+<%= unlocks.length - 6 %></div>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
 
       <a href="/favoris/coffre" class="ph-coffre-link">Mon coffre</a>
     </div>
 
-    <%# ── Messages ── %>
-    <div class="ph-card">
-      <a href="/messages" class="ph-messages-link">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <span class="ph-messages-text">Messages</span>
-        <% if ((Number(locals.unreadMessagesCount) || 0) > 0) { %><span class="ph-messages-badge"><%= unreadMessagesCount %></span><% } %>
-      </a>
-    </div>
-
-    <%# ── Classeurs ── %>
-    <div class="ph-card">
-      <a href="/favoris/classeurs" class="ph-messages-link">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-        <span class="ph-messages-text">Classeurs</span>
-      </a>
-    </div>
-
-    <%# ── 2. Activité ── %>
-    <%
-      var actWiki    = notesCounts.wiki    || 0;
-      var actGallery = notesCounts.gallery || 0;
-      var actBd      = notesCounts.bd      || 0;
-      var actFav     = (wikiPages.length || 0) + (galleryImages.length || 0) + (bdBooks.length || 0);
-    %>
-    <div class="ph-card">
-      <div class="ph-card-header">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        Activit&eacute;
-      </div>
-      <div class="ph-card-body ph-card-body--activity">
-        <a href="/favoris/notes/wiki" class="ph-act-cell">
-          <span class="ph-act-num"><%= actWiki %></span>
-          <span class="ph-act-lbl">Codex</span>
-        </a>
-        <a href="/favoris/notes/images" class="ph-act-cell">
-          <span class="ph-act-num"><%= actGallery %></span>
-          <span class="ph-act-lbl">Images</span>
-        </a>
-        <a href="/favoris/notes/bd" class="ph-act-cell">
-          <span class="ph-act-num"><%= actBd %></span>
-          <span class="ph-act-lbl">BD</span>
-        </a>
-        <a href="/favoris" class="ph-act-cell">
-          <span class="ph-act-num"><%= actFav %></span>
-          <span class="ph-act-lbl">Favoris</span>
-        </a>
-      </div>
-      <a href="/favoris/historique" class="ph-card-sublink">Historique</a>
-    </div>
-
-    <%# ── 3. Gestion ── %>
-    <div class="ph-card">
-      <div class="ph-card-header">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
-        Gestion
-      </div>
-      <div class="ph-card-body ph-card-body--gestion">
-        <a href="/favoris/notes/wiki" class="ph-gest-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Notes &amp; favoris
-        </a>
-        <a href="/favoris/a-lire-plus-tard" class="ph-gest-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>
-          &Agrave; lire plus tard
-        </a>
-        <% if (locals.partner && partner) { %>
-        <a href="/couple" class="ph-gest-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          Partenaire
-        </a>
-        <% } %>
-        <a href="/favoris/identite" class="ph-gest-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-          Identit&eacute;
-        </a>
-        <a href="/favoris/parametres" class="ph-gest-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="14" cy="7" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="8" cy="12" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="16" cy="17" r="2"/></svg>
-          Param&egrave;tres
-        </a>
-        <button type="submit" form="profil-nav-logout-form" class="ph-gest-btn ph-gest-btn--danger">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          D&eacute;connexion
-        </button>
-      </div>
-    </div>
-
-    <%# ── 4. Partenaire (si concerné) ── %>
+    <%# ── Partenaire (si concerné) — avant gestion ── %>
     <% if (locals.partner && partner) { %>
     <div class="ph-card ph-card--partner">
       <div class="ph-card-header ph-card-header--partner">
@@ -151,6 +63,48 @@
       </div>
     </div>
     <% } %>
+
+    <%# ── Gestion + Classeurs fusionnés ── %>
+    <div class="ph-card">
+      <div class="ph-card-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Gestion
+      </div>
+      <div class="ph-card-body ph-card-body--gestion">
+        <a href="/favoris/classeurs" class="ph-gest-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Classeurs
+        </a>
+        <a href="/favoris/notes/wiki" class="ph-gest-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Notes &amp; favoris
+        </a>
+        <a href="/favoris/a-lire-plus-tard" class="ph-gest-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>
+          &Agrave; lire plus tard
+        </a>
+        <a href="/favoris/historique" class="ph-gest-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="12 8 12 12 14 14"/><circle cx="12" cy="12" r="9"/></svg>
+          Historique
+        </a>
+        <a href="/favoris/identite" class="ph-gest-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+          Identit&eacute;
+        </a>
+        <a href="/favoris/parametres" class="ph-gest-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="14" cy="7" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="8" cy="12" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="16" cy="17" r="2"/></svg>
+          Param&egrave;tres
+        </a>
+        <button type="button" id="wiki-export-gouts-btn-ph" class="ph-gest-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Extraire mes go&ucirc;ts
+        </button>
+        <button type="submit" form="profil-nav-logout-form" class="ph-gest-btn ph-gest-btn--danger">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          D&eacute;connexion
+        </button>
+      </div>
+    </div>
 
     <%# ── Favoris (fantasmes + bd uniquement) ── %>
     <% if (fantasyPages.length || bdBooks.length) { %>
@@ -186,11 +140,6 @@
     </div>
     <% } %>
 
-    <%# ── Bouton "Extraire mes goûts" ── %>
-    <div class="ph-export-wrap">
-      <p class="ph-export-hint">T&eacute;l&eacute;chargez une synth&egrave;se de vos go&ucirc;ts (codex), class&eacute;e par degr&eacute; d&rsquo;appr&eacute;ciation.</p>
-      <button type="button" id="wiki-export-gouts-btn" class="ph-export-btn">Extraire mes go&ucirc;ts</button>
-    </div>
     <%- include('partials/export-gouts-modal') %>
 
   </div><%# /profil-home %>
@@ -244,7 +193,7 @@
   applyUltraHide();
 
   // "Extraire mes goûts"
-  var exportBtn = document.getElementById("wiki-export-gouts-btn");
+  var exportBtn = document.getElementById("wiki-export-gouts-btn-ph");
   var exportModal = document.getElementById("export-gouts-modal");
   if (exportBtn && exportModal) {
     var exportUltraCheck = document.getElementById("export-gouts-ultra");
