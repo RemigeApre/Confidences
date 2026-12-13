@@ -4,35 +4,44 @@
 <%- include('partials/admin-nav') %>
 
 <style>
+/* ── Layout grille (panel droit sticky) ── */
+.ipd-layout{display:block}
 .ipd-wrap{padding:1.25rem 1.5rem 5rem;max-width:900px;margin:0 auto}
+@media(min-width:1240px){
+  .ipd-layout{display:grid;grid-template-columns:1fr 420px;align-items:start;min-height:calc(100vh - var(--adm-nav-h,3.4rem))}
+  .ipd-history-panel{position:sticky;top:var(--adm-nav-h,3.4rem);max-height:calc(100vh - var(--adm-nav-h,3.4rem));display:flex !important;overflow-y:auto}
+  .ipd-hist-main{display:none}
+  .ipd-wrap{max-width:900px;margin:0 auto;width:100%}
+}
 /* ── Bouton retour ── */
 .ipd-back{display:inline-flex;align-items:center;gap:.5rem;font-size:.8rem;font-weight:500;color:rgba(255,255,255,.65);text-decoration:none;padding:.42rem .95rem;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);transition:background .15s,color .15s;margin-bottom:1.25rem}
 .ipd-back:hover{background:rgba(255,255,255,.11);color:#e2e8f0}
-.ipd-back svg{opacity:.6;flex-shrink:0}
-/* ── Header ── */
-.ipd-header{display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;flex-wrap:wrap}
+/* ── Header identité ── */
+.ipd-identity{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:.85rem}
 .ipd-ip{font-family:monospace;font-size:1.3rem;font-weight:700;color:#7dd3fc}
+.ipd-identity-user{font-size:.8rem;padding:.2rem .6rem;border-radius:20px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.2);color:#c4b5fd}
+.ipd-nature-badge{font-size:.72rem;font-weight:600;padding:.18rem .55rem;border-radius:20px;border:1px solid;background:rgba(255,255,255,.04)}
 /* ── Barre d'actions ── */
-.ipd-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem;padding:.65rem .85rem;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)}
-.ipd-actions form{margin:0;display:contents}
+.ipd-actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-bottom:1.5rem;padding:.6rem .8rem;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07)}
 .ipd-actions-sep{width:1px;height:1.5rem;background:rgba(255,255,255,.1);flex-shrink:0;align-self:center}
-.ipd-meta-label{font-size:.68rem;color:rgba(255,255,255,.35);white-space:nowrap}
-.ipd-type-select{font-size:.75rem;padding:.28rem .55rem;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:#1e1e2e;color:#e2e8f0;cursor:pointer;outline:none}
-.ipd-analysed-label{display:flex;align-items:center;gap:.4rem;font-size:.75rem;color:rgba(255,255,255,.5);cursor:pointer;user-select:none}
-.ipd-analysed-label input{accent-color:#4ade80;width:14px;height:14px;cursor:pointer}
-.ipd-meta-save{font-size:.75rem;padding:.3rem .75rem;border-radius:6px;border:1px solid rgba(99,179,237,.25);background:rgba(99,179,237,.08);color:#7dd3fc;cursor:pointer;transition:background .15s}
-.ipd-meta-save:hover{background:rgba(99,179,237,.2)}
-.ipd-action-btn{font-size:.75rem;padding:.3rem .75rem;border-radius:6px;cursor:pointer;border:1px solid;transition:background .15s;white-space:nowrap}
-.ipd-action-btn--block{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.07);color:#fca5a5}
-.ipd-action-btn--block:hover{background:rgba(239,68,68,.18)}
-.ipd-action-btn--unblock{border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.07);color:#86efac}
-.ipd-action-btn--unblock:hover{background:rgba(74,222,128,.18)}
-.ipd-action-btn--review-on{border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.1);color:#fcd34d}
-.ipd-action-btn--review-off{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.5)}
+.ipd-type-select{font-size:.75rem;padding:.28rem .5rem;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:#1e1e2e;color:#e2e8f0;cursor:pointer;outline:none}
+.ipd-btn{font-size:.75rem;padding:.32rem .8rem;border-radius:7px;cursor:pointer;border:1px solid;transition:background .15s,opacity .15s;white-space:nowrap;font-weight:500}
+.ipd-btn-block{background:#ef4444;border-color:#dc2626;color:#fff}
+.ipd-btn-block:hover{background:#dc2626}
+.ipd-btn-unblock{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.3);color:#86efac}
+.ipd-btn-unblock:hover{background:rgba(74,222,128,.22)}
+.ipd-btn-review-on{background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.4);color:#fcd34d}
+.ipd-btn-review-off{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.5)}
+.ipd-btn-review-off:hover{color:#fcd34d;border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.08)}
+.ipd-btn-copy{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.5)}
+.ipd-btn-copy:hover{background:rgba(255,255,255,.09);color:#e2e8f0}
+.ipd-btn-copy.copied{border-color:rgba(74,222,128,.3);color:#4ade80}
+.ipd-btn-save{background:rgba(99,179,237,.08);border-color:rgba(99,179,237,.25);color:#7dd3fc}
+.ipd-btn-save:hover{background:rgba(99,179,237,.18)}
 /* ── Cards ── */
 .ipd-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.85rem;margin-bottom:1.75rem}
 .ipd-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:.9rem 1rem}
-.ipd-card-title{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin:0 0 .7rem}
+.ipd-card-title{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin:0 0 .7rem;display:flex;align-items:center;gap:.4rem}
 .ipd-kv{display:flex;flex-direction:column;gap:.35rem}
 .ipd-row{display:flex;align-items:baseline;gap:.5rem}
 .ipd-label{font-size:.68rem;color:rgba(255,255,255,.3);white-space:nowrap;min-width:90px}
@@ -40,6 +49,13 @@
 .ipd-val.mono{font-family:monospace;font-size:.75rem}
 .ipd-val.muted{color:rgba(255,255,255,.3);font-style:italic}
 .ipd-flag-img{width:24px;height:18px;border-radius:2px;vertical-align:middle;margin-right:.4rem}
+/* ── Tooltip "pratiques illégales" ── */
+.ipd-illegal-hint{position:relative;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.28);color:#fcd34d;font-size:.58rem;font-weight:700;cursor:help;vertical-align:middle;flex-shrink:0}
+.ipd-illegal-tooltip{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 7px);width:280px;background:#1a1a28;border:1px solid rgba(251,191,36,.18);border-radius:9px;padding:.7rem .8rem;font-size:.68rem;color:rgba(255,255,255,.75);line-height:1.6;z-index:200;white-space:normal;font-weight:400;text-transform:none;letter-spacing:0;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ipd-illegal-hint:hover .ipd-illegal-tooltip,.ipd-illegal-hint:focus .ipd-illegal-tooltip{display:block}
+.ipd-illegal-tooltip strong{color:#fcd34d;display:block;margin-bottom:.3rem}
+.ipd-illegal-tooltip ul{margin:.2rem 0 0 .9rem;padding:0}
+.ipd-illegal-tooltip li{margin-bottom:.1rem}
 /* ── Carte géo visuelle ── */
 .ipd-geo-hero{display:flex;gap:.85rem;align-items:flex-start;margin-bottom:.85rem;padding-bottom:.85rem;border-bottom:1px solid rgba(255,255,255,.06)}
 .ipd-geo-flag{width:48px;height:36px;border-radius:3px;object-fit:cover;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.45)}
@@ -47,7 +63,7 @@
 .ipd-geo-city{font-size:1.05rem;font-weight:700;color:#e2e8f0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ipd-geo-region{font-size:.72rem;color:rgba(255,255,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ipd-geo-country{font-size:.66rem;color:rgba(255,255,255,.28);letter-spacing:.02em}
-.ipd-geo-localtime{font-size:.65rem;color:#7dd3fc;margin-top:.3rem;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.ipd-geo-localtime{font-size:.65rem;color:#7dd3fc;margin-top:.3rem;font-variant-numeric:tabular-nums}
 .ipd-geo-unknown{font-size:.82rem;color:rgba(255,255,255,.25);padding:.35rem 0}
 .ipd-geo-coords-link{color:#7dd3fc;text-decoration:none;font-family:monospace;font-size:.68rem}
 .ipd-geo-coords-link:hover{text-decoration:underline}
@@ -55,6 +71,7 @@
 .ipd-geo-badge--ok{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.22);color:#86efac}
 .ipd-geo-badge--dc{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.22);color:#fca5a5}
 .ipd-geo-badge-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.ipd-spamhaus{display:inline-flex;align-items:center;gap:.3rem;font-size:.65rem;font-weight:600;padding:.15rem .5rem;border-radius:4px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:#fca5a5;margin-top:.5rem}
 /* ── Log list ── */
 .ipd-section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.3);margin:.5rem 0 .75rem}
 .ipd-empty{color:rgba(255,255,255,.3);font-size:.9rem;text-align:center;padding:3rem 0}
@@ -73,8 +90,7 @@
 .ipd-export-btn{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;padding:.35rem .8rem;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.6);cursor:pointer;transition:background .1s,color .1s;text-decoration:none}
 .ipd-export-btn:hover{background:rgba(255,255,255,.09);color:#e2e8f0}
 /* ── Volet historique droit ── */
-.ipd-history-panel{display:none;position:fixed;right:0;top:var(--adm-nav-h,3.4rem);bottom:0;width:420px;background:linear-gradient(180deg,#16161e 0%,#121218 100%);border-left:1px solid rgba(255,255,255,.07);overflow-y:auto;z-index:4;flex-direction:column}
-@media(min-width:1240px){.ipd-history-panel{display:flex}.ipd-hist-main{display:none}.ipd-wrap{margin-right:440px}}
+.ipd-history-panel{display:none;width:420px;background:linear-gradient(180deg,#16161e 0%,#121218 100%);border-left:1px solid rgba(255,255,255,.07);flex-direction:column}
 .ipd-hp-head{padding:.75rem 1rem .5rem;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:.6rem;flex-shrink:0}
 .ipd-hp-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.35);flex:1}
 .ipd-hp-total{font-size:.7rem;font-weight:700;color:rgba(255,255,255,.4);font-variant-numeric:tabular-nums}
@@ -108,9 +124,6 @@
 .ipd-note-textarea:focus{outline:none;border-color:rgba(167,139,250,.4)}
 .ipd-note-submit{align-self:flex-end;font-size:.75rem;padding:.3rem .8rem;border-radius:6px;border:1px solid rgba(167,139,250,.3);background:rgba(167,139,250,.1);color:#c4b5fd;cursor:pointer;transition:background .1s}
 .ipd-note-submit:hover{background:rgba(167,139,250,.2)}
-.ipd-copy-profile{font-size:.75rem;padding:.3rem .75rem;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.5);cursor:pointer;transition:background .1s,color .1s;margin-left:auto}
-.ipd-copy-profile:hover{background:rgba(255,255,255,.09);color:#e2e8f0}
-.ipd-copy-profile.copied{border-color:rgba(74,222,128,.3);color:#4ade80}
 .ipd-status{font-size:.62rem;font-weight:700;padding:.05rem .3rem;border-radius:3px;font-variant-numeric:tabular-nums}
 .ipd-status--err{background:rgba(239,68,68,.15);color:#fca5a5}
 .ipd-status--redir{background:rgba(251,191,36,.12);color:#fcd34d}
@@ -147,117 +160,144 @@
     try { label = new URL(url).hostname.replace(/^www\./, ''); } catch(e) { label = url.slice(0, 60); }
     return { url: url, label: label, count: _refCounts[url] };
   });
-  var _topRef = _refList.length ? _refList[0].url : '';
-  var _topRefLabel = _refList.length ? _refList[0].label : '';
   var _directCount = detail.filter(function(r) { return !r.referer; }).length;
 %>
+<%
+  // Nature détectée (manuelle ou heuristique UA)
+  var _typeLabels = { confirmed: 'Utilisateur confirmé', human: 'Visiteur humain', legit: 'Bot légitime', scraper: 'Scraper', strange: 'IP étrange', ai: 'IA / Bot IA' };
+  var _typeColors = { confirmed: '#86efac', human: '#7dd3fc', legit: '#a3e635', scraper: '#fca5a5', strange: '#fcd34d', ai: '#c084fc' };
+  var _natureLabel, _natureColor;
+  if (meta.manual_type && _typeLabels[meta.manual_type]) {
+    _natureLabel = _typeLabels[meta.manual_type];
+    _natureColor = _typeColors[meta.manual_type];
+  } else {
+    var _ua = (_first.user_agent || '').toLowerCase();
+    if (!_ua)                                                                        { _natureLabel = 'Inconnu';          _natureColor = '#94a3b8'; }
+    else if (/googlebot|bingbot|yandexbot|baiduspider|duckduckbot|slurp/.test(_ua)) { _natureLabel = 'Bot de recherche'; _natureColor = '#86efac'; }
+    else if (/gptbot|openai|claude|anthropic|gemini|chatgpt|perplexitybot|ccbot/.test(_ua)) { _natureLabel = 'IA / Bot IA'; _natureColor = '#c084fc'; }
+    else if (/scrapy|python-requests|curl\/|okhttp|libwww|lwp-|mechanize|aiohttp/.test(_ua)) { _natureLabel = 'Scraper'; _natureColor = '#fca5a5'; }
+    else if (/bot|crawler|spider|scraper/.test(_ua))                                { _natureLabel = 'Bot';              _natureColor = '#fcd34d'; }
+    else if (/mozilla|chrome|safari|firefox|edge/.test(_ua))                        { _natureLabel = 'Navigateur';       _natureColor = '#7dd3fc'; }
+    else                                                                              { _natureLabel = 'Inconnu';          _natureColor = '#94a3b8'; }
+  }
+%>
 
+<!-- ═══ Formulaires (cibles des boutons via attribut form=) ═══ -->
+<form id="ipdf-meta"   method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/meta"        style="display:none"></form>
+<form id="ipdf-block"  method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/<%= meta.is_blacklisted ? 'unblacklist' : 'blacklist' %>" style="display:none">
+  <% if (!meta.is_blacklisted) { %><input type="hidden" name="reason" value="Blacklisté manuellement"><% } %>
+</form>
+<form id="ipdf-review" method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/review"      style="display:none"></form>
+
+<div class="ipd-layout">
 <div class="ipd-wrap">
 
-  <!-- Bouton retour — standalone -->
+  <!-- Bouton retour -->
   <a href="/ponhgup/ip-logs" class="ipd-back">
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 2L4 7L9 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     Retour
   </a>
 
-  <!-- En-tête : IP + géo + copier -->
-  <div class="ipd-header">
+  <!-- Identité : IP + nature -->
+  <div class="ipd-identity">
     <span class="ipd-ip"><%= ip %></span>
-    <span id="ipd-geo-summary" style="font-size:.85rem;color:rgba(255,255,255,.4)">…</span>
-    <button class="ipd-copy-profile" id="ipd-copy-profile">&#10697; Copier le profil</button>
+    <% if (_first.user_id) { %>
+      <span class="ipd-identity-user">Connecté #<%= _first.user_id %></span>
+    <% } %>
+    <span class="ipd-nature-badge" style="color:<%= _natureColor %>;border-color:<%= _natureColor %>33;background:<%= _natureColor %>12">
+      <%= _natureLabel %>
+    </span>
   </div>
 
   <!-- Bannières statut -->
   <% if (meta.is_blacklisted) { %>
-  <div style="display:flex;align-items:center;gap:.6rem;padding:.55rem .85rem;border-radius:8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);margin-bottom:1rem;font-size:.8rem;color:#fca5a5">
+  <div style="display:flex;align-items:center;gap:.6rem;padding:.5rem .85rem;border-radius:8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);margin-bottom:.85rem;font-size:.8rem;color:#fca5a5">
     Cette IP est blacklistée — toutes ses requêtes reçoivent un 403.
   </div>
   <% } %>
   <% if (meta.needs_review) { %>
-  <div style="display:flex;align-items:center;gap:.6rem;padding:.55rem .85rem;border-radius:8px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);margin-bottom:1rem;font-size:.8rem;color:#fcd34d">
-    Marqué pour investigation.
+  <div style="display:flex;align-items:center;gap:.6rem;padding:.5rem .85rem;border-radius:8px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.2);margin-bottom:.85rem;font-size:.8rem;color:#fcd34d">
+    Marquée pour investigation.
   </div>
   <% } %>
 
-  <!-- Barre d'actions unifiée -->
+  <!-- Barre d'actions (utilise form= pour associer aux formulaires) -->
   <div class="ipd-actions">
-    <!-- Classification + Analysé -->
-    <form method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/meta" style="display:contents">
-      <span class="ipd-meta-label">Classification</span>
-      <select name="manual_type" class="ipd-type-select">
-        <option value="">Auto (détection UA)</option>
-        <option value="confirmed"  <%= (meta.manual_type === 'confirmed')  ? 'selected' : '' %>>Utilisateur confirmé</option>
-        <option value="human"      <%= (meta.manual_type === 'human')      ? 'selected' : '' %>>Visiteur humain</option>
-        <option value="legit"      <%= (meta.manual_type === 'legit')      ? 'selected' : '' %>>Bot légitime</option>
-        <option value="scraper"    <%= (meta.manual_type === 'scraper')    ? 'selected' : '' %>>Scraper</option>
-        <option value="strange"    <%= (meta.manual_type === 'strange')    ? 'selected' : '' %>>IP étrange</option>
-        <option value="ai"         <%= (meta.manual_type === 'ai')         ? 'selected' : '' %>>IA / Bot IA</option>
-      </select>
-      <label class="ipd-analysed-label">
-        <input type="checkbox" name="analysed" value="1" <%= meta.analysed ? 'checked' : '' %>>
-        Analysé
-      </label>
-      <button type="submit" class="ipd-meta-save">Enregistrer</button>
-    </form>
+    <select name="manual_type" form="ipdf-meta" class="ipd-type-select">
+      <option value="">Classification auto</option>
+      <option value="confirmed" <%= meta.manual_type==='confirmed' ? 'selected':'' %>>Utilisateur confirmé</option>
+      <option value="human"     <%= meta.manual_type==='human'     ? 'selected':'' %>>Visiteur humain</option>
+      <option value="legit"     <%= meta.manual_type==='legit'     ? 'selected':'' %>>Bot légitime</option>
+      <option value="scraper"   <%= meta.manual_type==='scraper'   ? 'selected':'' %>>Scraper</option>
+      <option value="strange"   <%= meta.manual_type==='strange'   ? 'selected':'' %>>IP étrange</option>
+      <option value="ai"        <%= meta.manual_type==='ai'        ? 'selected':'' %>>IA / Bot IA</option>
+    </select>
 
     <div class="ipd-actions-sep"></div>
 
-    <!-- Blacklist -->
-    <form method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/<%= meta.is_blacklisted ? 'unblacklist' : 'blacklist' %>" style="margin:0">
-      <% if (!meta.is_blacklisted) { %>
-        <input type="hidden" name="reason" value="Blacklisté manuellement">
-      <% } %>
-      <button type="submit" class="ipd-action-btn ipd-action-btn--<%= meta.is_blacklisted ? 'unblock' : 'block' %>">
-        <% if (meta.is_blacklisted) { %>✓ Bloquée : Débloquer<% } else { %>Blacklister<% } %>
-      </button>
-    </form>
+    <button type="submit" form="ipdf-block"
+      class="ipd-btn <%= meta.is_blacklisted ? 'ipd-btn-unblock' : 'ipd-btn-block' %>">
+      <% if (meta.is_blacklisted) { %>Débloquer<% } else { %>Bloquer<% } %>
+    </button>
 
-    <!-- À revoir -->
-    <form method="POST" action="/ponhgup/ip-logs/<%= encodeURIComponent(ip) %>/review" style="margin:0">
-      <button type="submit" class="ipd-action-btn ipd-action-btn--<%= meta.needs_review ? 'review-on' : 'review-off' %>">
-        <% if (meta.needs_review) { %>À revoir (retirer)<% } else { %>+ À revoir<% } %>
-      </button>
-    </form>
+    <button type="submit" form="ipdf-review"
+      class="ipd-btn <%= meta.needs_review ? 'ipd-btn-review-on' : 'ipd-btn-review-off' %>"
+      title="<%= meta.needs_review ? 'Retirer le marquage' : 'Marquer pour investigation' %>">
+      &#9873; À revoir
+    </button>
+
+    <button type="button" id="ipd-copy-profile" class="ipd-btn ipd-btn-copy">&#10697; Copier</button>
+
+    <div class="ipd-actions-sep"></div>
+
+    <button type="submit" form="ipdf-meta" class="ipd-btn ipd-btn-save">Enregistrer</button>
   </div>
 
   <!-- Cards : géo, navigateur, origine -->
   <div class="ipd-cards">
 
+    <!-- Géolocalisation -->
     <div class="ipd-card">
-      <p class="ipd-card-title">Localisation</p>
+      <p class="ipd-card-title">
+        Localisation
+        <span class="ipd-illegal-hint" tabindex="0">!
+          <span class="ipd-illegal-tooltip">
+            <strong>Ce qu'on fait (légal, sans consentement) :</strong>
+            GeoIP ville, pays, timezone, coordonnées ~50km, plage CIDR, ASN/org, FAI estimé, type IP, reverse DNS, Spamhaus ZEN.
+            <br><br>
+            <strong>Techniquement possible mais illégal :</strong>
+            <ul>
+              <li>GPS précis via navigator.geolocation sans demande visible</li>
+              <li>Triangulation WiFi silencieuse (API browser)</li>
+              <li>Cross-device fingerprinting (corrélation d'IPs distinctes)</li>
+              <li>Bases commerciales de précision (MaxMind Insights) sans base légale RGPD</li>
+              <li>Réquisition opérateurs : localisation cellulaire exacte (ordre judiciaire requis)</li>
+            </ul>
+          </span>
+        </span>
+      </p>
       <div id="ipd-geo-card">
-        <!-- Hero drapeau + ville (rempli par JS) -->
         <div class="ipd-geo-hero" id="ipd-geo-hero">
           <span style="font-size:.8rem;color:rgba(255,255,255,.2)">…</span>
         </div>
-        <!-- Détails techniques -->
         <div class="ipd-kv">
-          <div class="ipd-row" id="ipd-tz-row" style="display:none">
-            <span class="ipd-label">Fuseau</span><span class="ipd-val" id="ipd-tz"></span>
-          </div>
-          <div class="ipd-row" id="ipd-coords-row" style="display:none">
-            <span class="ipd-label">Coordonnées</span>
-            <a class="ipd-geo-coords-link" id="ipd-coords" target="_blank" rel="noopener noreferrer"></a>
-          </div>
-          <div class="ipd-row" id="ipd-range-row" style="display:none">
-            <span class="ipd-label">Plage IP</span><span class="ipd-val mono" id="ipd-range" style="font-size:.68rem"></span>
-          </div>
-          <div class="ipd-row" id="ipd-isp-row" style="display:none">
-            <span class="ipd-label">FAI estimé</span><span class="ipd-val" id="ipd-isp"></span>
-          </div>
-          <div class="ipd-row" id="ipd-org-row" style="display:none">
-            <span class="ipd-label">Org / ASN</span><span class="ipd-val mono" id="ipd-org" style="font-size:.68rem"></span>
-          </div>
+          <div class="ipd-row" id="ipd-tz-row"     style="display:none"><span class="ipd-label">Fuseau</span><span class="ipd-val" id="ipd-tz"></span></div>
+          <div class="ipd-row" id="ipd-coords-row" style="display:none"><span class="ipd-label">Coordonnées</span><a class="ipd-geo-coords-link" id="ipd-coords" target="_blank" rel="noopener noreferrer"></a></div>
+          <div class="ipd-row" id="ipd-range-row"  style="display:none"><span class="ipd-label">Plage IP</span><span class="ipd-val mono" id="ipd-range" style="font-size:.68rem"></span></div>
+          <div class="ipd-row" id="ipd-isp-row"    style="display:none"><span class="ipd-label">FAI estimé</span><span class="ipd-val" id="ipd-isp"></span></div>
+          <div class="ipd-row" id="ipd-org-row"    style="display:none"><span class="ipd-label">Org / ASN</span><span class="ipd-val mono" id="ipd-org" style="font-size:.68rem"></span></div>
+          <div class="ipd-row" id="ipd-rdns-row"   style="display:none"><span class="ipd-label">Reverse DNS</span><span class="ipd-val mono" id="ipd-rdns" style="font-size:.68rem"></span></div>
         </div>
-        <!-- Badge type IP -->
         <div id="ipd-dctype-row" style="display:none">
-          <span id="ipd-dctype" class="ipd-geo-badge">
-            <span class="ipd-geo-badge-dot"></span>
-          </span>
+          <span id="ipd-dctype" class="ipd-geo-badge"><span class="ipd-geo-badge-dot"></span></span>
+        </div>
+        <div id="ipd-spamhaus-row" style="display:none">
+          <span class="ipd-spamhaus">Spamhaus ZEN : IP signalée</span>
         </div>
       </div>
     </div>
 
+    <!-- Navigateur -->
     <div class="ipd-card">
       <p class="ipd-card-title">Navigateur / Système</p>
       <div class="ipd-kv">
@@ -274,6 +314,7 @@
       </div>
     </div>
 
+    <!-- Origine -->
     <div class="ipd-card">
       <p class="ipd-card-title">Origine / Trafic</p>
       <div class="ipd-kv">
@@ -368,10 +409,9 @@
   </div>
   <% } %>
 
-  <!-- Historique de navigation (mobile / écran sans volet droit) -->
+  <!-- Historique mobile -->
   <div class="ipd-hist-main">
   <p class="ipd-section-title" style="margin-top:1.5rem">Historique de navigation</p>
-
   <% if (!detail.length) { %>
     <p class="ipd-empty">Aucun log pour cette IP.</p>
   <% } else { %>
@@ -394,42 +434,37 @@
           var _rRef = r.referer || '';
           var _rRefLabel = '';
           if (_rRef) { try { _rRefLabel = new URL(_rRef).hostname.replace(/^www\./, ''); } catch(e) { _rRefLabel = _rRef.slice(0,30); } }
+          var _rSec = _sectionOf(r.path);
         %>
-          <% var _rSec = _sectionOf(r.path); %>
-          <div class="ipd-entry"
-            style="--sec-col:<%- _rSec.color %>"
-            data-log-time="<%= r.created_at %>"
-            data-log-path="<%= r.path %>"
-            data-log-ref="<%= r.referer || '' %>"
-            data-log-ua="<%= r.user_agent || '' %>"
+          <div class="ipd-entry" style="--sec-col:<%- _rSec.color %>"
+            data-log-time="<%= r.created_at %>" data-log-path="<%= r.path %>"
+            data-log-ref="<%= r.referer || '' %>" data-log-ua="<%= r.user_agent || '' %>"
             data-log-user="<%= r.user_id || '' %>">
             <span class="ipd-time"><%= new Date(r.created_at).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) %></span>
             <% if (r.status_code && r.status_code !== 200 && r.status_code !== 0) { %>
               <span class="ipd-status ipd-status--<%= r.status_code >= 400 ? 'err' : 'redir' %>"><%= r.status_code %></span>
             <% } %>
-            <% if (r.path && r.path.startsWith('/ponhgup')) { %>
-              <span class="ipd-admin-flag" title="Accès admin">&#128681;</span>
-            <% } %>
+            <% if (r.path && r.path.startsWith('/ponhgup')) { %><span class="ipd-admin-flag" title="Accès admin">&#128681;</span><% } %>
             <% if (devices && devices.length > 1 && r.device_key) { %><span style="font-family:monospace;font-size:.62rem;color:rgba(255,255,255,.2);flex-shrink:0">#<%= r.device_key %></span><% } %>
             <span class="ipd-path"><%= r.path %></span>
             <% if (_rRefLabel) { %><span class="ipd-ref" title="<%= _rRef %>">&larr; <%= _rRefLabel %></span><% } %>
             <% if (r.user_id) { %><span class="ipd-user">Connecté #<%= r.user_id %></span><% } %>
-            <button class="ipd-copy-row" title="Copier cette ligne">&#10697;</button>
+            <button class="ipd-copy-row" title="Copier">&#10697;</button>
           </div>
         <% }) %>
       <% }) %>
     </div>
-
     <div class="ipd-export-bar">
       <button class="ipd-export-btn" id="ipd-export-csv">&#8595; CSV</button>
       <button class="ipd-export-btn" id="ipd-export-json">&#8595; JSON</button>
       <button class="ipd-export-btn" id="ipd-export-txt">&#8595; Texte brut</button>
     </div>
   <% } %>
-  </div><!-- /ipd-hist-main -->
+  </div>
+
 </div><!-- /ipd-wrap -->
 
-<!-- Volet historique droit (visible >= 1240px) -->
+<!-- Volet historique droit -->
 <aside class="ipd-history-panel">
   <div class="ipd-hp-head">
     <span class="ipd-hp-title">Historique</span>
@@ -460,9 +495,7 @@
       %>
       <% _hpDays.forEach(function(day) { %>
         <div class="ipd-hp-day"><%= day.label %></div>
-        <% day.rows.forEach(function(r) {
-          var _hpSec = _sectionOf(r.path);
-        %>
+        <% day.rows.forEach(function(r) { var _hpSec = _sectionOf(r.path); %>
         <div class="ipd-hp-entry" style="--ec:<%- _hpSec.color %>" title="<%= r.path %>">
           <span class="ipd-hp-etime"><%= new Date(r.created_at).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) %></span>
           <% if (r.status_code && r.status_code !== 200 && r.status_code !== 0) { %><span class="ipd-status ipd-status--<%= r.status_code >= 400 ? 'err' : 'redir' %>" style="flex-shrink:0"><%= r.status_code %></span><% } %>
@@ -475,10 +508,11 @@
   </div>
 </aside>
 
+</div><!-- /ipd-layout -->
+
 <script nonce="<%= nonce %>">
 (function() {
-  var ip = '<%- safeJSON(ip) %>';
-  try { ip = JSON.parse(ip); } catch(_) {}
+  var ip = <%- safeJSON(ip) %>;
 
   var _dispNames = null;
   try { _dispNames = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch(_) {}
@@ -506,7 +540,6 @@
     return '';
   }
 
-  // Offset UTC à partir d'un nom de timezone (ex. "Europe/Paris" → "+01:00")
   function tzOffset(tz) {
     try {
       var now = new Date();
@@ -520,31 +553,35 @@
     } catch(e) { return ''; }
   }
 
+  function showRow(rowId, valId, val) {
+    var row = document.getElementById(rowId);
+    var el  = document.getElementById(valId);
+    if (row && el && val) { el.textContent = val; row.style.display = ''; }
+  }
+
   fetch('/ponhgup/ip-geo?ip=' + encodeURIComponent(ip))
     .then(function(r) { return r.json(); })
     .then(function(d) {
-      var code = (d.countryCode || '').toUpperCase();
+      var code  = (d.countryCode || '').toUpperCase();
       var ccLow = (d.countryCode || '').toLowerCase();
-      var name = countryName(code);
+      var name  = countryName(code);
       window._ipdGeo = Object.assign({}, d, { country: name, countryCode: code });
 
-      // ── Résumé header ──
+      // Résumé header
       var summary = document.getElementById('ipd-geo-summary');
       if (summary) {
-        if (d.unknown) {
-          summary.textContent = 'Localisation inconnue';
-        } else {
+        if (d.unknown) { summary.textContent = 'Localisation inconnue'; }
+        else {
           var sImg = document.createElement('img');
           sImg.src = 'https://flagcdn.com/24x18/' + ccLow + '.png';
-          sImg.width = 24; sImg.height = 18; sImg.alt = code;
-          sImg.className = 'ipd-flag-img';
+          sImg.width = 24; sImg.height = 18; sImg.alt = code; sImg.className = 'ipd-flag-img';
           while (summary.firstChild) summary.removeChild(summary.firstChild);
           summary.appendChild(sImg);
           summary.appendChild(document.createTextNode([name, d.region, d.city].filter(Boolean).join(' \u00b7 ')));
         }
       }
 
-      // ── Hero carte géo ──
+      // Hero carte géo
       var hero = document.getElementById('ipd-geo-hero');
       if (hero) {
         while (hero.firstChild) hero.removeChild(hero.firstChild);
@@ -554,60 +591,42 @@
           unknEl.textContent = 'Localisation inconnue';
           hero.appendChild(unknEl);
         } else {
-          // Drapeau grand format
           var flagEl = document.createElement('img');
           flagEl.src = 'https://flagcdn.com/48x36/' + ccLow + '.png';
-          flagEl.width = 48; flagEl.height = 36; flagEl.alt = code;
-          flagEl.className = 'ipd-geo-flag';
+          flagEl.width = 48; flagEl.height = 36; flagEl.alt = code; flagEl.className = 'ipd-geo-flag';
           flagEl.onerror = function() { this.style.display = 'none'; };
           hero.appendChild(flagEl);
 
-          // Bloc texte : ville, région, pays, heure locale
           var place = document.createElement('div');
           place.className = 'ipd-geo-place';
 
           if (d.city) {
-            var cityEl = document.createElement('div');
-            cityEl.className = 'ipd-geo-city';
-            cityEl.textContent = d.city;
-            place.appendChild(cityEl);
+            var cityEl = document.createElement('div'); cityEl.className = 'ipd-geo-city';
+            cityEl.textContent = d.city; place.appendChild(cityEl);
           }
           if (d.region && d.region !== d.city) {
-            var regEl = document.createElement('div');
-            regEl.className = 'ipd-geo-region';
-            regEl.textContent = d.region;
-            place.appendChild(regEl);
+            var regEl = document.createElement('div'); regEl.className = 'ipd-geo-region';
+            regEl.textContent = d.region; place.appendChild(regEl);
           }
           if (name) {
-            var ctrEl = document.createElement('div');
-            ctrEl.className = 'ipd-geo-country';
-            ctrEl.textContent = name + (code ? ' \u00b7 ' + code : '');
-            place.appendChild(ctrEl);
+            var ctrEl = document.createElement('div'); ctrEl.className = 'ipd-geo-country';
+            ctrEl.textContent = name + (code ? ' \u00b7 ' + code : ''); place.appendChild(ctrEl);
           }
           if (d.timezone) {
-            var ltEl = document.createElement('div');
-            ltEl.className = 'ipd-geo-localtime';
+            var ltEl = document.createElement('div'); ltEl.className = 'ipd-geo-localtime';
             try {
               var now = new Date();
-              var localStr = now.toLocaleTimeString('fr-FR', { timeZone: d.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+              var localStr = now.toLocaleTimeString('fr-FR', { timeZone: d.timezone, hour:'2-digit', minute:'2-digit', second:'2-digit' });
               var off = tzOffset(d.timezone);
               ltEl.textContent = localStr + ' heure locale' + (off ? ' \u00b7 UTC' + off : '');
-            } catch(e) {
-              ltEl.textContent = d.timezone;
-            }
+            } catch(e) { ltEl.textContent = d.timezone; }
             place.appendChild(ltEl);
           }
           hero.appendChild(place);
         }
       }
 
-      // ── Lignes de détail ──
-      function showRow(rowId, valId, val) {
-        var row = document.getElementById(rowId);
-        var el  = document.getElementById(valId);
-        if (row && el && val) { el.textContent = val; row.style.display = ''; }
-      }
-
+      // Lignes de détail
       if (!d.unknown) {
         if (d.timezone) {
           var off = tzOffset(d.timezone);
@@ -625,33 +644,40 @@
         if (d.range) showRow('ipd-range-row', 'ipd-range', d.range);
       }
 
-      // FAI estimé
       var ispVal = estimateISP(ip);
       if (ispVal) showRow('ipd-isp-row', 'ipd-isp', ispVal);
+      if (d.org)  showRow('ipd-org-row',  'ipd-org',  d.org);
+      if (d.reverseDns) showRow('ipd-rdns-row', 'ipd-rdns', d.reverseDns);
 
-      // Org / ASN
-      if (d.org) showRow('ipd-org-row', 'ipd-org', d.org);
-
-      // Badge type IP (toujours affiché si on a une réponse valide)
+      // Badge type IP
       if (!d.unknown) {
         var dcRow = document.getElementById('ipd-dctype-row');
         var dcEl  = document.getElementById('ipd-dctype');
         if (dcRow && dcEl) {
           dcEl.className = 'ipd-geo-badge ' + (d.is_datacenter ? 'ipd-geo-badge--dc' : 'ipd-geo-badge--ok');
           while (dcEl.firstChild) dcEl.removeChild(dcEl.firstChild);
-          var dot = document.createElement('span');
-          dot.className = 'ipd-geo-badge-dot';
+          var dot = document.createElement('span'); dot.className = 'ipd-geo-badge-dot';
           dcEl.appendChild(dot);
           dcEl.appendChild(document.createTextNode(d.is_datacenter ? 'Serveur / Datacenter' : 'IP résidentielle'));
           dcRow.style.display = '';
         }
+      }
+
+      // Spamhaus
+      if (d.spamhaus) {
+        var spRow = document.getElementById('ipd-spamhaus-row');
+        if (spRow) spRow.style.display = '';
       }
     })
     .catch(function() {
       var s = document.getElementById('ipd-geo-summary');
       if (s) s.textContent = 'Localisation indisponible';
       var hero = document.getElementById('ipd-geo-hero');
-      if (hero) { while (hero.firstChild) hero.removeChild(hero.firstChild); var e = document.createElement('span'); e.className = 'ipd-geo-unknown'; e.textContent = 'Indisponible'; hero.appendChild(e); }
+      if (hero) {
+        while (hero.firstChild) hero.removeChild(hero.firstChild);
+        var e = document.createElement('span'); e.className = 'ipd-geo-unknown';
+        e.textContent = 'Indisponible'; hero.appendChild(e);
+      }
     });
 })();
 </script>
@@ -669,9 +695,9 @@
     pageCount:   <%= detail.length %>,
     directCount: <%= _directCount %>,
     userId:      <%- safeJSON(String(_first.user_id || '')) %>,
-    refList: <%- safeJSON(_refList) %>,
-    devices: <%- safeJSON((devices || []).map(function(d) { return { key: d.device_key, ua: d.user_agent, hits: d.hits }; })) %>,
-    notes:   <%- safeJSON((notes || []).map(function(n) { return { dk: n.device_key, text: n.note, at: n.created_at }; })) %>,
+    refList:     <%- safeJSON(_refList) %>,
+    devices:     <%- safeJSON((devices || []).map(function(d) { return { key: d.device_key, ua: d.user_agent, hits: d.hits }; })) %>,
+    notes:       <%- safeJSON((notes || []).map(function(n) { return { dk: n.device_key, text: n.note, at: n.created_at }; })) %>,
   };
 
   var _SEARCH_RE = /google\.|bing\.|duckduckgo\.|yahoo\.|qwant\.|ecosia\.|yandex\./;
@@ -699,14 +725,10 @@
     var g = window._ipdGeo || {};
     var d = _profileData;
     var lines = [];
-
-    lines.push('=== Profil IP : ' + d.ip + ' ===');
-    lines.push('');
-
+    lines.push('=== Profil IP : ' + d.ip + ' ==='); lines.push('');
     lines.push('-- Localisation');
-    if (g.unknown || !g.country) {
-      lines.push('  Inconnue');
-    } else {
+    if (g.unknown || !g.country) { lines.push('  Inconnue'); }
+    else {
       var code = (g.countryCode || '').toUpperCase();
       lines.push('  Pays     : ' + g.country + (code ? ' (' + code + ')' : ''));
       if (g.region)   lines.push('  Région   : ' + g.region);
@@ -714,18 +736,17 @@
       if (g.timezone) lines.push('  Fuseau   : ' + g.timezone);
       if (g.lat != null) lines.push('  Coords   : ' + g.lat + ', ' + g.lon);
       if (g.range)    lines.push('  Plage IP : ' + g.range);
+      if (g.reverseDns) lines.push('  Reverse DNS : ' + g.reverseDns);
+      if (g.spamhaus) lines.push('  Spamhaus ZEN : SIGNALÉE');
     }
-    var _isp = estimateISP(d.ip);
-    if (_isp)  lines.push('  FAI estimé: ' + _isp);
+    var isp = estimateISP(d.ip); if (isp) lines.push('  FAI estimé: ' + isp);
     lines.push('');
-
     lines.push('-- Navigateur / Système');
     if (d.secChUa)     lines.push('  Navigateur : ' + d.secChUa);
     if (d.secPlatform) lines.push('  OS         : ' + d.secPlatform);
     if (d.lang)        lines.push('  Langue     : ' + d.lang);
     if (d.ua)          lines.push('  User-Agent : ' + d.ua);
     lines.push('');
-
     lines.push('-- Origine / Trafic');
     lines.push('  Pages visitées : ' + d.pageCount);
     lines.push('  Profil         : ' + (d.userId ? 'Connecté #' + d.userId : 'Anonyme'));
@@ -733,43 +754,33 @@
     if (d.refList && d.refList.length) {
       d.refList.forEach(function(src) {
         var kind = _SEARCH_RE.test(src.label.toLowerCase()) ? 'Recherche' : 'Référant';
-        lines.push('  ' + kind + '       : ' + src.label + ' (' + src.count + ' req.)');
+        lines.push('  ' + kind + ' : ' + src.label + ' (' + src.count + ' req.)');
         if (src.url !== src.label) lines.push('    ' + src.url.slice(0, 100));
       });
     }
     lines.push('');
-
     if (d.devices.length > 1) {
-      lines.push('-- Appareils distincts (' + d.devices.length + ')');
-      d.devices.forEach(function(dev) {
-        lines.push('  #' + dev.key + '  ' + dev.ua + '  (' + dev.hits + ' req.)');
-      });
+      lines.push('-- Appareils (' + d.devices.length + ')');
+      d.devices.forEach(function(dev) { lines.push('  #' + dev.key + '  ' + dev.ua + '  (' + dev.hits + ' req.)'); });
       lines.push('');
     }
-
     if (d.notes.length) {
       lines.push('-- Notes');
-      d.notes.forEach(function(n) {
-        var prefix = n.dk ? '[#' + n.dk + '] ' : '';
-        lines.push('  ' + prefix + n.text);
-      });
+      d.notes.forEach(function(n) { lines.push('  ' + (n.dk ? '[#' + n.dk + '] ' : '') + n.text); });
       lines.push('');
     }
-
     lines.push('Exporté le ' + new Date().toLocaleString('fr-FR'));
     return lines.join('\n');
   }
 
+  // Bouton copier profil
   var _copyBtn = document.getElementById('ipd-copy-profile');
   if (_copyBtn) {
     _copyBtn.addEventListener('click', function() {
       navigator.clipboard.writeText(buildProfileText()).then(function() {
         _copyBtn.textContent = '\u2713 Copié';
         _copyBtn.classList.add('copied');
-        setTimeout(function() {
-          _copyBtn.textContent = '\u2397 Copier le profil';
-          _copyBtn.classList.remove('copied');
-        }, 2000);
+        setTimeout(function() { _copyBtn.textContent = '\u2397 Copier'; _copyBtn.classList.remove('copied'); }, 2000);
       });
     });
   }
@@ -791,25 +802,18 @@
 
   // Copie d'une ligne
   function entryToText(el) {
-    var t   = el.dataset.logTime  || '';
-    var p   = el.dataset.logPath  || '';
-    var ref = el.dataset.logRef   || '';
-    var ua  = el.dataset.logUa    || '';
-    var usr = el.dataset.logUser  || '';
-    var parts = [t, IP, p];
-    if (ref) parts.push('<- ' + ref);
-    if (usr) parts.push('user#' + usr);
-    if (ua)  parts.push('[' + ua + ']');
+    var parts = [el.dataset.logTime || '', IP, el.dataset.logPath || ''];
+    if (el.dataset.logRef)  parts.push('<- ' + el.dataset.logRef);
+    if (el.dataset.logUser) parts.push('user#' + el.dataset.logUser);
+    if (el.dataset.logUa)   parts.push('[' + el.dataset.logUa + ']');
     return parts.join('  ');
   }
-
   document.querySelectorAll('.ipd-copy-row').forEach(function(btn) {
     btn.addEventListener('click', function() {
       var entry = btn.closest('.ipd-entry');
       if (!entry) return;
       navigator.clipboard.writeText(entryToText(entry)).then(function() {
-        btn.textContent = '\u2713';
-        btn.classList.add('copied');
+        btn.textContent = '\u2713'; btn.classList.add('copied');
         setTimeout(function() { btn.textContent = '\u2397'; btn.classList.remove('copied'); }, 1500);
       });
     });
@@ -818,52 +822,30 @@
   // Export
   function collectEntries() {
     return Array.from(document.querySelectorAll('.ipd-entry[data-log-time]')).map(function(el) {
-      return {
-        time:    el.dataset.logTime,
-        ip:      IP,
-        path:    el.dataset.logPath,
-        referer: el.dataset.logRef,
-        user_id: el.dataset.logUser || null,
-        ua:      el.dataset.logUa,
-      };
+      return { time: el.dataset.logTime, ip: IP, path: el.dataset.logPath, referer: el.dataset.logRef, user_id: el.dataset.logUser || null, ua: el.dataset.logUa };
     });
   }
-
   function download(filename, content, mime) {
     var blob = new Blob([content], { type: mime });
-    var url  = URL.createObjectURL(blob);
-    var a    = document.createElement('a');
-    a.href     = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
   }
-
   var slug = IP.replace(/[^a-z0-9]/gi, '-');
-
   var btnCsv = document.getElementById('ipd-export-csv');
   if (btnCsv) btnCsv.addEventListener('click', function() {
     var rows = collectEntries();
-    var header = 'time,ip,path,referer,user_id,user_agent\n';
-    var lines  = rows.map(function(r) {
-      return [r.time, r.ip, r.path, r.referer, r.user_id || '', r.ua]
-        .map(function(v) { return '"' + String(v || '').replace(/"/g, '""') + '"'; })
-        .join(',');
-    });
-    download('ip-logs-' + slug + '.csv', header + lines.join('\n'), 'text/csv;charset=utf-8');
+    var hdr = 'time,ip,path,referer,user_id,user_agent\n';
+    var lines = rows.map(function(r) { return [r.time,r.ip,r.path,r.referer,r.user_id||'',r.ua].map(function(v){ return '"'+String(v||'').replace(/"/g,'""')+'"'; }).join(','); });
+    download('ip-logs-' + slug + '.csv', hdr + lines.join('\n'), 'text/csv;charset=utf-8');
   });
-
   var btnJson = document.getElementById('ipd-export-json');
   if (btnJson) btnJson.addEventListener('click', function() {
     download('ip-logs-' + slug + '.json', JSON.stringify(collectEntries(), null, 2), 'application/json');
   });
-
   var btnTxt = document.getElementById('ipd-export-txt');
   if (btnTxt) btnTxt.addEventListener('click', function() {
-    var lines = Array.from(document.querySelectorAll('.ipd-entry[data-log-time]')).map(entryToText);
-    download('ip-logs-' + slug + '.txt', lines.join('\n'), 'text/plain;charset=utf-8');
+    download('ip-logs-' + slug + '.txt', Array.from(document.querySelectorAll('.ipd-entry[data-log-time]')).map(entryToText).join('\n'), 'text/plain;charset=utf-8');
   });
 })();
 </script>

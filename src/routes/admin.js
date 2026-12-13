@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
+const dns = require("dns").promises;
 const geoip = require("geoip-lite");
 const {
   listSubmissions,
@@ -2409,8 +2410,8 @@ function buildAdminRouter(config) {
     res.json({ visitors: getAnonVisitorList(days) });
   });
 
-  // Géolocalisation IP locale (geoip-lite, base MaxMind embarquée — aucun appel réseau)
-  router.get('/ip-geo', requireAdmin, (req, res) => {
+  // Géolocalisation IP (geoip-lite + reverse DNS + Spamhaus ZEN — aucun service tiers payant)
+  router.get('/ip-geo', requireAdmin, async (req, res) => {
     const ip = String(req.query.ip || '').trim();
     if (!ip) return res.json({});
     if (/^(::1$|::ffff:127\.|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(ip)
@@ -2422,6 +2423,22 @@ function buildAdminRouter(config) {
     if (!geo) return res.json({ unknown: true });
     const org = geo.org || '';
     const is_datacenter = /amazon|google|microsoft|azure|digitalocean|linode|akamai|cloudflare|ovh|hetzner|vultr|contabo|leaseweb|choopa|fastly|incapsula|cogent|lumen|hurricane|he\.net|zscaler|scaleway|kimsufi|online\.net|gcore|datacamp|m247|combahton|datacent|hostin|vps|cloud|vpn|proxy|anonym|tor\b|server|dedicat/i.test(org);
+
+    // Reverse DNS (PTR record — légal, aucun consentement requis)
+    let reverseDns = '';
+    try {
+      const ptrs = await dns.reverse(cleanIp);
+      reverseDns = ptrs[0] || '';
+    } catch(_) {}
+
+    // Spamhaus ZEN via DNS (lookup public, sans API key)
+    let spamhaus = false;
+    try {
+      const rev = cleanIp.split('.').reverse().join('.');
+      await dns.resolve4(rev + '.zen.spamhaus.org');
+      spamhaus = true;
+    } catch(_) {}
+
     res.json({
       countryCode: (geo.country || '').toLowerCase(),
       countryCodeUpper: geo.country || '',
@@ -2430,9 +2447,11 @@ function buildAdminRouter(config) {
       timezone: geo.timezone || '',
       lat: geo.ll ? geo.ll[0] : null,
       lon: geo.ll ? geo.ll[1] : null,
-      range: geo.range ? geo.range.join(' – ') : '',
+      range: geo.range ? geo.range.join(' \u2013 ') : '',
       org: org,
       is_datacenter: is_datacenter,
+      reverseDns: reverseDns,
+      spamhaus: spamhaus,
     });
   });
 
