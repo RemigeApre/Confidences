@@ -38,15 +38,12 @@ module.exports = function buildDecouvrirRouter(config) {
           if (img && img.imagePaths && img.imagePaths[0]) avatarThumb = thumbUrl(img.imagePaths[0]);
         }
 
-        // Première image en vedette
-        let featuredThumb = null;
-        try {
-          const ids = JSON.parse(m.featured_image_ids || "[]");
-          if (ids.length) {
-            const img = getGalleryImage(ids[0]);
-            if (img && img.imagePaths && img.imagePaths[0]) featuredThumb = thumbUrl(img.imagePaths[0]);
-          }
-        } catch (_) {}
+        // Bandeau de profil comme fond de carte
+        let bannerThumb = null;
+        if (m.profile_banner_ref_id) {
+          const bImg = getGalleryImage(m.profile_banner_ref_id);
+          if (bImg && bImg.imagePaths && bImg.imagePaths[0]) bannerThumb = thumbUrl(bImg.imagePaths[0]);
+        }
 
         // Crop avatar
         let crop = null;
@@ -79,10 +76,11 @@ module.exports = function buildDecouvrirRouter(config) {
           displayName: m.display_name,
           friendCode: m.friend_code || "",
           profileColor: m.profile_color,
+          isAdmin: !!m.is_admin,
           sexe: m.show_sexe ? m.sexe : "",
           orientation: m.show_orientation ? m.orientation : "",
           avatarThumb,
-          featuredThumb,
+          bannerThumb,
           avatarStyle: `object-position:${cx}% ${cy}%;transform:scale(${cs});transform-origin:${cx}% ${cy}%;`,
           presence,
           themeHue,

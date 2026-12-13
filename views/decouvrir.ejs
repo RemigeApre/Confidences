@@ -1,9 +1,9 @@
-<%- include('partials/head', { title: 'Découvrir des membres' }) %>
+<%- include('partials/head', { title: 'Membres' }) %>
 <main class="container wide dc-page">
   <%- include('partials/top-nav', { config: config }) %>
 
   <div class="dc-header">
-    <h1 class="dc-title">Découvrir</h1>
+    <h1 class="dc-title">Membres</h1>
     <span class="dc-count"><%= total %> membre<%= total !== 1 ? 's' : '' %></span>
   </div>
 
@@ -46,11 +46,11 @@
           ? 'hsl(' + m.themeHue + ',' + m.themeSat + '%,52%)'
           : 'hsl(220,8%,55%)';
       %>
-      <div class="dc-card" style="--dc-bg:<%= _bg %>;--dc-border:<%= _border %>;--dc-accent:<%= _accent %>">
+      <div class="dc-card<%= m.isAdmin ? ' dc-card--admin' : '' %>" style="--dc-bg:<%= _bg %>;--dc-border:<%= _border %>;--dc-accent:<%= _accent %>">
 
-        <%# Image en vedette en fond %>
-        <% if (m.featuredThumb) { %>
-          <div class="dc-card-bg"><img src="<%= m.featuredThumb %>" alt="" aria-hidden="true" /></div>
+        <%# Bandeau en fond %>
+        <% if (m.bannerThumb) { %>
+          <div class="dc-card-bg"><img src="<%= m.bannerThumb %>" alt="" aria-hidden="true" /></div>
         <% } %>
 
         <%# Avatar + présence %>
@@ -83,7 +83,7 @@
         <div class="dc-card-actions">
           <a href="/profil/<%= encodeURIComponent(m.displayName) %>" class="dc-card-btn dc-card-btn--view">Voir</a>
           <% if (m.isFriend) { %>
-            <span class="dc-card-btn dc-card-btn--friend">Ami</span>
+            <a href="/messages/<%= m.id %>" class="dc-card-btn dc-card-btn--msg">Message</a>
           <% } else if (m.isPending) { %>
             <span class="dc-card-btn dc-card-btn--pending">En attente</span>
           <% } else { %>

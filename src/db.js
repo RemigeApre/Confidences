@@ -7404,7 +7404,7 @@ function getDiscoverMembers(currentUserId, { sexe, orientation, page, perPage } 
   const limit = perPage || 20;
   const offset = ((page || 1) - 1) * limit;
 
-  let where = `u.profile_public = 1 AND u.account_status != 'suspendu' AND u.id != ?`;
+  let where = `u.profile_public = 1 AND u.account_status != 'suspendu' AND u.is_test != 1 AND u.id != ?`;
   const params = [currentUserId];
 
   if (sexe) {
@@ -7421,7 +7421,8 @@ function getDiscoverMembers(currentUserId, { sexe, orientation, page, perPage } 
   const total = db.prepare(`SELECT COUNT(*) AS n ${base}`).get(...params).n;
   const rows = db.prepare(
     `SELECT u.id, u.display_name, u.friend_code, u.profile_color, u.profile_image_id, u.profile_image_crop,
-            u.sexe, u.orientation, u.last_active_at, u.active_theme,
+            u.sexe, u.orientation, u.last_active_at, u.active_theme, u.is_admin,
+            u.profile_banner_ref_id,
             COALESCE(pp.show_sexe, 0) AS show_sexe,
             COALESCE(pp.show_orientation, 0) AS show_orientation,
             COALESCE(pp.show_archetype, 0) AS show_archetype,
