@@ -16,42 +16,106 @@
 
   var _themeHue = themeDef && themeDef.hue;
   var _themeSat = (themeDef && themeDef.sat) || 55;
-  var _rpBg, _rpBorder, _rpAccent;
+  var _rpBg, _rpBorder, _rpAccent, _bannerBg;
   if (_themeHue) {
     _rpBg     = 'hsl(' + _themeHue + ',' + _themeSat + '%,10%)';
     _rpBorder = 'hsl(' + _themeHue + ',' + _themeSat + '%,22%)';
     _rpAccent = 'hsl(' + _themeHue + ',' + _themeSat + '%,52%)';
+    _bannerBg = 'hsl(' + _themeHue + ',' + _themeSat + '%,20%)';
   } else if (themeDef && themeDef.key === 'blanc') {
     _rpBg = 'hsl(220,8%,16%)'; _rpBorder = 'hsl(220,8%,28%)'; _rpAccent = 'hsl(220,8%,70%)';
+    _bannerBg = 'hsl(220,8%,22%)';
   } else {
     _rpBg = 'hsl(220,10%,11%)'; _rpBorder = 'hsl(220,10%,20%)'; _rpAccent = 'hsl(220,8%,55%)';
+    _bannerBg = 'hsl(220,10%,18%)';
   }
+
+  var _bannerCoffreItem = currentUser.profileBannerRefId
+    ? coffre.find(function(u){ return u.refId === currentUser.profileBannerRefId; })
+    : null;
 %>
 <%- include('partials/head', { title: 'Profil public' }) %>
-<main class="container wide profil-page gallery-has-sidebar">
+<main class="container wide profil-page">
   <%- include('partials/top-nav', { config: config }) %>
 
   <%- include('partials/profil-nav', { roleHue: roleHue }) %>
 
-  <%# ── Flux central (profil-subpage = zone centrale uniquement) ── %>
-  <div class="profil-subpage profil-subpage--wide">
+  <div class="profil-subpage profil-subpage--wide pp-with-hero">
 
-    <%# topbar affiché seulement sur écrans étroits (volet droit caché) %>
-    <div class="pub-topbar">
-      <% if (_avatarThumb) { %>
-        <div class="pp-rp-avatar pp-rp-avatar--img pub-topbar-avatar">
-          <img src="<%= _avatarThumb %>" alt="" class="pp-rp-avatar-img" style="<%= _imgStyle %>" />
-        </div>
-      <% } else { %>
-        <div class="pp-rp-avatar pp-rp-avatar--shape pub-topbar-avatar" style="--avatar-color:<%= currentUser.profileColor || '#6b7280' %>">
-          <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="var(--avatar-color)" /></svg>
-        </div>
-      <% } %>
-      <div class="pub-topbar-left">
-        <span class="pub-topbar-name"><%= currentUser.displayName %><% if (_mySym) { %><span class="charm-mark" aria-hidden="true"><%= _mySym %></span><% } %></span>
-        <a href="/profil/<%= currentUser.displayName %>" class="pub-topbar-link" target="_blank">/profil/<%= currentUser.displayName %> &nearr;</a>
+    <%# ── Bandeau hero (bannière + identité) ── %>
+    <div class="pp-hero" style="--pp-bg:<%= _rpBg %>;--pp-border:<%= _rpBorder %>;--pp-accent:<%= _rpAccent %>">
+
+      <%# Bannière colorée / image %>
+      <div class="pp-banner" style="background:<%= _bannerBg %>">
+        <% if (_bannerCoffreItem && _bannerCoffreItem.thumb) { %>
+          <img src="<%= thumbUrl(_bannerCoffreItem.thumb) %>" alt="" class="pp-banner-img" aria-hidden="true" />
+        <% } %>
       </div>
-      <button type="button" class="profil-btn-secondary pub-edit-btn">Modifier</button>
+
+      <%# Identité : avatar chevauchant la bannière + infos %>
+      <div class="pp-identity">
+
+        <div class="pp-id-av-wrap">
+          <% if (_avatarThumb) { %>
+            <div class="pp-rp-avatar pp-rp-avatar--img pp-id-av">
+              <img src="<%= _avatarThumb %>" alt="" class="pp-rp-avatar-img" style="<%= _imgStyle %>" />
+            </div>
+          <% } else { %>
+            <div class="pp-rp-avatar pp-rp-avatar--shape pp-id-av pp-id-av--shape" style="--avatar-color:<%= currentUser.profileColor || '#6b7280' %>">
+              <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="var(--avatar-color)" /></svg>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="pp-id-body">
+
+          <div class="pp-id-namebar">
+            <span class="pp-id-name"><%= currentUser.displayName %><% if (_mySym) { %><span class="charm-mark" aria-hidden="true"><%= _mySym %></span><% } %></span>
+            <% if (pub.showSexe && currentUser.sexe) { %>
+              <span class="pp-rp-sexe" style="color:<%= SEXE_COLOR[currentUser.sexe] || '#888' %>">
+                <span aria-hidden="true"><%= SEXE_SYMBOL[currentUser.sexe] %></span>
+                <%= SEXE_LABEL[currentUser.sexe] %>
+              </span>
+            <% } %>
+            <div class="pp-id-actions">
+              <a href="/profil/<%= currentUser.displayName %>" class="pp-rp-publink" target="_blank">/profil/<%= currentUser.displayName %> &nearr;</a>
+              <button type="button" class="pp-rp-edit-btn pub-edit-btn">Modifier</button>
+            </div>
+          </div>
+
+          <% if ((pub.showStreak && streak > 0) || pub.showCoffre) { %>
+          <div class="pp-id-stats">
+            <% if (pub.showStreak && streak > 0) { %>
+              <div class="pp-rp-streak"><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
+            <% } %>
+            <% if (pub.showCoffre) { %>
+              <div class="pp-rp-coffre pp-id-coffre">
+                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.images %></span><span class="pp-rp-coffre-lbl">images</span></div>
+                <div class="pp-rp-coffre-sep"></div>
+                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.charms %></span><span class="pp-rp-coffre-lbl">charmes</span></div>
+                <div class="pp-rp-coffre-sep"></div>
+                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.themes %></span><span class="pp-rp-coffre-lbl">thèmes</span></div>
+              </div>
+            <% } %>
+          </div>
+          <% } %>
+
+          <% if (pub.showArchetype && quizResult) { %>
+            <div class="pp-rp-archetype pp-id-archetype" style="--arch-hue:<%= quizResult.worldHue %>">
+              <div class="pp-rp-arch-world"><%= quizResult.world %><% if (quizResult.worldTagline) { %><span class="pp-rp-arch-world-tag"> &middot; <%= quizResult.worldTagline %></span><% } %></div>
+              <div class="pp-rp-arch-name"><%= quizResult.archetypeName %></div>
+              <% if (quizResult.archetypeDesc) { %><p class="pp-rp-arch-desc"><%=
+                (function(t){ var i=t.indexOf('. '); return i>0?t.slice(0,i+1):t.slice(0,110); })(quizResult.archetypeDesc)
+              %></p><% } %>
+              <div class="pp-rp-arch-code"><%= quizResult.code %><% if (quizResult.position) { %> &middot; <%= quizResult.position %><% } %></div>
+            </div>
+          <% } %>
+
+          <% if (error) { %><p class="pp-rp-notice pp-rp-notice--error"><%= error %></p><% } %>
+          <% if (notice) { %><p class="pp-rp-notice pp-rp-notice--ok"><%= notice %></p><% } %>
+
+        </div>
+      </div>
     </div>
 
     <% if (featuredImages.length) { %>
@@ -125,66 +189,10 @@
     <% } %>
 
     <% if (!featuredImages.length && !(pub.showWikiFavorites && wikiFavPages.length) && !(pub.showWikiStatus && wikiStatusItems && wikiStatusItems.length)) { %>
-      <p class="pp-empty">Aucun contenu pour l&rsquo;instant &mdash; cliquez sur &laquo;&nbsp;Modifier&nbsp;&raquo;.</p>
+      <p class="pp-empty">Aucun contenu pour l&rsquo;instant &mdash; cliquez sur &laquo;&nbsp;Modifier&nbsp;&raquo; ci-dessus.</p>
     <% } %>
 
   </div>
-
-  <%# ── Volet droit — hors du flux, dans la gouttière droite ── %>
-  <aside class="pp-right-panel" style="--pp-bg:<%= _rpBg %>;--pp-border:<%= _rpBorder %>;--pp-accent:<%= _rpAccent %>">
-
-    <% if (_avatarThumb) { %>
-      <div class="pp-rp-avatar pp-rp-avatar--img">
-        <img src="<%= _avatarThumb %>" alt="" class="pp-rp-avatar-img" style="<%= _imgStyle %>" />
-      </div>
-    <% } else { %>
-      <div class="pp-rp-avatar pp-rp-avatar--shape" style="--avatar-color:<%= currentUser.profileColor || '#6b7280' %>">
-        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="var(--avatar-color)" /></svg>
-      </div>
-    <% } %>
-
-    <p class="pp-rp-name"><%= currentUser.displayName %><% if (_mySym) { %><span class="charm-mark" aria-hidden="true"><%= _mySym %></span><% } %></p>
-
-    <% if (pub.showStreak && streak > 0) { %>
-      <div class="pp-rp-streak"><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
-    <% } %>
-
-    <% if (pub.showCoffre) { %>
-    <div class="pp-rp-coffre">
-      <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.images %></span><span class="pp-rp-coffre-lbl">images</span></div>
-      <div class="pp-rp-coffre-sep"></div>
-      <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.charms %></span><span class="pp-rp-coffre-lbl">charmes</span></div>
-      <div class="pp-rp-coffre-sep"></div>
-      <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.themes %></span><span class="pp-rp-coffre-lbl">thèmes</span></div>
-    </div>
-    <% } %>
-
-    <% if (pub.showSexe && currentUser.sexe) { %>
-      <span class="pp-rp-sexe" style="color:<%= SEXE_COLOR[currentUser.sexe] || '#888' %>">
-        <span aria-hidden="true"><%= SEXE_SYMBOL[currentUser.sexe] %></span>
-        <%= SEXE_LABEL[currentUser.sexe] %>
-      </span>
-    <% } %>
-
-    <% if (pub.showArchetype && quizResult) { %>
-      <div class="pp-rp-archetype" style="--arch-hue:<%= quizResult.worldHue %>">
-        <div class="pp-rp-arch-world"><%= quizResult.world %><% if (quizResult.worldTagline) { %><span class="pp-rp-arch-world-tag"> &middot; <%= quizResult.worldTagline %></span><% } %></div>
-        <div class="pp-rp-arch-name"><%= quizResult.archetypeName %></div>
-        <% if (quizResult.archetypeDesc) { %><p class="pp-rp-arch-desc"><%=
-          (function(t){ var i=t.indexOf('. '); return i>0?t.slice(0,i+1):t.slice(0,110); })(quizResult.archetypeDesc)
-        %></p><% } %>
-        <div class="pp-rp-arch-code"><%= quizResult.code %><% if (quizResult.position) { %> &middot; <%= quizResult.position %><% } %></div>
-      </div>
-    <% } %>
-
-    <div class="pp-rp-footer">
-      <% if (error) { %><p class="pp-rp-notice pp-rp-notice--error"><%= error %></p><% } %>
-      <% if (notice) { %><p class="pp-rp-notice pp-rp-notice--ok"><%= notice %></p><% } %>
-      <a href="/profil/<%= currentUser.displayName %>" class="pp-rp-publink" target="_blank">/profil/<%= currentUser.displayName %> &nearr;</a>
-      <button type="button" class="pp-rp-edit-btn pub-edit-btn">Modifier le profil</button>
-    </div>
-
-  </aside>
 
 </main>
 
@@ -298,7 +306,7 @@
       </div>
 
       <div class="pub-drawer-section">
-        <p class="pub-drawer-section-title">Bandeau d&eacute;coratif <span class="pub-drawer-hint">(PC uniquement &bull; image &Eacute;pique+)</span></p>
+        <p class="pub-drawer-section-title">Bandeau d&eacute;coratif <span class="pub-drawer-hint">(image &Eacute;pique+)</span></p>
         <%
           var epicUnlocks = coffre.filter(function(u) { return u.rarity === 'epic' || u.rarity === 'legendary' || u.rarity === 'mythic'; });
         %>
@@ -350,7 +358,7 @@
   function syncPicker(){ countEl.textContent=selected.size+" / "+MAX; idsInput.value=Array.from(selected).join(","); featuredItems.forEach(function(b){ b.classList.toggle("pub-coffre-item--selected",selected.has(parseInt(b.dataset.refId,10))); }); }
   featuredItems.forEach(function(b){ b.addEventListener("click",function(){ var id=parseInt(b.dataset.refId,10); if(selected.has(id)){selected.delete(id);}else{if(selected.size>=MAX)return;selected.add(id);} syncPicker(); }); });
   syncPicker();
-  // Bandeau vertical
+  // Bandeau
   document.querySelectorAll("#pub-banner-grid .pub-coffre-item").forEach(function(b) {
     b.addEventListener("click", function() {
       var raw = b.dataset.bannerRefId;
@@ -362,6 +370,19 @@
         if (!d.ok) return;
         document.querySelectorAll("#pub-banner-grid .pub-coffre-item").forEach(function(x) { x.classList.remove("pub-coffre-item--selected"); });
         b.classList.add("pub-coffre-item--selected");
+        // Update live banner bg
+        var bannerEl = document.querySelector(".pp-banner");
+        if (!bannerEl) return;
+        var existImg = bannerEl.querySelector("img");
+        if (refId === null) {
+          if (existImg) existImg.remove();
+        } else {
+          var imgSrc = b.querySelector("img") ? b.querySelector("img").src : null;
+          if (imgSrc) {
+            if (!existImg) { existImg = document.createElement("img"); existImg.alt=""; existImg.setAttribute("aria-hidden","true"); existImg.className="pp-banner-img"; bannerEl.appendChild(existImg); }
+            existImg.src = imgSrc;
+          }
+        }
       });
     });
   });
