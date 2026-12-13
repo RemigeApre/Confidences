@@ -596,8 +596,8 @@
 /* tiroir de modification */
 .pub-drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;opacity:0;transition:opacity .24s;pointer-events:none}
 .pub-drawer-backdrop--visible{opacity:1;pointer-events:auto}
-.pub-drawer{position:fixed;bottom:0;left:0;right:0;z-index:9001;background:#14161f;border-top:1px solid rgba(255,255,255,.07);border-radius:20px 20px 0 0;max-height:88vh;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .26s cubic-bezier(.32,.72,0,1)}
-.pub-drawer--visible{transform:translateY(0)}
+.pub-drawer{position:fixed;top:0;right:0;bottom:0;left:auto;z-index:9001;background:#14161f;border-left:1px solid rgba(255,255,255,.1);border-radius:0;width:320px;max-width:92vw;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .26s cubic-bezier(.32,.72,0,1)}
+.pub-drawer--visible{transform:translateX(0)}
 .pub-drawer-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem .85rem;flex-shrink:0}
 .pub-drawer-title{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:hsl(220,8%,50%);margin:0}
 .pub-drawer-close{background:none;border:none;padding:.4rem;cursor:pointer;color:hsl(220,8%,46%);display:flex;align-items:center;line-height:1;border-radius:6px;transition:color .12s,background .12s}
@@ -640,7 +640,7 @@
 .pub-drawer-cancel{padding:.6rem 1rem;background:rgba(255,255,255,.07);color:hsl(220,8%,65%);border:1px solid rgba(255,255,255,.1);border-radius:9px;font-size:.88rem;font-weight:500;cursor:pointer;transition:background .12s}
 .pub-drawer-cancel:hover{background:rgba(255,255,255,.11)}
 body.pub-drawer-open{overflow:hidden}
-@media(min-width:641px){.pub-drawer{max-width:480px;left:50%;right:auto;transform:translateX(-50%) translateY(100%);border-radius:20px 20px 0 0}.pub-drawer--visible{transform:translateX(-50%) translateY(0)}}
+@media(max-width:640px){.pub-drawer{top:auto;right:0;bottom:0;left:0;width:100%;max-width:100%;border-radius:20px 20px 0 0;border-left:none;border-top:1px solid rgba(255,255,255,.1);max-height:88vh;transform:translateY(100%)}.pub-drawer--visible{transform:translateY(0)}}
 @media(max-width:640px){.pp-header{gap:.85rem}.pp-avatar{width:68px;height:68px}.pp-display-name{font-size:1.15rem}.pp-featured-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}.pp-wiki-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.pub-topbar{flex-wrap:wrap}}
 /* ── Profil public — vue standalone (/profil/:username) ─────────────────── */
 .pp-standalone{min-height:100vh}
@@ -1412,14 +1412,14 @@ a.amis-rp-item-name:hover{text-decoration:underline}
 .msg-load-more-btn{align-self:center;background:none;border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:.3rem .9rem;font-size:.75rem;cursor:pointer;margin-bottom:.5rem}
 
 /* Bulles */
-.msg-bubble{display:flex;max-width:78%;position:relative}
-.msg-bubble--me{align-self:flex-end;flex-direction:row-reverse}
-.msg-bubble--them{align-self:flex-start}
+.msg-bubble{display:flex;width:100%;align-items:center;gap:.25rem;position:relative}
+.msg-bubble--me{flex-direction:row-reverse}
 .msg-bubble-inner{
   background:hsl(220,14%,20%);
   border:none;border-radius:18px;
   padding:.5rem .9rem;
   position:relative;display:flex;flex-direction:column;gap:.3rem;
+  flex:0 1 auto;max-width:78%;
 }
 .msg-bubble--me .msg-bubble-inner{background:hsl(214,85%,52%)}
 .msg-bubble--me .msg-bubble-text{color:#fff}
@@ -1484,15 +1484,9 @@ a.amis-rp-item-name:hover{text-decoration:underline}
 .msg-bubble--me .msg-bubble-reaction{right:.4rem}
 .msg-bubble--them .msg-bubble-reaction,.msg-bubble--admin .msg-bubble-reaction{left:.4rem}
 /* Boutons action bulle (réaction + réponse) */
-.msg-bubble-react-btn,.msg-bubble-reply-btn{position:absolute;top:50%;background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;border-radius:999px;display:flex;opacity:0;transition:opacity .15s,background .15s,color .15s}
-.msg-bubble-react-btn{transform:translateY(-50%)}
-.msg-bubble-reply-btn{transform:translateY(-50%)}
+.msg-bubble-react-btn,.msg-bubble-reply-btn{position:static;flex-shrink:0;background:none;border:none;cursor:pointer;color:var(--muted);padding:.25rem;border-radius:999px;display:flex;opacity:0;transition:opacity .15s,background .15s,color .15s;align-self:center}
 .msg-bubble-react-btn svg,.msg-bubble-reply-btn svg{width:16px;height:16px}
 .msg-bubble-react-btn:hover,.msg-bubble-reply-btn:hover{color:var(--fg);background:#ffffff14}
-.msg-bubble--me .msg-bubble-react-btn{left:-1.9rem}
-.msg-bubble--me .msg-bubble-reply-btn{left:-3.6rem}
-.msg-bubble--them .msg-bubble-react-btn,.msg-bubble--admin .msg-bubble-react-btn{right:-1.9rem}
-.msg-bubble--them .msg-bubble-reply-btn,.msg-bubble--admin .msg-bubble-reply-btn{right:-3.6rem}
 .msg-bubble:hover .msg-bubble-react-btn,.msg-bubble-react-btn:focus-visible,
 .msg-bubble:hover .msg-bubble-reply-btn,.msg-bubble-reply-btn:focus-visible{opacity:1}
 .msg-reaction-picker{position:fixed;display:flex;gap:.15rem;background:var(--surface,#1e1e2e);border:1px solid var(--border);border-radius:999px;padding:.3rem .4rem;box-shadow:0 8px 24px #0006;z-index:320}
@@ -1519,10 +1513,8 @@ a.amis-rp-item-name:hover{text-decoration:underline}
   /* Pas de hover sur tactile : bouton toujours visible, et cible agrandie
      (recommandation 44px minimum — ici ~38px, meilleur compromis dans une
      ligne de bulle déjà étroite). */
-  .msg-bubble-react-btn,.msg-bubble-reply-btn{opacity:1;position:static;transform:none;margin-left:.2rem;align-self:flex-end;width:38px;height:38px;justify-content:center;padding:0}
+  .msg-bubble-react-btn,.msg-bubble-reply-btn{opacity:1;align-self:flex-end;width:38px;height:38px;justify-content:center;padding:0}
   .msg-bubble-react-btn svg,.msg-bubble-reply-btn svg{width:18px;height:18px}
-  .msg-bubble--me .msg-bubble-react-btn,.msg-bubble--them .msg-bubble-react-btn,.msg-bubble--admin .msg-bubble-react-btn,
-  .msg-bubble--me .msg-bubble-reply-btn,.msg-bubble--them .msg-bubble-reply-btn,.msg-bubble--admin .msg-bubble-reply-btn{left:auto;right:auto}
   .msg-reaction-picker{gap:.3rem;padding:.35rem}
   .msg-reaction-picker-opt{min-width:38px;min-height:38px;display:flex;align-items:center;justify-content:center;font-size:1.15rem}
 }
@@ -2139,3 +2131,19 @@ a.pp-coffre-card:hover .pp-coffre-card-arrow{color:rgba(255,255,255,.55)}
 .pub-save-status{font-size:.7rem;font-weight:600;margin-left:auto;margin-right:.5rem;transition:opacity .2s;opacity:0}
 .pub-save-status--ok{color:hsl(140,55%,55%);opacity:1}
 .pub-save-status--err{color:hsl(0,65%,62%);opacity:1}
+
+/* pagination — first/last + page input */
+.gallery-page-btn--edge{opacity:.55;font-size:.85rem;letter-spacing:-.03em}
+.gallery-page-btn--edge:not(:disabled):hover{opacity:1}
+.gallery-page-btn--edge:disabled{opacity:.25;cursor:default}
+.gallery-page-info--click{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:3px}
+.gallery-page-info--click:hover{text-decoration-color:rgba(255,255,255,.75)}
+.gallery-page-input{width:3.8rem;padding:.18rem .3rem;text-align:center;background:hsl(220,12%,16%);border:1px solid hsl(220,12%,30%);border-radius:6px;color:#fff;font-size:.82rem;font-weight:600;-moz-appearance:textfield}
+.gallery-page-input::-webkit-inner-spin-button,.gallery-page-input::-webkit-outer-spin-button{-webkit-appearance:none}
+.gallery-page-input:focus{outline:none;border-color:hsl(220,55%,55%)}
+.wiki-page-btn--edge{opacity:.55;font-weight:700}
+.wiki-page-btn--edge:not(.disabled):hover{opacity:1}
+.wiki-page-btn--edge.disabled{opacity:.25;cursor:default}
+.wiki-page-input{width:3.8rem;padding:.18rem .3rem;text-align:center;background:hsl(220,12%,16%);border:1px solid hsl(220,12%,30%);border-radius:6px;color:#fff;font-size:.82rem;font-weight:600;margin-left:.4rem;-moz-appearance:textfield}
+.wiki-page-input::-webkit-inner-spin-button,.wiki-page-input::-webkit-outer-spin-button{-webkit-appearance:none}
+.wiki-page-input:focus{outline:none;border-color:hsl(220,55%,55%)}
