@@ -6,6 +6,12 @@
 
     <% if (currentUser) { %>
 
+      <%# ── Utilitaires (masquer images) ── %>
+      <button type="button" class="mm-item mm-item--discreet" id="mm-discreet-btn" aria-pressed="false" title="Masquer les images" aria-label="Masquer les images">
+        <span class="mm-item-icon"><%- include('partials/eye-icon') %></span>
+        <span class="mm-item-label">Masquer les images</span>
+      </button>
+
       <%# ── Navigation principale ── %>
       <nav class="mm-nav" aria-label="Menu principal">
 
@@ -110,4 +116,15 @@
   </div>
 
 </main>
+<script nonce="<%= nonce %>">
+(function () {
+  var btn = document.getElementById('mm-discreet-btn');
+  var orig = document.getElementById('nav-mobile-discreet-btn');
+  if (!btn || !orig) return;
+  function sync() { btn.setAttribute('aria-pressed', orig.getAttribute('aria-pressed') || 'false'); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync);
+  else sync();
+  btn.addEventListener('click', function () { orig.click(); sync(); });
+})();
+</script>
 <%- include('partials/foot') %>
