@@ -56,6 +56,14 @@
 .ipd-illegal-tooltip strong{color:#fcd34d;display:block;margin-bottom:.3rem}
 .ipd-illegal-tooltip ul{margin:.2rem 0 0 .9rem;padding:0}
 .ipd-illegal-tooltip li{margin-bottom:.1rem}
+/* ── Carte navigateur visuelle ── */
+.ipd-browser-hero{display:flex;gap:.75rem;align-items:center;padding-bottom:.75rem;border-bottom:1px solid rgba(255,255,255,.06)}
+.ipd-browser-icon{width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.1rem;font-weight:700;color:rgba(255,255,255,.5)}
+.ipd-browser-info{display:flex;flex-direction:column;gap:.05rem;min-width:0}
+.ipd-browser-name{font-size:.95rem;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ipd-browser-os{font-size:.72rem;color:rgba(255,255,255,.45)}
+.ipd-browser-engine{font-size:.62rem;color:rgba(255,255,255,.25);margin-top:.1rem}
+.ipd-browser-mobile-tag{display:inline-block;font-size:.6rem;font-weight:600;padding:.1rem .4rem;border-radius:10px;background:rgba(99,179,237,.12);border:1px solid rgba(99,179,237,.2);color:#7dd3fc;margin-left:.4rem;vertical-align:middle}
 /* ── Carte géo visuelle ── */
 .ipd-geo-hero{display:flex;gap:.85rem;align-items:flex-start;margin-bottom:.85rem;padding-bottom:.85rem;border-bottom:1px solid rgba(255,255,255,.06)}
 .ipd-geo-flag{width:48px;height:36px;border-radius:3px;object-fit:cover;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.45)}
@@ -299,18 +307,47 @@
 
     <!-- Navigateur -->
     <div class="ipd-card">
-      <p class="ipd-card-title">Navigateur / Système</p>
-      <div class="ipd-kv">
-        <div class="ipd-row"><span class="ipd-label">User-Agent</span><span class="ipd-val mono" style="font-size:.65rem;color:rgba(255,255,255,.55)"><%= _first.user_agent || '' %></span></div>
-        <% if (_secUA) { %>
-        <div class="ipd-row"><span class="ipd-label">Navigateur</span><span class="ipd-val"><%= _secUA %></span></div>
-        <% } %>
-        <% if (_secPlatform) { %>
-        <div class="ipd-row"><span class="ipd-label">OS</span><span class="ipd-val"><%= _secPlatform %></span></div>
-        <% } %>
+      <p class="ipd-card-title">
+        Navigateur / Système
+        <span class="ipd-illegal-hint" tabindex="0">!
+          <span class="ipd-illegal-tooltip">
+            <strong>Ce qu'on collecte (HTTP headers reçus passivement) :</strong>
+            User-Agent, Sec-CH-UA (navigateur), Sec-CH-UA-Platform (OS), Sec-CH-UA-Mobile, Sec-CH-UA-Platform-Version, Accept-Language. Zéro JS nécessaire, zéro consentement : c'est le navigateur qui envoie tout ça lors de chaque requête.
+            <br><br>
+            <strong>Techniquement possible mais illégal :</strong>
+            <ul>
+              <li>Canvas fingerprinting (empreinte GPU/rendu)</li>
+              <li>WebGL fingerprinting (modèle GPU exact)</li>
+              <li>AudioContext fingerprinting</li>
+              <li>Énumération des polices installées</li>
+              <li>Battery Status API (dépréciée pour vie privée)</li>
+              <li>navigator.hardwareConcurrency / deviceMemory (nb coeurs, RAM)</li>
+              <li>TLS/JA3 fingerprinting (signature de la pile réseau)</li>
+            </ul>
+          </span>
+        </span>
+      </p>
+      <!-- Hero navigateur (rempli par JS) -->
+      <div class="ipd-browser-hero" id="ipd-browser-hero">
+        <span style="font-size:.8rem;color:rgba(255,255,255,.2)">…</span>
+      </div>
+      <div class="ipd-kv" style="margin-top:.75rem">
         <% if (_lang) { %>
         <div class="ipd-row"><span class="ipd-label">Langue</span><span class="ipd-val"><%= _lang %></span></div>
         <% } %>
+        <div class="ipd-row" id="ipd-br-mobile-row" style="display:none">
+          <span class="ipd-label">Mobile</span><span class="ipd-val" id="ipd-br-mobile"></span>
+        </div>
+        <div class="ipd-row" id="ipd-br-osver-row" style="display:none">
+          <span class="ipd-label">Version OS</span><span class="ipd-val mono" id="ipd-br-osver" style="font-size:.72rem"></span>
+        </div>
+        <div class="ipd-row" id="ipd-br-ch-row" style="display:none">
+          <span class="ipd-label">Sec-CH-UA</span><span class="ipd-val mono" id="ipd-br-ch" style="font-size:.62rem;color:rgba(255,255,255,.45)"></span>
+        </div>
+        <div class="ipd-row">
+          <span class="ipd-label">User-Agent</span>
+          <span class="ipd-val mono" style="font-size:.6rem;color:rgba(255,255,255,.35)"><%= _first.user_agent || '' %></span>
+        </div>
       </div>
     </div>
 
@@ -772,6 +809,120 @@
     lines.push('Exporté le ' + new Date().toLocaleString('fr-FR'));
     return lines.join('\n');
   }
+
+  // ── Carte navigateur ──────────────────────────────────────────────────────
+  (function() {
+    var ua      = <%- safeJSON((_first.user_agent || '')) %>;
+    var secCh   = <%- safeJSON((_first.sec_ch_ua || '')) %>;
+    var secPlat = <%- safeJSON(((_first.sec_ch_ua_platform || '').replace(/^"|"$/g, ''))) %>;
+    var secMob  = <%- safeJSON((_first.sec_ch_ua_mobile || '')) %>;
+    var secPlatV= <%- safeJSON((_first.sec_ch_ua_platform_version || '')) %>;
+
+    // Parseur UA léger (heuristique, coté client)
+    function parseUA(ua) {
+      if (!ua) return { browser: 'Inconnu', version: '', os: '', engine: '', letter: '?' };
+      var b = '', v = '', o = '', e = '', l = '?';
+
+      // Navigateur (ordre important : Edge avant Chrome, Opera avant Chrome)
+      var m;
+      if ((m = ua.match(/Edg(?:e|A|iOS)?\/(\d+)/)))            { b = 'Edge';             v = m[1]; l = 'E'; }
+      else if ((m = ua.match(/OPR\/(\d+)/)))                   { b = 'Opera';            v = m[1]; l = 'O'; }
+      else if ((m = ua.match(/YaBrowser\/(\d+)/)))             { b = 'Yandex Browser';   v = m[1]; l = 'Y'; }
+      else if ((m = ua.match(/SamsungBrowser\/(\d+)/)))        { b = 'Samsung Browser';  v = m[1]; l = 'S'; }
+      else if ((m = ua.match(/Firefox\/(\d+)/)))               { b = 'Firefox';          v = m[1]; l = 'F'; }
+      else if ((m = ua.match(/FxiOS\/(\d+)/)))                 { b = 'Firefox iOS';      v = m[1]; l = 'F'; }
+      else if ((m = ua.match(/CriOS\/(\d+)/)))                 { b = 'Chrome iOS';       v = m[1]; l = 'C'; }
+      else if ((m = ua.match(/Chrome\/(\d+)/)))                { b = 'Chrome';           v = m[1]; l = 'C'; }
+      else if ((m = ua.match(/Version\/(\d+).*Safari/)))       { b = 'Safari';           v = m[1]; l = 'S'; }
+      else if (/curl\//i.test(ua))                             { b = 'curl';             v = ''; l = 'c'; }
+      else if (/python-requests/i.test(ua))                    { b = 'Python Requests';  v = ''; l = 'P'; }
+      else if (/Wget/i.test(ua))                               { b = 'Wget';             v = ''; l = 'W'; }
+      else if (/Googlebot/i.test(ua))                          { b = 'Googlebot';        v = ''; l = 'G'; }
+      else if (/bingbot/i.test(ua))                            { b = 'Bingbot';          v = ''; l = 'B'; }
+      else if (/Scrapy/i.test(ua))                             { b = 'Scrapy';           v = ''; l = 's'; }
+      else                                                     { b = ua.split('/')[0].slice(0,20); l = b[0] || '?'; }
+
+      // OS
+      if      (/Windows NT 10/.test(ua))  o = 'Windows 10/11';
+      else if (/Windows NT 6\.3/.test(ua)) o = 'Windows 8.1';
+      else if (/Windows NT 6\.1/.test(ua)) o = 'Windows 7';
+      else if (/Windows/.test(ua))         o = 'Windows';
+      else if (/Android (\d+)/.test(ua))  { o = 'Android ' + ua.match(/Android (\d+)/)[1]; }
+      else if (/iPhone OS ([\d_]+)/.test(ua)) { o = 'iOS ' + ua.match(/iPhone OS ([\d_]+)/)[1].replace(/_/g, '.'); }
+      else if (/iPad.*OS ([\d_]+)/.test(ua))  { o = 'iPadOS ' + ua.match(/iPad.*OS ([\d_]+)/)[1].replace(/_/g, '.'); }
+      else if (/Mac OS X ([\d_]+)/.test(ua))  { o = 'macOS ' + ua.match(/Mac OS X ([\d_]+)/)[1].replace(/_/g, '.'); }
+      else if (/Linux/.test(ua))           o = 'Linux';
+      else if (/CrOS/.test(ua))            o = 'ChromeOS';
+
+      // Préférer les données Sec-CH-UA-Platform (plus fiables)
+      if (secPlat) o = secPlat + (o && !o.includes(secPlat) ? ' (' + o + ')' : '');
+
+      // Moteur
+      if (/Gecko\/\d/.test(ua) && !/like Gecko/.test(ua)) e = 'Gecko';
+      else if (/AppleWebKit\/\d/.test(ua)) e = /Chrome/.test(ua) ? 'Blink' : 'WebKit';
+      else if (/Trident\//.test(ua)) e = 'Trident';
+
+      return { browser: b, version: v, os: o, engine: e, letter: l.toUpperCase() };
+    }
+
+    var parsed = parseUA(ua);
+    var hero = document.getElementById('ipd-browser-hero');
+    if (hero) {
+      while (hero.firstChild) hero.removeChild(hero.firstChild);
+
+      // Icône lettre
+      var icon = document.createElement('div');
+      icon.className = 'ipd-browser-icon';
+      icon.textContent = parsed.letter;
+      hero.appendChild(icon);
+
+      var info = document.createElement('div');
+      info.className = 'ipd-browser-info';
+
+      // Nom + version + badge mobile
+      var nameEl = document.createElement('div');
+      nameEl.className = 'ipd-browser-name';
+      nameEl.textContent = parsed.browser + (parsed.version ? ' ' + parsed.version : '');
+      if (secMob === '?1') {
+        var mob = document.createElement('span');
+        mob.className = 'ipd-browser-mobile-tag';
+        mob.textContent = 'Mobile';
+        nameEl.appendChild(mob);
+      }
+      info.appendChild(nameEl);
+
+      // OS
+      if (parsed.os) {
+        var osEl = document.createElement('div'); osEl.className = 'ipd-browser-os';
+        osEl.textContent = parsed.os; info.appendChild(osEl);
+      }
+
+      // Moteur
+      if (parsed.engine) {
+        var engEl = document.createElement('div'); engEl.className = 'ipd-browser-engine';
+        engEl.textContent = 'Moteur : ' + parsed.engine; info.appendChild(engEl);
+      }
+
+      hero.appendChild(info);
+    }
+
+    // Lignes de détail supplémentaires
+    if (secMob) {
+      var mobRow = document.getElementById('ipd-br-mobile-row');
+      var mobEl  = document.getElementById('ipd-br-mobile');
+      if (mobRow && mobEl) { mobEl.textContent = secMob === '?1' ? 'Oui' : 'Non'; mobRow.style.display = ''; }
+    }
+    if (secPlatV && secPlatV.replace(/"/g, '').trim()) {
+      var osverRow = document.getElementById('ipd-br-osver-row');
+      var osverEl  = document.getElementById('ipd-br-osver');
+      if (osverRow && osverEl) { osverEl.textContent = secPlatV.replace(/"/g, ''); osverRow.style.display = ''; }
+    }
+    if (secCh) {
+      var chRow = document.getElementById('ipd-br-ch-row');
+      var chEl  = document.getElementById('ipd-br-ch');
+      if (chRow && chEl) { chEl.textContent = secCh; chRow.style.display = ''; }
+    }
+  })();
 
   // Bouton copier profil
   var _copyBtn = document.getElementById('ipd-copy-profile');

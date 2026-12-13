@@ -406,11 +406,13 @@ app.use((req, res, next) => {
       const ua  = req.headers['user-agent'] || '';
       const ref = req.headers['referer'] || req.headers['origin'] || '';
       const al  = req.headers['accept-language'] || '';
-      const chu = req.headers['sec-ch-ua'] || '';
-      const chp = req.headers['sec-ch-ua-platform'] || '';
-      const uid = req.user ? req.user.id : null;
+      const chu  = req.headers['sec-ch-ua'] || '';
+      const chp  = req.headers['sec-ch-ua-platform'] || '';
+      const chm  = req.headers['sec-ch-ua-mobile'] || '';
+      const chpv = req.headers['sec-ch-ua-platform-version'] || '';
+      const uid  = req.user ? req.user.id : null;
       res.on('finish', () => {
-        recordIpLog(ip, p, ua, uid, ref, al, chu, chp, res.statusCode);
+        recordIpLog(ip, p, ua, uid, ref, al, chu, chp, res.statusCode, chm, chpv);
       });
     }
   }

@@ -3967,9 +3967,11 @@ try { db.exec("ALTER TABLE ip_logs ADD COLUMN referer            TEXT NOT NULL D
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN accept_language    TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua          TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua_platform TEXT NOT NULL DEFAULT ''"); } catch(_) {}
-try { db.exec("ALTER TABLE ip_logs ADD COLUMN device_key         TEXT NOT NULL DEFAULT ''"); } catch(_) {}
-try { db.exec("ALTER TABLE ip_logs ADD COLUMN is_private         INTEGER"); } catch(_) {}
-try { db.exec("ALTER TABLE ip_logs ADD COLUMN status_code INTEGER NOT NULL DEFAULT 0"); } catch(_) {}
+try { db.exec("ALTER TABLE ip_logs ADD COLUMN device_key                 TEXT NOT NULL DEFAULT ''"); } catch(_) {}
+try { db.exec("ALTER TABLE ip_logs ADD COLUMN is_private                 INTEGER"); } catch(_) {}
+try { db.exec("ALTER TABLE ip_logs ADD COLUMN status_code                INTEGER NOT NULL DEFAULT 0"); } catch(_) {}
+try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua_mobile           TEXT NOT NULL DEFAULT ''"); } catch(_) {}
+try { db.exec("ALTER TABLE ip_logs ADD COLUMN sec_ch_ua_platform_version TEXT NOT NULL DEFAULT ''"); } catch(_) {}
 try { db.exec("ALTER TABLE ip_meta ADD COLUMN needs_review INTEGER NOT NULL DEFAULT 0"); } catch(_) {}
 
 // Rétroactif : tout IP dont un referer commence par "<span class=" → bot_unknown (priorité absolue)
@@ -3997,13 +3999,13 @@ function setIpPrivate(ip) {
   db.prepare(`UPDATE ip_logs SET is_private = 1 WHERE ip = ? AND created_at >= datetime('now', '-15 minutes') AND (is_private IS NULL OR is_private = 0)`).run(ip);
 }
 
-function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secChUa, secChUaPlatform, statusCode = 0) {
+function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secChUa, secChUaPlatform, statusCode = 0, secChUaMobile = '', secChUaPlatformVersion = '') {
   if (!ip) return;
   // Throttle : 1 log max par IP+path toutes les 5 minutes
   const dk = _deviceKey(userAgent);
   db.prepare(
-    `INSERT INTO ip_logs (ip, path, user_agent, user_id, created_at, referer, accept_language, sec_ch_ua, sec_ch_ua_platform, device_key, status_code)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    `INSERT INTO ip_logs (ip, path, user_agent, user_id, created_at, referer, accept_language, sec_ch_ua, sec_ch_ua_platform, device_key, status_code, sec_ch_ua_mobile, sec_ch_ua_platform_version)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
      WHERE NOT EXISTS (
        SELECT 1 FROM ip_logs
        WHERE ip = ? AND path = ? AND created_at > datetime('now', '-5 minutes')
@@ -4011,6 +4013,7 @@ function recordIpLog(ip, path, userAgent, userId, referer, acceptLanguage, secCh
   ).run(
     ip, path, userAgent || '', userId || null, new Date().toISOString(),
     referer || '', acceptLanguage || '', secChUa || '', secChUaPlatform || '', dk, statusCode || 0,
+    secChUaMobile || '', secChUaPlatformVersion || '',
     ip, path
   );
   // Referer contenant du HTML ("<span class=...") → bot certain, priorité absolue
@@ -4325,7 +4328,9 @@ function getIpDetail(ip, limit) {
   return db.prepare(
     `SELECT path, user_agent, user_id, created_at,
             referer, accept_language, sec_ch_ua, sec_ch_ua_platform, device_key,
-            COALESCE(status_code, 0) AS status_code
+            COALESCE(status_code, 0) AS status_code,
+            COALESCE(sec_ch_ua_mobile, '') AS sec_ch_ua_mobile,
+            COALESCE(sec_ch_ua_platform_version, '') AS sec_ch_ua_platform_version
      FROM ip_logs
      WHERE ip = ?
      ORDER BY created_at DESC
