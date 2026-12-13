@@ -217,6 +217,7 @@
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="15" y2="15"/><line x1="15" y1="5" x2="5" y2="15"/></svg>
           </button>
         </div>
+        <div class="msg-slash-menu" id="msg-slash-menu" hidden></div>
         <form class="msg-compose" id="msg-compose" autocomplete="off">
           <textarea class="msg-compose-input" id="msg-compose-input"
                     placeholder="Votre message…" rows="1" maxlength="900"
@@ -373,6 +374,7 @@
     s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/__(.+?)__/g, '<u>$1</u>');
     s = s.replace(/(?<![_*])_([^_\n]+)_(?![_*])/g, '<em>$1</em>');
+    s = s.replace(/\[([^\]\n]+)\]\((\/[^)\s\n]+)\)/g, '<a class="msg-link" href="$2" target="_blank" rel="noopener">$1</a>');
     return s;
   }
 
@@ -480,6 +482,76 @@
     openLightbox(imgLink.dataset.full);
   });
 
+  // ── Slash-commands (/codex, /galerie, /levrette…) ───────────────────────
+  var slashMenu = document.getElementById('msg-slash-menu');
+  var SHORTCUTS = [
+    { cmd: 'codex',   label: 'Codex',   url: '/wiki',       hint: 'Accueil Codex' },
+    { cmd: 'galerie', label: 'Galerie', url: '/galerie',    hint: 'Galerie d\u2019images' },
+    { cmd: 'bd',      label: 'BD',      url: '/bd',         hint: 'Bandes dessin\u00e9es' },
+    { cmd: 'quiz',    label: 'Quiz',    url: '/quizz',      hint: 'Quiz' },
+    { cmd: 'quizz',   label: 'Quiz',    url: '/quizz',      hint: 'Quiz' },
+    { cmd: 'jeu',     label: 'Jeux',    url: '/jeu',        hint: 'Jeux' },
+    { cmd: 'jeux',    label: 'Jeux',    url: '/jeu',        hint: 'Jeux' },
+    { cmd: 'membres', label: 'Membres', url: '/decouvrir',  hint: 'Page membres' },
+  ];
+  var _slashItems = [], _slashActive = -1, _slashTimer;
+
+  function _slashQuery(el) {
+    var val = el.value, pos = el.selectionStart;
+    var m = val.slice(0, pos).match(/\/(\w*)$/);
+    if (!m) return null;
+    return { q: m[1].toLowerCase(), start: pos - m[0].length, end: pos };
+  }
+
+  function _hideSlash() {
+    slashMenu.hidden = true; _slashItems = []; _slashActive = -1;
+  }
+
+  function _renderSlash(items) {
+    if (!items.length) { _hideSlash(); return; }
+    _slashItems = items; _slashActive = -1;
+    slashMenu.innerHTML = items.map(function(it, i) {
+      return '<div class="msg-slash-item" data-i="' + i + '">' +
+        '<span class="msg-slash-label">' + escHtml(it.label) + '</span>' +
+        (it.hint ? '<span class="msg-slash-hint">' + escHtml(it.hint) + '</span>' : '') +
+        '</div>';
+    }).join('');
+    slashMenu.hidden = false;
+  }
+
+  function _insertSlash(item, inputEl) {
+    var info = _slashQuery(inputEl);
+    if (!info) { _hideSlash(); return; }
+    var link = '[' + item.label + '](' + item.url + ')';
+    var v = inputEl.value;
+    inputEl.value = v.slice(0, info.start) + link + v.slice(info.end);
+    var p = info.start + link.length;
+    inputEl.setSelectionRange(p, p);
+    _hideSlash();
+    inputEl.focus();
+    inputEl.dispatchEvent(new Event('input'));
+  }
+
+  function _setSlashActive(i) {
+    _slashActive = i;
+    slashMenu.querySelectorAll('[data-i]').forEach(function(el) {
+      el.classList.toggle('msg-slash-item--active', +el.dataset.i === i);
+    });
+    var el = slashMenu.querySelector('[data-i="' + i + '"]');
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }
+
+  slashMenu.addEventListener('mousedown', function(e) {
+    var el = e.target.closest('[data-i]');
+    if (!el) return;
+    e.preventDefault();
+  });
+  slashMenu.addEventListener('click', function(e) {
+    var el = e.target.closest('[data-i]');
+    if (!el) return;
+    _insertSlash(_slashItems[+el.dataset.i], document.getElementById('msg-compose-input'));
+  });
+
   // ── Envoi d'un message ───────────────────────────────────────────────────
   var compose = document.getElementById('msg-compose');
   var input   = document.getElementById('msg-compose-input');
@@ -503,6 +575,48 @@
         sendTyping();
         lastTypingSent = now;
       }
+      // Slash-commands
+      clearTimeout(_slashTimer);
+      var info = _slashQuery(this);
+      if (!info) { _hideSlash(); return; }
+      var q = info.q;
+      var statics = SHORTCUTS.filter(function(s) {
+        return !q || s.cmd.startsWith(q);
+      }).filter(function(s, i, arr) {
+        return arr.findIndex(function(x) { return x.url === s.url; }) === i;
+      }).map(function(s) { return { label: s.label, url: s.url, hint: s.hint }; });
+      if (!q || q.length < 2) { _renderSlash(statics); return; }
+      _slashTimer = setTimeout(function() {
+        fetch('/messages/search-wiki?q=' + encodeURIComponent(q))
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            var wiki = (d.pages || []).map(function(p) {
+              return { label: p.title, url: '/wiki/' + p.id, hint: 'Codex' };
+            });
+            _renderSlash(statics.concat(wiki));
+          })
+          .catch(function() { _renderSlash(statics); });
+      }, 180);
+    });
+
+    input.addEventListener('keydown', function(e) {
+      if (slashMenu.hidden) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        _setSlashActive(Math.min(_slashActive + 1, _slashItems.length - 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        _setSlashActive(Math.max(_slashActive - 1, 0));
+      } else if (e.key === 'Enter' && _slashActive >= 0) {
+        e.preventDefault();
+        _insertSlash(_slashItems[_slashActive], input);
+      } else if (e.key === 'Escape') {
+        _hideSlash();
+      }
+    });
+
+    input.addEventListener('blur', function() {
+      setTimeout(_hideSlash, 150);
     });
 
     // ── File d'envoi : garantit l'ordre + retry auto à la reconnexion ──────
@@ -1320,6 +1434,15 @@
 .msg-new-conv-input:focus{border-color:var(--accent)}
 .msg-new-conv-empty{padding:.55rem 1rem;font-size:.82rem;color:var(--muted);font-style:italic;list-style:none}
 
+/* ── Slash-commands menu ── */
+.msg-slash-menu{position:absolute;bottom:calc(100% + .3rem);left:0;right:0;background:hsl(220,15%,16%);border:1px solid var(--border);border-radius:10px;overflow:hidden;max-height:260px;overflow-y:auto;box-shadow:0 -6px 20px #0006;z-index:200}
+.msg-slash-item{display:flex;align-items:center;justify-content:space-between;padding:.5rem .9rem;cursor:pointer;gap:.5rem;transition:background .1s}
+.msg-slash-item:hover,.msg-slash-item--active{background:rgba(255,255,255,.08)}
+.msg-slash-label{font-size:.88rem;font-weight:600;color:var(--fg)}
+.msg-slash-hint{font-size:.76rem;color:var(--muted)}
+/* ── Liens dans les bulles ── */
+.msg-link{color:hsl(220,70%,70%);text-decoration:underline;text-underline-offset:2px}
+.msg-link:hover{opacity:.8}
 /* ── Bouton supprimer discussion ── */
 /* ── Menu ⋮ (options du fil) ── */
 .msg-thread-options{position:relative}

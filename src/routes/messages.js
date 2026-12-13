@@ -11,7 +11,7 @@ const {
   insertMessage, getMessages, markRead, getUnreadCount, setMessageReaction,
   setConversationPinned, setConversationMuted, toggleConversationFav, markConversationUnread,
   addSharedItem, getSharedItems, removeSharedItem,
-  getFriends, getUserById, getContactAdminUser, getFriendshipBetween, searchUsers,
+  getFriends, getUserById, getContactAdminUser, getFriendshipBetween, searchUsers, searchWikiPages,
   clearConversation,
   getGalleryImage, getWikiPage, getBdBook,
 } = require("../db");
@@ -137,6 +137,14 @@ function buildRouter(config) {
     // Partenaire en premier
     friends.sort((a, b) => (b.isPartner ? 1 : 0) - (a.isPartner ? 1 : 0));
     res.json({ friends });
+  });
+
+  // GET /messages/search-wiki — recherche de pages Codex (pour slash-commands)
+  router.get("/search-wiki", requireUserJson, (req, res) => {
+    const q = String(req.query.q || "").trim();
+    if (q.length < 2) return res.json({ pages: [] });
+    const pages = searchWikiPages(q).map(p => ({ id: p.id, title: p.title }));
+    res.json({ pages });
   });
 
   // GET /messages/search-users — recherche d'utilisateurs (admin uniquement)

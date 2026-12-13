@@ -2448,6 +2448,17 @@ function _getListWikiPagesLightStmt() {
   }
   return _listWikiPagesLightStmt;
 }
+function searchWikiPages(query) {
+  const q = '%' + String(query).replace(/%/g, '\\%').replace(/_/g, '\\_') + '%';
+  return db.prepare(
+    `SELECT id, title FROM wiki_pages
+     WHERE title LIKE ? ESCAPE '\\'
+       AND hidden = 0
+     ORDER BY title ASC
+     LIMIT 8`
+  ).all(q);
+}
+
 function listWikiPagesLight() {
   return _getListWikiPagesLightStmt().all().map((row) => {
     let maturity = row.maturity || 0;
@@ -8362,6 +8373,7 @@ module.exports = {
   getUserById,
   listUsers,
   searchUsers,
+  searchWikiPages,
   getFirstAdminUser,
   getContactAdminUser,
   listAdminUsers,
