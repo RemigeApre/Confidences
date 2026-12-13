@@ -701,6 +701,14 @@ function buildGalleryRouter(config) {
     res.redirect("/galerie");
   });
 
+  router.get("/:id", (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.redirect("/galerie");
+    const img = getGalleryImage(id);
+    if (!img || !img.imagePaths || !img.imagePaths[0]) return res.redirect("/galerie");
+    res.redirect("/" + img.imagePaths[0]);
+  });
+
   router.use((err, req, res, next) => {
     if (!err) return next();
     res.redirect("/galerie");
