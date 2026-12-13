@@ -237,13 +237,20 @@
   <%# ── Panneau gauche : liste des conversations ─────────────────────── %>
   <div class="msg-panel-list">
     <%# FAB mobile "+" — masqué sur desktop, remplace le bouton texte %>
-    <% if (friends && friends.length) { %>
+    <% var _showNewConv = !!(friends && friends.length) || currentUser.isAdmin; %>
+    <% if (_showNewConv) { %>
     <button type="button" class="msg-fab" id="msg-fab" aria-label="Nouvelle discussion">+</button>
     <% } %>
 
-    <% if (friends && friends.length) { %>
+    <% if (_showNewConv) { %>
     <details class="msg-new-conv" id="msg-new-conv">
       <summary class="msg-new-conv-toggle">+ Nouvelle discussion</summary>
+      <% if (currentUser.isAdmin) { %>
+      <div class="msg-new-conv-search">
+        <input type="text" id="msg-new-conv-input" class="msg-new-conv-input" placeholder="Rechercher un membre..." autocomplete="off" />
+      </div>
+      <ul class="msg-new-conv-list" id="msg-new-conv-list"></ul>
+      <% } else { %>
       <ul class="msg-new-conv-list">
         <% friends.forEach(function(f) { %>
         <li>
@@ -255,6 +262,7 @@
         </li>
         <% }) %>
       </ul>
+      <% } %>
     </details>
     <% } %>
 
@@ -292,6 +300,53 @@
     }
   });
 })();
+
+<% if (currentUser.isAdmin) { %>
+(function() {
+  var input = document.getElementById('msg-new-conv-input');
+  var list  = document.getElementById('msg-new-conv-list');
+  var conv  = document.getElementById('msg-new-conv');
+  if (!input || !list || !conv) return;
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function avatar(u) {
+    if (u.avatarThumb) {
+      return '<div class="msg-list-avatar msg-list-avatar--img"><img src="' + esc(u.avatarThumb) + '" alt="" loading="lazy" /></div>';
+    }
+    return '<div class="msg-list-avatar" style="background:' + esc(u.profileColor || '#6b7280') + '">' + esc((u.displayName || '?').charAt(0).toUpperCase()) + '</div>';
+  }
+
+  var timer;
+  input.addEventListener('input', function() {
+    clearTimeout(timer);
+    var q = input.value.trim();
+    if (q.length < 2) { list.innerHTML = ''; return; }
+    timer = setTimeout(function() {
+      fetch('/messages/search-users?q=' + encodeURIComponent(q))
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          var users = d.users || [];
+          if (!users.length) {
+            list.innerHTML = '<li class="msg-new-conv-empty">Aucun r\u00e9sultat</li>';
+            return;
+          }
+          list.innerHTML = users.map(function(u) {
+            return '<li><a href="/messages/' + u.id + '" class="msg-new-conv-friend">' + avatar(u) + '<span>' + esc(u.displayName) + '</span></a></li>';
+          }).join('');
+        })
+        .catch(function() {});
+    }, 220);
+  });
+
+  conv.addEventListener('toggle', function() {
+    if (!conv.open) { input.value = ''; list.innerHTML = ''; }
+    else { setTimeout(function() { input.focus(); }, 60); }
+  });
+})();
+<% } %>
 </script>
 
 <% if (partner) { %>
@@ -1260,6 +1315,10 @@
 /* ── Badge partenaire de couple ── */
 .msg-couple-badge{display:inline-block;font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:hsl(340,55%,32%);color:hsl(340,80%,80%);border-radius:4px;padding:.1rem .4rem;margin-left:.45rem;vertical-align:middle;line-height:1.5}
 .msg-new-conv-friend--partner{background:rgba(255,255,255,.04)}
+.msg-new-conv-search{padding:.6rem .75rem .3rem}
+.msg-new-conv-input{width:100%;padding:.45rem .7rem;background:hsl(220,15%,13%);border:1px solid var(--border);border-radius:7px;color:var(--fg);font-size:.88rem;outline:none;box-sizing:border-box}
+.msg-new-conv-input:focus{border-color:var(--accent)}
+.msg-new-conv-empty{padding:.55rem 1rem;font-size:.82rem;color:var(--muted);font-style:italic;list-style:none}
 
 /* ── Bouton supprimer discussion ── */
 /* ── Menu ⋮ (options du fil) ── */

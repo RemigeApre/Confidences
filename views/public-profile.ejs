@@ -138,9 +138,12 @@
         <h2 class="pp-section-title">Images en vedette</h2>
         <div class="pp-featured-strip">
           <% featuredImages.forEach(function(img) { %>
-            <a href="/galerie/<%= img.id %>" class="pp-featured-item" title="<%= img.title || '' %>">
+            <button type="button" class="pp-featured-item pp-feat-zoom"
+              data-img="<%= img.imagePaths[0] %>"
+              data-id="<%= img.id %>"
+              data-title="<%= (img.title || '').replace(/"/g,'&quot;') %>">
               <img src="<%= thumbUrl(img.imagePaths[0]) %>" alt="<%= img.title || '' %>" loading="lazy" />
-            </a>
+            </button>
           <% }) %>
         </div>
       </section>
@@ -279,5 +282,51 @@
 })();
 </script>
 <% } %>
+
+<%# ── Lightbox images en vedette ── %>
+<div id="pp-feat-lb" class="pp-feat-lb" hidden>
+  <div class="pp-feat-lb-bd" id="pp-feat-lb-bd"></div>
+  <div class="pp-feat-lb-box">
+    <button type="button" class="pp-feat-lb-close" id="pp-feat-lb-close">&#10005;</button>
+    <img id="pp-feat-lb-img" src="" alt="" class="pp-feat-lb-img" />
+    <a id="pp-feat-lb-link" href="" class="pp-feat-lb-btn" target="_blank" rel="noopener">Voir dans la galerie</a>
+  </div>
+</div>
+
+<script nonce="<%= nonce %>">
+(function(){
+  var lb     = document.getElementById('pp-feat-lb');
+  var lbImg  = document.getElementById('pp-feat-lb-img');
+  var lbLink = document.getElementById('pp-feat-lb-link');
+  var lbClose= document.getElementById('pp-feat-lb-close');
+  var lbBd   = document.getElementById('pp-feat-lb-bd');
+  if (!lb) return;
+
+  function open(src, id, title) {
+    lbImg.src = src;
+    lbImg.alt = title || '';
+    lbLink.href = '/galerie/' + id;
+    lb.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function close() {
+    lb.hidden = true;
+    lbImg.src = '';
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('.pp-feat-zoom').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      open(btn.dataset.img, btn.dataset.id, btn.dataset.title);
+    });
+  });
+
+  lbClose.addEventListener('click', close);
+  lbBd.addEventListener('click', close);
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !lb.hidden) close();
+  });
+})();
+</script>
 
 <%- include('partials/foot') %>

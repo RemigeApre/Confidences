@@ -11,7 +11,7 @@ const {
   insertMessage, getMessages, markRead, getUnreadCount, setMessageReaction,
   setConversationPinned, setConversationMuted, toggleConversationFav, markConversationUnread,
   addSharedItem, getSharedItems, removeSharedItem,
-  getFriends, getUserById, getContactAdminUser, getFriendshipBetween,
+  getFriends, getUserById, getContactAdminUser, getFriendshipBetween, searchUsers,
   clearConversation,
   getGalleryImage, getWikiPage, getBdBook,
 } = require("../db");
@@ -137,6 +137,18 @@ function buildRouter(config) {
     // Partenaire en premier
     friends.sort((a, b) => (b.isPartner ? 1 : 0) - (a.isPartner ? 1 : 0));
     res.json({ friends });
+  });
+
+  // GET /messages/search-users — recherche d'utilisateurs (admin uniquement)
+  router.get("/search-users", requireUserJson, (req, res) => {
+    if (!req.user.isAdmin) return res.status(403).json({ error: "accès refusé" });
+    const q = String(req.query.q || "").trim();
+    if (q.length < 2) return res.json({ users: [] });
+    const users = searchUsers(q, req.user.id).map((u) => {
+      const avatar = resolveAvatar(u);
+      return { id: u.id, displayName: u.displayName, profileColor: u.profileColor, avatarThumb: avatar.thumb, avatarCrop: avatar.crop };
+    });
+    res.json({ users });
   });
 
   // ── Widget flottant (popup "Messages" accessible depuis toutes les pages,

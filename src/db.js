@@ -1472,6 +1472,19 @@ function listUsers() {
   return db.prepare("SELECT * FROM users ORDER BY id ASC").all().map(rowToUser);
 }
 
+function searchUsers(query, excludeId) {
+  const q = '%' + String(query).replace(/%/g, '\\%').replace(/_/g, '\\_') + '%';
+  return db.prepare(
+    `SELECT * FROM users
+     WHERE display_name LIKE ? ESCAPE '\\'
+       AND id != ?
+       AND account_status != 'suspendu'
+       AND is_test != 1
+     ORDER BY display_name ASC
+     LIMIT 10`
+  ).all(q, excludeId || 0).map(rowToUser);
+}
+
 function getFirstAdminUser() {
   const row = db.prepare("SELECT * FROM users WHERE is_admin = 1 ORDER BY id ASC LIMIT 1").get();
   return rowToUser(row);
@@ -8348,6 +8361,7 @@ module.exports = {
   getUserCredentials,
   getUserById,
   listUsers,
+  searchUsers,
   getFirstAdminUser,
   getContactAdminUser,
   listAdminUsers,
