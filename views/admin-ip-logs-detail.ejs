@@ -40,7 +40,21 @@
 .ipd-val.mono{font-family:monospace;font-size:.75rem}
 .ipd-val.muted{color:rgba(255,255,255,.3);font-style:italic}
 .ipd-flag-img{width:24px;height:18px;border-radius:2px;vertical-align:middle;margin-right:.4rem}
-.ipd-dot-unknown{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;vertical-align:middle;margin-right:.4rem}
+/* ── Carte géo visuelle ── */
+.ipd-geo-hero{display:flex;gap:.85rem;align-items:flex-start;margin-bottom:.85rem;padding-bottom:.85rem;border-bottom:1px solid rgba(255,255,255,.06)}
+.ipd-geo-flag{width:48px;height:36px;border-radius:3px;object-fit:cover;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.ipd-geo-place{display:flex;flex-direction:column;gap:.06rem;min-width:0;flex:1}
+.ipd-geo-city{font-size:1.05rem;font-weight:700;color:#e2e8f0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ipd-geo-region{font-size:.72rem;color:rgba(255,255,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ipd-geo-country{font-size:.66rem;color:rgba(255,255,255,.28);letter-spacing:.02em}
+.ipd-geo-localtime{font-size:.65rem;color:#7dd3fc;margin-top:.3rem;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.ipd-geo-unknown{font-size:.82rem;color:rgba(255,255,255,.25);padding:.35rem 0}
+.ipd-geo-coords-link{color:#7dd3fc;text-decoration:none;font-family:monospace;font-size:.68rem}
+.ipd-geo-coords-link:hover{text-decoration:underline}
+.ipd-geo-badge{display:inline-flex;align-items:center;gap:.35rem;font-size:.68rem;font-weight:600;padding:.22rem .65rem;border-radius:20px;margin-top:.65rem}
+.ipd-geo-badge--ok{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.22);color:#86efac}
+.ipd-geo-badge--dc{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.22);color:#fca5a5}
+.ipd-geo-badge-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
 /* ── Log list ── */
 .ipd-section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.3);margin:.5rem 0 .75rem}
 .ipd-empty{color:rgba(255,255,255,.3);font-size:.9rem;text-align:center;padding:3rem 0}
@@ -211,16 +225,36 @@
 
     <div class="ipd-card">
       <p class="ipd-card-title">Localisation</p>
-      <div class="ipd-kv" id="ipd-geo-card">
-        <div class="ipd-row"><span class="ipd-label">Pays</span><span class="ipd-val" id="ipd-country">…</span></div>
-        <div class="ipd-row"><span class="ipd-label">Région</span><span class="ipd-val" id="ipd-region">…</span></div>
-        <div class="ipd-row"><span class="ipd-label">Ville</span><span class="ipd-val" id="ipd-city">…</span></div>
-        <div class="ipd-row"><span class="ipd-label">Fuseau</span><span class="ipd-val" id="ipd-tz">…</span></div>
-        <div class="ipd-row"><span class="ipd-label">Coordonnées</span><span class="ipd-val mono" id="ipd-coords">…</span></div>
-        <div class="ipd-row"><span class="ipd-label">Plage IP</span><span class="ipd-val mono" id="ipd-range" style="font-size:.68rem">…</span></div>
-        <div class="ipd-row" id="ipd-isp-row" style="display:none"><span class="ipd-label">FAI estimé</span><span class="ipd-val" id="ipd-isp"></span></div>
-        <div class="ipd-row" id="ipd-org-row" style="display:none"><span class="ipd-label">Org / ASN</span><span class="ipd-val mono" id="ipd-org" style="font-size:.68rem"></span></div>
-        <div class="ipd-row" id="ipd-dctype-row" style="display:none"><span class="ipd-label">Type IP</span><span class="ipd-val" id="ipd-dctype"></span></div>
+      <div id="ipd-geo-card">
+        <!-- Hero drapeau + ville (rempli par JS) -->
+        <div class="ipd-geo-hero" id="ipd-geo-hero">
+          <span style="font-size:.8rem;color:rgba(255,255,255,.2)">…</span>
+        </div>
+        <!-- Détails techniques -->
+        <div class="ipd-kv">
+          <div class="ipd-row" id="ipd-tz-row" style="display:none">
+            <span class="ipd-label">Fuseau</span><span class="ipd-val" id="ipd-tz"></span>
+          </div>
+          <div class="ipd-row" id="ipd-coords-row" style="display:none">
+            <span class="ipd-label">Coordonnées</span>
+            <a class="ipd-geo-coords-link" id="ipd-coords" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <div class="ipd-row" id="ipd-range-row" style="display:none">
+            <span class="ipd-label">Plage IP</span><span class="ipd-val mono" id="ipd-range" style="font-size:.68rem"></span>
+          </div>
+          <div class="ipd-row" id="ipd-isp-row" style="display:none">
+            <span class="ipd-label">FAI estimé</span><span class="ipd-val" id="ipd-isp"></span>
+          </div>
+          <div class="ipd-row" id="ipd-org-row" style="display:none">
+            <span class="ipd-label">Org / ASN</span><span class="ipd-val mono" id="ipd-org" style="font-size:.68rem"></span>
+          </div>
+        </div>
+        <!-- Badge type IP -->
+        <div id="ipd-dctype-row" style="display:none">
+          <span id="ipd-dctype" class="ipd-geo-badge">
+            <span class="ipd-geo-badge-dot"></span>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -472,66 +506,152 @@
     return '';
   }
 
+  // Offset UTC à partir d'un nom de timezone (ex. "Europe/Paris" → "+01:00")
+  function tzOffset(tz) {
+    try {
+      var now = new Date();
+      var utc = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
+      var tzd = new Date(now.toLocaleString('en-US', { timeZone: tz }));
+      var diff = Math.round((tzd - utc) / 60000);
+      var sign = diff >= 0 ? '+' : '-';
+      var h = Math.floor(Math.abs(diff) / 60);
+      var m = Math.abs(diff) % 60;
+      return sign + (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    } catch(e) { return ''; }
+  }
+
   fetch('/ponhgup/ip-geo?ip=' + encodeURIComponent(ip))
     .then(function(r) { return r.json(); })
     .then(function(d) {
       var code = (d.countryCode || '').toUpperCase();
+      var ccLow = (d.countryCode || '').toLowerCase();
       var name = countryName(code);
-      window._ipdGeo = Object.assign({}, d, { country: name, countryCode: (d.countryCode || '').toUpperCase() });
+      window._ipdGeo = Object.assign({}, d, { country: name, countryCode: code });
 
+      // ── Résumé header ──
       var summary = document.getElementById('ipd-geo-summary');
       if (summary) {
         if (d.unknown) {
           summary.textContent = 'Localisation inconnue';
         } else {
-          var img = document.createElement('img');
-          img.src = 'https://flagcdn.com/24x18/' + (d.countryCode || '') + '.png';
-          img.width = 24; img.height = 18; img.alt = code;
-          img.className = 'ipd-flag-img';
+          var sImg = document.createElement('img');
+          sImg.src = 'https://flagcdn.com/24x18/' + ccLow + '.png';
+          sImg.width = 24; sImg.height = 18; sImg.alt = code;
+          sImg.className = 'ipd-flag-img';
           while (summary.firstChild) summary.removeChild(summary.firstChild);
-          summary.appendChild(img);
+          summary.appendChild(sImg);
           summary.appendChild(document.createTextNode([name, d.region, d.city].filter(Boolean).join(' \u00b7 ')));
         }
       }
 
-      function set(id, val) {
-        var el = document.getElementById(id);
-        if (!el) return;
-        if (val) { el.textContent = val; el.classList.remove('muted'); }
-        else { el.textContent = '\u2014'; el.classList.add('muted'); }
+      // ── Hero carte géo ──
+      var hero = document.getElementById('ipd-geo-hero');
+      if (hero) {
+        while (hero.firstChild) hero.removeChild(hero.firstChild);
+        if (d.unknown) {
+          var unknEl = document.createElement('span');
+          unknEl.className = 'ipd-geo-unknown';
+          unknEl.textContent = 'Localisation inconnue';
+          hero.appendChild(unknEl);
+        } else {
+          // Drapeau grand format
+          var flagEl = document.createElement('img');
+          flagEl.src = 'https://flagcdn.com/48x36/' + ccLow + '.png';
+          flagEl.width = 48; flagEl.height = 36; flagEl.alt = code;
+          flagEl.className = 'ipd-geo-flag';
+          flagEl.onerror = function() { this.style.display = 'none'; };
+          hero.appendChild(flagEl);
+
+          // Bloc texte : ville, région, pays, heure locale
+          var place = document.createElement('div');
+          place.className = 'ipd-geo-place';
+
+          if (d.city) {
+            var cityEl = document.createElement('div');
+            cityEl.className = 'ipd-geo-city';
+            cityEl.textContent = d.city;
+            place.appendChild(cityEl);
+          }
+          if (d.region && d.region !== d.city) {
+            var regEl = document.createElement('div');
+            regEl.className = 'ipd-geo-region';
+            regEl.textContent = d.region;
+            place.appendChild(regEl);
+          }
+          if (name) {
+            var ctrEl = document.createElement('div');
+            ctrEl.className = 'ipd-geo-country';
+            ctrEl.textContent = name + (code ? ' \u00b7 ' + code : '');
+            place.appendChild(ctrEl);
+          }
+          if (d.timezone) {
+            var ltEl = document.createElement('div');
+            ltEl.className = 'ipd-geo-localtime';
+            try {
+              var now = new Date();
+              var localStr = now.toLocaleTimeString('fr-FR', { timeZone: d.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+              var off = tzOffset(d.timezone);
+              ltEl.textContent = localStr + ' heure locale' + (off ? ' \u00b7 UTC' + off : '');
+            } catch(e) {
+              ltEl.textContent = d.timezone;
+            }
+            place.appendChild(ltEl);
+          }
+          hero.appendChild(place);
+        }
       }
 
-      if (d.unknown) {
-        ['ipd-country','ipd-region','ipd-city','ipd-tz','ipd-coords','ipd-range'].forEach(function(id) { set(id, ''); });
-      } else {
-        set('ipd-country',  name ? (name + (code ? ' (' + code + ')' : '')) : '');
-        set('ipd-region',   d.region);
-        set('ipd-city',     d.city);
-        set('ipd-tz',       d.timezone);
-        set('ipd-coords',   d.lat != null ? d.lat + ', ' + d.lon : '');
-        set('ipd-range',    d.range);
+      // ── Lignes de détail ──
+      function showRow(rowId, valId, val) {
+        var row = document.getElementById(rowId);
+        var el  = document.getElementById(valId);
+        if (row && el && val) { el.textContent = val; row.style.display = ''; }
       }
-      var _ispEl  = document.getElementById('ipd-isp');
-      var _ispRow = document.getElementById('ipd-isp-row');
-      var _ispVal = estimateISP(ip);
-      if (_ispEl && _ispRow && _ispVal) { _ispEl.textContent = _ispVal; _ispRow.style.display = ''; }
-      if (d.org) {
-        var _orgEl  = document.getElementById('ipd-org');
-        var _orgRow = document.getElementById('ipd-org-row');
-        if (_orgEl && _orgRow) { _orgEl.textContent = d.org; _orgRow.style.display = ''; }
-        var _dcEl  = document.getElementById('ipd-dctype');
-        var _dcRow = document.getElementById('ipd-dctype-row');
-        if (_dcEl && _dcRow) {
-          _dcEl.innerHTML = d.is_datacenter
-            ? '<span style="color:#fca5a5;font-weight:600">Serveur / Datacenter</span>'
-            : '<span style="color:#86efac;font-weight:600">Résidentielle</span>';
-          _dcRow.style.display = '';
+
+      if (!d.unknown) {
+        if (d.timezone) {
+          var off = tzOffset(d.timezone);
+          showRow('ipd-tz-row', 'ipd-tz', d.timezone + (off ? ' (UTC' + off + ')' : ''));
+        }
+        if (d.lat != null) {
+          var coordsEl = document.getElementById('ipd-coords');
+          var coordsRow = document.getElementById('ipd-coords-row');
+          if (coordsEl && coordsRow) {
+            coordsEl.textContent = d.lat + ', ' + d.lon + ' \u2197';
+            coordsEl.href = 'https://www.openstreetmap.org/?mlat=' + d.lat + '&mlon=' + d.lon + '&zoom=10';
+            coordsRow.style.display = '';
+          }
+        }
+        if (d.range) showRow('ipd-range-row', 'ipd-range', d.range);
+      }
+
+      // FAI estimé
+      var ispVal = estimateISP(ip);
+      if (ispVal) showRow('ipd-isp-row', 'ipd-isp', ispVal);
+
+      // Org / ASN
+      if (d.org) showRow('ipd-org-row', 'ipd-org', d.org);
+
+      // Badge type IP (toujours affiché si on a une réponse valide)
+      if (!d.unknown) {
+        var dcRow = document.getElementById('ipd-dctype-row');
+        var dcEl  = document.getElementById('ipd-dctype');
+        if (dcRow && dcEl) {
+          dcEl.className = 'ipd-geo-badge ' + (d.is_datacenter ? 'ipd-geo-badge--dc' : 'ipd-geo-badge--ok');
+          while (dcEl.firstChild) dcEl.removeChild(dcEl.firstChild);
+          var dot = document.createElement('span');
+          dot.className = 'ipd-geo-badge-dot';
+          dcEl.appendChild(dot);
+          dcEl.appendChild(document.createTextNode(d.is_datacenter ? 'Serveur / Datacenter' : 'IP résidentielle'));
+          dcRow.style.display = '';
         }
       }
     })
     .catch(function() {
       var s = document.getElementById('ipd-geo-summary');
       if (s) s.textContent = 'Localisation indisponible';
+      var hero = document.getElementById('ipd-geo-hero');
+      if (hero) { while (hero.firstChild) hero.removeChild(hero.firstChild); var e = document.createElement('span'); e.className = 'ipd-geo-unknown'; e.textContent = 'Indisponible'; hero.appendChild(e); }
     });
 })();
 </script>
