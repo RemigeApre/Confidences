@@ -152,11 +152,15 @@
           <%
             // Mise en forme légère : **gras**, _italique_, __souligné__
             // Appliqué APRÈS l'échappement HTML pour ne pas créer de faille XSS.
+            var _linkIcon = '<svg class="msg-link-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3"/><path d="M10 2h4v4"/><line x1="14" y1="2" x2="8" y2="8"/></svg>';
             function _fmtMsg(raw) {
               var s = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
               s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
               s = s.replace(/__(.+?)__/g, '<u>$1</u>');
               s = s.replace(/(?<![_*])_([^_\n]+)_(?![_*])/g, '<em>$1</em>');
+              s = s.replace(/\[([^\]\n]+)\]\((\/[^)\s\n]+)\)/g, function(_, label, url) {
+                return '<a class="msg-link" href="' + url + '" target="_blank" rel="noopener">' + _linkIcon + label + '</a>';
+              });
               return s;
             }
           %>
@@ -610,9 +614,10 @@
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         _setSlashActive(Math.max(_slashActive - 1, 0));
-      } else if (e.key === 'Enter' && _slashActive >= 0) {
+      } else if (e.key === 'Enter') {
         e.preventDefault();
-        _insertSlash(_slashItems[_slashActive], input);
+        var idx = _slashActive >= 0 ? _slashActive : 0;
+        if (_slashItems[idx]) _insertSlash(_slashItems[idx], input);
       } else if (e.key === 'Escape') {
         _hideSlash();
       }
@@ -712,6 +717,7 @@
 
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey) {
+        if (slashMenu && !slashMenu.hidden) return; // slash menu intercepts Enter
         e.preventDefault();
         doSend();
       }
