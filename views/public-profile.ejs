@@ -28,8 +28,8 @@
   var _cmap  = { star:'★', heart:'♥', diamond:'◆', bolt:'⚡', flower:'✿', sparkle:'✦', crown:'♛', clover:'♣', spade:'♠', drop:'▼', sun:'☀', square:'■', triangle:'▲', pentagon:'⬟', skull:'☠' };
   var _cmapE = { star:'☆', heart:'♡', diamond:'◇', bolt:'✧', flower:'✾', sparkle:'✧', crown:'♕', clover:'♧', spade:'♤', drop:'▽', sun:'☼', square:'□', triangle:'△', pentagon:'⬠', skull:'⊗' };
   var _charmKey = profileUser.ratingCharm && profileUser.ratingCharm !== 'star' ? profileUser.ratingCharm : null;
-  var _pcs  = _charmKey ? (_cmap[_charmKey]  || '♥') : '';
-  var _pcse = _charmKey ? (_cmapE[_charmKey] || '♡') : '';
+  var _pcs  = _charmKey ? (_cmap[_charmKey]  || '♥') : '♥';
+  var _pcse = _charmKey ? (_cmapE[_charmKey] || '♡') : '♡';
   var _isOwnProfile = currentUser && currentUser.id === profileUser.id;
 %>
 <%- include('partials/head', { title: profileUser.displayName + ' — Profil' }) %>
@@ -81,6 +81,17 @@
                   <a href="/messages/<%= profileUser.id %>" class="pp-rp-msg-btn" title="Envoyer un message" aria-label="Envoyer un message">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                   </a>
+                <% } else if (currentUser && isPendingRequest) { %>
+                  <span class="pp-rp-add-friend-btn pp-rp-add-friend-btn--pending" title="Demande en attente" aria-label="Demande en attente">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                  </span>
+                <% } else if (currentUser) { %>
+                  <form method="POST" action="/favoris/amis/demande" class="pp-inline-form">
+                    <input type="hidden" name="code" value="<%= profileUser.displayName %>#<%= profileUser.friendCode %>" />
+                    <button type="submit" class="pp-rp-add-friend-btn" title="Demander en ami" aria-label="Demander en ami">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                    </button>
+                  </form>
                 <% } %>
               <% } else if (likeCount > 0) { %>
                 <div class="pp-rp-like pp-rp-like--display">

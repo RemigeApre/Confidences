@@ -132,6 +132,7 @@ module.exports = function buildProfilRouter(config) {
       const isLiked = req.user ? hasProfileLike(req.user.id, user.id) : false;
       const friendship = req.user ? getFriendshipBetween(req.user.id, user.id) : null;
       const isFriend = !!(friendship && friendship.status === 'accepted');
+      const isPendingRequest = !!(friendship && friendship.status === 'pending');
 
       res.render("public-profile", {
         config,
@@ -152,6 +153,7 @@ module.exports = function buildProfilRouter(config) {
         likeCount,
         isLiked,
         isFriend,
+        isPendingRequest,
         bannerImage,
       });
     } catch (err) {
