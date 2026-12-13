@@ -7445,6 +7445,54 @@ function getDiscoverMembers(currentUserId, { sexe, orientation, ami, page, perPa
   return { members: rows, total };
 }
 
+// ── Leaderboard mensuel ────────────────────────────────────────────────────
+try { db.prepare(`CREATE TABLE IF NOT EXISTS monthly_leaderboard_rewards (
+  year_month TEXT PRIMARY KEY,
+  granted_at TEXT NOT NULL
+)`).run(); } catch (_) {}
+
+function getMonthlyLeaderboard(yearMonth) {
+  const ym = yearMonth || new Date().toISOString().slice(0, 7);
+  const result = {};
+  for (const sexe of ['femme', 'homme', 'autre']) {
+    result[sexe] = db.prepare(`
+      SELECT u.id, u.display_name, u.sexe, u.profile_color,
+             u.profile_image_id, u.profile_image_crop, u.active_theme,
+        COALESCE((SELECT COUNT(*) FROM content_reactions
+          WHERE user_id = u.id AND substr(updated_at,1,7) = ?
+            AND (rating > 0 OR flame > 0 OR interested > 0 OR practiced > 0 OR read_later > 0)), 0) +
+        COALESCE((SELECT COUNT(*) FROM profile_likes
+          WHERE user_id = u.id AND substr(created_at,1,7) = ?), 0) +
+        COALESCE((SELECT COUNT(*) FROM wordle_user_game
+          WHERE user_id = u.id AND game_ended = 1 AND substr(date,1,7) = ?), 0) +
+        COALESCE((SELECT COUNT(*) FROM bd_page_reactions
+          WHERE user_id = u.id AND substr(updated_at,1,7) = ?
+            AND (rating > 0 OR flame > 0)), 0) AS score
+      FROM users u
+      WHERE u.profile_public = 1 AND u.account_status != 'suspendu'
+        AND u.is_test != 1 AND u.sexe = ?
+      ORDER BY score DESC
+      LIMIT 3
+    `).all(ym, ym, ym, ym, sexe).filter(r => r.score > 0);
+  }
+  return result;
+}
+
+function checkAndGrantMonthlyLeaderboardRewards() {
+  const now = new Date();
+  const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const ym = prevMonth.toISOString().slice(0, 7);
+  if (db.prepare("SELECT year_month FROM monthly_leaderboard_rewards WHERE year_month = ?").get(ym)) return;
+  const leaderboard = getMonthlyLeaderboard(ym);
+  const rewards = [10, 5, 3];
+  for (const sexe of ['femme', 'homme', 'autre']) {
+    (leaderboard[sexe] || []).forEach((user, i) => {
+      if (rewards[i]) grantLootbox(user.id, rewards[i], 'standard');
+    });
+  }
+  db.prepare("INSERT OR IGNORE INTO monthly_leaderboard_rewards (year_month, granted_at) VALUES (?, ?)").run(ym, now.toISOString());
+}
+
 function getUserWikiStatus(userId, wikiId) {
   if (!userId) return null;
   const row = db.prepare('SELECT status FROM user_wiki_status WHERE user_id = ? AND wiki_id = ?').get(userId, wikiId);
@@ -8626,6 +8674,8 @@ module.exports = {
   getPublicProfile,
   setPublicProfile,
   getDiscoverMembers,
+  getMonthlyLeaderboard,
+  checkAndGrantMonthlyLeaderboardRewards,
   getTopRatedWikiItems,
   getTopCommunityFlamed,
   listAllInviteUses,

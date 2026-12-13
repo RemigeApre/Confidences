@@ -4,6 +4,8 @@ const {
   getDiscoverMembers,
   getGalleryImage,
   getFriendshipBetween,
+  getMonthlyLeaderboard,
+  checkAndGrantMonthlyLeaderboardRewards,
   THEME_DEFINITIONS,
 } = require("../db");
 const { thumbUrl } = require("../thumbs");
@@ -12,6 +14,32 @@ const ORIENTATION_LABEL = { hetero: "Hétéro", gay: "Gay", bi: "Bi" };
 const SEXE_LABEL        = { femme: "Femme", homme: "Homme", autre: "Autre" };
 const SEXE_SYMBOL       = { femme: "♀", homme: "♂", autre: "⚧" };
 const SEXE_COLOR        = { femme: "#e0699f", homme: "#4a90d9", autre: "#9b59b6" };
+
+function enrichLeaderMember(m) {
+  let avatarThumb = null;
+  if (m.profile_image_id) {
+    const img = getGalleryImage(m.profile_image_id);
+    if (img && img.imagePaths && img.imagePaths[0]) avatarThumb = thumbUrl(img.imagePaths[0]);
+  }
+  let crop = null;
+  try { crop = JSON.parse(m.profile_image_crop || "null"); } catch (_) {}
+  const cx = crop && crop.x != null ? crop.x : 50;
+  const cy = crop && crop.y != null ? crop.y : 50;
+  const cs = crop && crop.scale >= 1 ? crop.scale : 1;
+  const themeDef = THEME_DEFINITIONS ? THEME_DEFINITIONS.find(t => t.key === (m.active_theme || "default")) : null;
+  const themeHue = themeDef ? themeDef.hue : null;
+  const themeSat = (themeDef && themeDef.sat) || 55;
+  return {
+    id: m.id,
+    displayName: m.display_name,
+    profileColor: m.profile_color,
+    avatarThumb,
+    avatarStyle: `object-position:${cx}% ${cy}%;transform:scale(${cs});transform-origin:${cx}% ${cy}%;`,
+    themeHue,
+    themeSat,
+    score: m.score,
+  };
+}
 
 module.exports = function buildDecouvrirRouter(config) {
   const router = express.Router();
@@ -94,6 +122,15 @@ module.exports = function buildDecouvrirRouter(config) {
 
       const totalPages = Math.ceil(total / perPage);
 
+      // Leaderboard mensuel
+      checkAndGrantMonthlyLeaderboardRewards();
+      const rawLeaderboard = getMonthlyLeaderboard();
+      const leaderboard = {};
+      for (const sexe of ["femme", "homme", "autre"]) {
+        leaderboard[sexe] = (rawLeaderboard[sexe] || []).map(enrichLeaderMember);
+      }
+      const leaderboardMonth = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+
       res.render("decouvrir", {
         config,
         currentUser: req.user,
@@ -105,6 +142,8 @@ module.exports = function buildDecouvrirRouter(config) {
         sexeFilter,
         orientationFilter,
         amiFilter,
+        leaderboard,
+        leaderboardMonth,
         SEXE_LABEL,
         SEXE_SYMBOL,
         SEXE_COLOR,
