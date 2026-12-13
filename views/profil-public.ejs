@@ -100,6 +100,9 @@
                 <%= SEXE_LABEL[currentUser.sexe] %>
               </span>
             <% } %>
+            <% if (currentUser.orientation) { %>
+              <span id="pp-id-orientation" class="pp-rp-orientation" <%- !pub.showOrientation ? 'hidden' : '' %>><%= {hetero:'Hétéro',gay:'Gay',bi:'Bi'}[currentUser.orientation] || currentUser.orientation %></span>
+            <% } %>
             <div class="pp-id-actions">
               <% if (likeCount > 0) { %>
                 <div class="pp-rp-like pp-rp-like--display">
@@ -280,6 +283,17 @@
               </span>
               <span class="pub-toggle">
                 <input type="checkbox" id="toggle-sexe" name="show_sexe" value="1" <%= pub.showSexe ? 'checked' : '' %> <%= !currentUser.sexe ? 'disabled' : '' %> />
+                <span class="pub-toggle-track"><span class="pub-toggle-thumb"></span></span>
+              </span>
+            </label>
+
+            <label class="pub-toggle-row<%= !currentUser.orientation ? ' pub-toggle-row--muted' : '' %>" for="toggle-orientation">
+              <span class="pub-toggle-row-left">
+                <span class="pub-toggle-row-icon">◈</span>
+                <span class="pub-toggle-row-text">Orientation<% if (currentUser.orientation) { %><span class="pub-toggle-row-hint"> &middot; <%= {hetero:'Hétéro',gay:'Gay',bi:'Bi'}[currentUser.orientation] || currentUser.orientation %></span><% } else { %><span class="pub-toggle-row-hint"> &middot; <a href="/favoris/identite" class="pub-toggle-row-link">à renseigner</a></span><% } %></span>
+              </span>
+              <span class="pub-toggle">
+                <input type="checkbox" id="toggle-orientation" name="show_orientation" value="1" <%= pub.showOrientation ? 'checked' : '' %><%= !currentUser.orientation ? ' disabled' : '' %> />
                 <span class="pub-toggle-track"><span class="pub-toggle-thumb"></span></span>
               </span>
             </label>
@@ -622,7 +636,7 @@
       var params = new URLSearchParams();
       params.set('show_archetype', '1');
       params.set('featured_image_ids', selectedIds.join(','));
-      ['show_streak','show_coffre','show_sexe','show_top_ratings','show_wiki_status','show_wiki_favorites'].forEach(function(name){
+      ['show_streak','show_coffre','show_sexe','show_orientation','show_top_ratings','show_wiki_status','show_wiki_favorites'].forEach(function(name){
         var el = document.querySelector('[name="'+name+'"]');
         if (el && el.checked) params.set(name, '1');
       });
@@ -646,6 +660,10 @@
   var LIVE = {
     show_sexe: function(on) {
       var el = document.getElementById('pp-id-sexe');
+      if (el) el.hidden = !on;
+    },
+    show_orientation: function(on) {
+      var el = document.getElementById('pp-id-orientation');
       if (el) el.hidden = !on;
     },
     show_streak: function(on) {

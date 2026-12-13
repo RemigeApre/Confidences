@@ -595,6 +595,7 @@ function buildFavoritesRouter(config) {
       const showCoffre = req.body.show_coffre === "1";
       const showWikiStatus = req.body.show_wiki_status === "1";
       const showTopRatings = req.body.show_top_ratings === "1";
+      const showOrientation = req.body.show_orientation === "1";
       // featured_image_ids comes as comma-separated ref IDs
       const rawIds = String(req.body.featured_image_ids || "")
         .split(",")
@@ -604,7 +605,7 @@ function buildFavoritesRouter(config) {
       const coffre = getUserUnlocks(req.user.id);
       const ownedRefIds = new Set(coffre.map(u => u.refId));
       const featuredImageIds = rawIds.filter(id => ownedRefIds.has(id)).slice(0, 3);
-      setPublicProfile(req.user.id, { showSexe, showWikiFavorites, showArchetype, showStreak, showCoffre, showWikiStatus, showTopRatings, featuredImageIds });
+      setPublicProfile(req.user.id, { showSexe, showWikiFavorites, showArchetype, showStreak, showCoffre, showWikiStatus, showTopRatings, showOrientation, featuredImageIds });
       res.redirect("/favoris/profil-public?ok=1");
     } catch (err) {
       console.error("[profil-public POST]", err);

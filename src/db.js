@@ -140,6 +140,7 @@ try { db.exec("ALTER TABLE public_profiles ADD COLUMN show_streak INTEGER NOT NU
 try { db.exec("ALTER TABLE public_profiles ADD COLUMN show_coffre INTEGER NOT NULL DEFAULT 1"); } catch (_) {}
 try { db.exec("ALTER TABLE public_profiles ADD COLUMN show_wiki_status INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 try { db.exec("ALTER TABLE public_profiles ADD COLUMN show_top_ratings INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+try { db.exec("ALTER TABLE public_profiles ADD COLUMN show_orientation INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 
 // ── Changelogs ─────────────────────────────────────────────────────────────
 db.exec(`CREATE TABLE IF NOT EXISTS changelogs (
@@ -7340,7 +7341,7 @@ function saveCodexPoll(pageId, { userId, sex, ageRange, fantasme, pratique, prat
 
 function getPublicProfile(userId) {
   const row = db.prepare("SELECT * FROM public_profiles WHERE user_id = ?").get(userId);
-  if (!row) return { showSexe: false, showWikiFavorites: false, showArchetype: false, showStreak: true, showCoffre: true, showWikiStatus: false, showTopRatings: false, featuredImageIds: [] };
+  if (!row) return { showSexe: false, showWikiFavorites: false, showArchetype: false, showStreak: true, showCoffre: true, showWikiStatus: false, showTopRatings: false, showOrientation: false, featuredImageIds: [] };
   return {
     showSexe: !!row.show_sexe,
     showWikiFavorites: !!row.show_wiki_favorites,
@@ -7349,6 +7350,7 @@ function getPublicProfile(userId) {
     showCoffre: row.show_coffre !== undefined ? !!row.show_coffre : true,
     showWikiStatus: !!row.show_wiki_status,
     showTopRatings: !!row.show_top_ratings,
+    showOrientation: !!row.show_orientation,
     featuredImageIds: (() => { try { return JSON.parse(row.featured_image_ids || '[]'); } catch (_) { return []; } })(),
   };
 }
@@ -7379,11 +7381,11 @@ function getTopCommunityFlamed(limit) {
   ).all(limit || 50);
 }
 
-function setPublicProfile(userId, { showSexe, showWikiFavorites, showArchetype, showStreak, showCoffre, showWikiStatus, showTopRatings, featuredImageIds }) {
+function setPublicProfile(userId, { showSexe, showWikiFavorites, showArchetype, showStreak, showCoffre, showWikiStatus, showTopRatings, showOrientation, featuredImageIds }) {
   const ids = Array.isArray(featuredImageIds) ? featuredImageIds.slice(0, 3) : [];
   const now = new Date().toISOString();
-  db.prepare(`INSERT INTO public_profiles (user_id, show_sexe, show_wiki_favorites, show_archetype, show_streak, show_coffre, show_wiki_status, show_top_ratings, featured_image_ids, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  db.prepare(`INSERT INTO public_profiles (user_id, show_sexe, show_wiki_favorites, show_archetype, show_streak, show_coffre, show_wiki_status, show_top_ratings, show_orientation, featured_image_ids, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       show_sexe = excluded.show_sexe,
       show_wiki_favorites = excluded.show_wiki_favorites,
@@ -7392,9 +7394,44 @@ function setPublicProfile(userId, { showSexe, showWikiFavorites, showArchetype, 
       show_coffre = excluded.show_coffre,
       show_wiki_status = excluded.show_wiki_status,
       show_top_ratings = excluded.show_top_ratings,
+      show_orientation = excluded.show_orientation,
       featured_image_ids = excluded.featured_image_ids,
       updated_at = excluded.updated_at`
-  ).run(userId, showSexe ? 1 : 0, showWikiFavorites ? 1 : 0, showArchetype ? 1 : 0, showStreak ? 1 : 0, showCoffre ? 1 : 0, showWikiStatus ? 1 : 0, showTopRatings ? 1 : 0, JSON.stringify(ids), now);
+  ).run(userId, showSexe ? 1 : 0, showWikiFavorites ? 1 : 0, showArchetype ? 1 : 0, showStreak ? 1 : 0, showCoffre ? 1 : 0, showWikiStatus ? 1 : 0, showTopRatings ? 1 : 0, showOrientation ? 1 : 0, JSON.stringify(ids), now);
+}
+
+function getDiscoverMembers(currentUserId, { sexe, orientation, page, perPage } = {}) {
+  const limit = perPage || 20;
+  const offset = ((page || 1) - 1) * limit;
+
+  let where = `u.profile_public = 1 AND u.account_status != 'suspendu' AND u.id != ?`;
+  const params = [currentUserId];
+
+  if (sexe) {
+    where += ` AND u.sexe = ? AND COALESCE(pp.show_sexe, 0) = 1`;
+    params.push(sexe);
+  }
+  if (orientation) {
+    where += ` AND u.orientation = ? AND COALESCE(pp.show_orientation, 0) = 1`;
+    params.push(orientation);
+  }
+
+  const base = `FROM users u LEFT JOIN public_profiles pp ON pp.user_id = u.id WHERE ${where}`;
+
+  const total = db.prepare(`SELECT COUNT(*) AS n ${base}`).get(...params).n;
+  const rows = db.prepare(
+    `SELECT u.id, u.display_name, u.friend_code, u.profile_color, u.profile_image_id, u.profile_image_crop,
+            u.sexe, u.orientation, u.last_active_at, u.active_theme,
+            COALESCE(pp.show_sexe, 0) AS show_sexe,
+            COALESCE(pp.show_orientation, 0) AS show_orientation,
+            COALESCE(pp.show_archetype, 0) AS show_archetype,
+            COALESCE(pp.featured_image_ids, '[]') AS featured_image_ids
+     ${base}
+     ORDER BY u.last_active_at IS NULL ASC, u.last_active_at DESC
+     LIMIT ? OFFSET ?`
+  ).all(...params, limit, offset);
+
+  return { members: rows, total };
 }
 
 function getUserWikiStatus(userId, wikiId) {
@@ -8577,6 +8614,7 @@ module.exports = {
   saveCodexPoll,
   getPublicProfile,
   setPublicProfile,
+  getDiscoverMembers,
   getTopRatedWikiItems,
   getTopCommunityFlamed,
   listAllInviteUses,

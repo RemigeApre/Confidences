@@ -1364,6 +1364,7 @@ const buildJeuRouter = require("./routes/jeu");
 const buildArcadeRouter = require("./routes/arcade");
 const buildProfilRouter = require("./routes/profil");
 const buildInviteRouter  = require("./routes/invite");
+const buildDecouvrirRouter = require("./routes/decouvrir");
 const buildApiWikiRouter = require("./routes/api-wiki");
 app.use("/api/wiki", buildApiWikiRouter());
 app.use("/quizz/profil", buildProfilQuizRouter(config));
@@ -1386,6 +1387,7 @@ app.use("/jeu", buildJeuRouter(config));
 app.use("/arcade", buildArcadeRouter(config));
 app.use("/profil", buildProfilRouter(config));
 app.use("/rejoindre", buildInviteRouter(config));
+app.use("/decouvrir", buildDecouvrirRouter(config));
 app.use("/messages", buildMessagesRouter(config));
 
 // Désinscription newsletter (lien public, sans connexion requise)

@@ -1,0 +1,115 @@
+<%- include('partials/head', { title: 'Découvrir des membres' }) %>
+<main class="container wide dc-page">
+  <%- include('partials/top-nav', { config: config }) %>
+
+  <div class="dc-header">
+    <h1 class="dc-title">Découvrir</h1>
+    <span class="dc-count"><%= total %> membre<%= total !== 1 ? 's' : '' %></span>
+  </div>
+
+  <%# ── Filtres ── %>
+  <div class="dc-filters">
+    <div class="dc-filter-group">
+      <span class="dc-filter-label">Sexe</span>
+      <div class="dc-filter-btns">
+        <a href="<%= '/decouvrir?' + new URLSearchParams({...(orientationFilter?{orientation:orientationFilter}:{})}).toString() %>" class="dc-filter-btn<%= !sexeFilter ? ' dc-filter-btn--on' : '' %>">Tous</a>
+        <a href="<%= '/decouvrir?' + new URLSearchParams({sexe:'femme',...(orientationFilter?{orientation:orientationFilter}:{})}).toString() %>" class="dc-filter-btn<%= sexeFilter==='femme' ? ' dc-filter-btn--on' : '' %>" style="--fc:#e0699f">Femme</a>
+        <a href="<%= '/decouvrir?' + new URLSearchParams({sexe:'homme',...(orientationFilter?{orientation:orientationFilter}:{})}).toString() %>" class="dc-filter-btn<%= sexeFilter==='homme' ? ' dc-filter-btn--on' : '' %>" style="--fc:#4a90d9">Homme</a>
+        <a href="<%= '/decouvrir?' + new URLSearchParams({sexe:'autre',...(orientationFilter?{orientation:orientationFilter}:{})}).toString() %>" class="dc-filter-btn<%= sexeFilter==='autre' ? ' dc-filter-btn--on' : '' %>" style="--fc:#9b59b6">Autre</a>
+      </div>
+    </div>
+    <div class="dc-filter-group">
+      <span class="dc-filter-label">Orientation</span>
+      <div class="dc-filter-btns">
+        <a href="<%= '/decouvrir?' + new URLSearchParams({...(sexeFilter?{sexe:sexeFilter}:{})}).toString() %>" class="dc-filter-btn<%= !orientationFilter ? ' dc-filter-btn--on' : '' %>">Toutes</a>
+        <a href="<%= '/decouvrir?' + new URLSearchParams({orientation:'hetero',...(sexeFilter?{sexe:sexeFilter}:{})}).toString() %>" class="dc-filter-btn<%= orientationFilter==='hetero' ? ' dc-filter-btn--on' : '' %>">Hétéro</a>
+        <a href="<%= '/decouvrir?' + new URLSearchParams({orientation:'gay',...(sexeFilter?{sexe:sexeFilter}:{})}).toString() %>" class="dc-filter-btn<%= orientationFilter==='gay' ? ' dc-filter-btn--on' : '' %>">Gay</a>
+        <a href="<%= '/decouvrir?' + new URLSearchParams({orientation:'bi',...(sexeFilter?{sexe:sexeFilter}:{})}).toString() %>" class="dc-filter-btn<%= orientationFilter==='bi' ? ' dc-filter-btn--on' : '' %>">Bi</a>
+      </div>
+    </div>
+  </div>
+
+  <%# ── Grille membres ── %>
+  <% if (!members.length) { %>
+    <p class="dc-empty">Aucun membre trouvé avec ces filtres.</p>
+  <% } else { %>
+  <div class="dc-grid">
+    <% members.forEach(function(m) { %>
+      <%
+        var _bg = m.themeHue
+          ? 'hsl(' + m.themeHue + ',' + m.themeSat + '%,10%)'
+          : 'hsl(220,10%,11%)';
+        var _border = m.themeHue
+          ? 'hsl(' + m.themeHue + ',' + m.themeSat + '%,22%)'
+          : 'hsl(220,10%,20%)';
+        var _accent = m.themeHue
+          ? 'hsl(' + m.themeHue + ',' + m.themeSat + '%,52%)'
+          : 'hsl(220,8%,55%)';
+      %>
+      <div class="dc-card" style="--dc-bg:<%= _bg %>;--dc-border:<%= _border %>;--dc-accent:<%= _accent %>">
+
+        <%# Image en vedette en fond %>
+        <% if (m.featuredThumb) { %>
+          <div class="dc-card-bg"><img src="<%= m.featuredThumb %>" alt="" aria-hidden="true" /></div>
+        <% } %>
+
+        <%# Avatar + présence %>
+        <div class="dc-card-av-wrap<%= m.presence ? ' dc-card-av-wrap--' + m.presence : '' %>">
+          <% if (m.avatarThumb) { %>
+            <div class="dc-card-av dc-card-av--img">
+              <img src="<%= m.avatarThumb %>" alt="" class="dc-card-av-img" style="<%= m.avatarStyle %>" />
+            </div>
+          <% } else { %>
+            <div class="dc-card-av dc-card-av--shape" style="--avatar-color:<%= m.profileColor || '#6b7280' %>">
+              <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="var(--avatar-color)" /></svg>
+            </div>
+          <% } %>
+        </div>
+
+        <%# Infos membre %>
+        <div class="dc-card-body">
+          <div class="dc-card-name"><%= m.displayName %></div>
+          <div class="dc-card-badges">
+            <% if (m.sexe && SEXE_SYMBOL[m.sexe]) { %>
+              <span class="dc-card-badge dc-card-badge--sexe" style="color:<%= SEXE_COLOR[m.sexe] %>"><%= SEXE_SYMBOL[m.sexe] %> <%= SEXE_LABEL[m.sexe] %></span>
+            <% } %>
+            <% if (m.orientation && ORIENTATION_LABEL[m.orientation]) { %>
+              <span class="dc-card-badge dc-card-badge--ori"><%= ORIENTATION_LABEL[m.orientation] %></span>
+            <% } %>
+          </div>
+        </div>
+
+        <%# Actions %>
+        <div class="dc-card-actions">
+          <a href="/profil/<%= encodeURIComponent(m.displayName) %>" class="dc-card-btn dc-card-btn--view">Voir</a>
+          <% if (m.isFriend) { %>
+            <span class="dc-card-btn dc-card-btn--friend">Ami</span>
+          <% } else if (m.isPending) { %>
+            <span class="dc-card-btn dc-card-btn--pending">En attente</span>
+          <% } else { %>
+            <form method="POST" action="/favoris/amis/demande" class="dc-card-form">
+              <input type="hidden" name="code" value="<%= m.displayName %>#<%= m.friendCode %>" />
+              <button type="submit" class="dc-card-btn dc-card-btn--add">+ Ami</button>
+            </form>
+          <% } %>
+        </div>
+
+      </div>
+    <% }) %>
+  </div>
+  <% } %>
+
+  <%# ── Pagination ── %>
+  <% if (totalPages > 1) { %>
+    <div class="dc-pagination">
+      <% if (page > 1) { %>
+        <a href="<%= '/decouvrir?' + new URLSearchParams({...(sexeFilter?{sexe:sexeFilter}:{}),...(orientationFilter?{orientation:orientationFilter}:{}),...{page:page-1}}).toString() %>" class="dc-page-btn">&larr; Préc.</a>
+      <% } %>
+      <span class="dc-page-info"><%= page %> / <%= totalPages %></span>
+      <% if (page < totalPages) { %>
+        <a href="<%= '/decouvrir?' + new URLSearchParams({...(sexeFilter?{sexe:sexeFilter}:{}),...(orientationFilter?{orientation:orientationFilter}:{}),...{page:page+1}}).toString() %>" class="dc-page-btn">Suiv. &rarr;</a>
+      <% } %>
+    </div>
+  <% } %>
+
+</main>
