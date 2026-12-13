@@ -1585,7 +1585,7 @@ setInterval(() => { sendAdminMessageAlerts().catch(() => {}); }, 15 * 60 * 1000)
 // hits honeypot, tentatives login) et envoie un mail d'alerte si seuil dépassé.
 // Anti-spam : 1 alerte max toutes les 6h (cooldown en mémoire).
 let _lastSecurityAlertAt = 0;
-const _SECURITY_ALERT_COOLDOWN = 6 * 60 * 60 * 1000;
+const _SECURITY_ALERT_COOLDOWN = 1 * 60 * 60 * 1000;
 function _runSecurityWatch() {
   try {
     const dest = process.env.ADMIN_ALERT_EMAIL || process.env.SMTP_FROM;

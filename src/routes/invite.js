@@ -1,6 +1,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const {
+  db: _db,
   getInviteByToken,
   createInviteUse,
   getUserByUsername,
@@ -23,7 +24,7 @@ const { hashPassword } = require("../passwords");
 const { createThrottle } = require("../loginThrottle");
 const { sendMail, emailHtml } = require("../mailer");
 
-const signupThrottle = createThrottle();
+const signupThrottle = createThrottle(_db, 'invite_signup');
 
 function ensureCsrf(req) {
   if (!req.session.csrfToken) {

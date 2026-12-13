@@ -178,6 +178,13 @@ const { sanitizeUpload } = require("../strip-exif");
 const { generateSecret, totpVerify, totpUri } = require("../totp");
 const { execFile } = require("child_process");
 
+// IP réelle du visiteur (CF-Connecting-IP quand derrière Cloudflare, req.ip sinon)
+function getClientIp(req) {
+  const cf = req.headers['cf-connecting-ip'];
+  if (cf) return cf.split(',')[0].trim();
+  return (req.ip || '').replace(/^::ffff:/, '');
+}
+
 const zipUpload = multer({
   storage: multer.diskStorage({
     destination: os.tmpdir(),
@@ -215,9 +222,9 @@ const coverUpload = multer({
   },
 });
 
-const loginThrottle = createThrottle();
-const signupThrottle = createThrottle();
-const accountRequestThrottle = createThrottle();
+const loginThrottle = createThrottle(_db, 'login');
+const signupThrottle = createThrottle(_db, 'signup');
+const accountRequestThrottle = createThrottle(_db, 'account_request');
 const SEXE_VALUES = ["", "femme", "homme", "autre"];
 
 
@@ -269,13 +276,21 @@ function buildAdminRouter(config) {
     }
   }
 
+  // Génère un nouveau loginJsc, le stocke en session, le retourne.
+  // À appeler sur tout rendu de la page login (GET et re-renders d'erreur)
+  // pour qu'un challenge JS frais soit toujours disponible.
+  function freshLoginJsc(req) {
+    const jsc = crypto.randomBytes(16).toString('hex');
+    req.session.loginJsc = jsc;
+    return jsc;
+  }
+
   router.get("/85zapnte", (req, res) => {
     if (req.user) return res.redirect(req.user.isAdmin ? "/ponhgup" : "/favoris");
     const csrfToken = ensureCsrf(req);
-    // Challenge JS : nonce aléatoire que le JS du formulaire doit signer pour prouver l'exécution JS
-    const jsc = crypto.randomBytes(16).toString('hex');
-    req.session.loginJsc = jsc;
-    res.render("admin-login", { error: null, next: safeNext(req.query.next) || "", csrfToken, loginJsc: jsc });
+    // no-store : CSRF + JS challenge sont à usage unique — jamais cacher (Cloudflare inclus)
+    res.set('Cache-Control', 'no-store');
+    res.render("admin-login", { error: null, next: safeNext(req.query.next) || "", csrfToken, loginJsc: freshLoginJsc(req) });
   });
 
   router.post("/85zapnte", (req, res) => {
@@ -285,7 +300,7 @@ function buildAdminRouter(config) {
     const sessionToken = req.session && req.session.csrfToken;
     const bodyToken    = req.body._csrf;
     if (!sessionToken || !bodyToken || sessionToken !== bodyToken) {
-      return res.status(403).render("admin-login", { error: "Requête invalide.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: '' });
+      return res.status(403).render("admin-login", { error: "Requête invalide.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: freshLoginJsc(req) });
     }
 
     // ── Challenge JS (anti-bot) ────────────────────────────────────────────
@@ -296,22 +311,20 @@ function buildAdminRouter(config) {
       const submittedJsc = String(req.body._jsc || '');
       req.session.loginJsc = null; // consommer le challenge
       if (!expectedJsc || submittedJsc !== expectedJsc + ':ok') {
-        const jscIp = (req.ip || '').replace(/^::ffff:/, '');
-        // Compter les échecs JS par IP dans le throttle normal
-        loginThrottle.recordFailure(req.ip);
-        // Après 3 échecs de challenge : bloc temporaire 1h
-        if (loginThrottle.secondsToWait(req.ip) > 60 && jscIp) {
+        const jscIp = getClientIp(req);
+        loginThrottle.recordFailure(jscIp);
+        if (loginThrottle.secondsToWait(jscIp) > 60) {
           addTempBlock(jscIp, 'js_challenge_fail', 3600);
         }
-        return res.status(403).render("admin-login", { error: "Requête invalide.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: '' });
+        return res.status(403).render("admin-login", { error: "Requête invalide.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: freshLoginJsc(req) });
       }
     }
 
     // ── Throttle par IP ───────────────────────────────────────────────────
-    const key  = req.ip;
+    const key  = getClientIp(req);
     const wait = loginThrottle.secondsToWait(key);
     if (wait > 0) {
-      return res.render("admin-login", { error: `Trop de tentatives. Réessaie dans ${wait}s.`, next: next || "", csrfToken: ensureCsrf(req), loginJsc: '' });
+      return res.render("admin-login", { error: `Trop de tentatives. Réessaie dans ${wait}s.`, next: next || "", csrfToken: ensureCsrf(req), loginJsc: freshLoginJsc(req) });
     }
 
     const rawUsername = String(req.body.username || "").trim();
@@ -368,7 +381,7 @@ function buildAdminRouter(config) {
     }
 
     // Message identique qu'il existe ou non (anti-énumération)
-    res.render("admin-login", { error: "Identifiants incorrects.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: '' });
+    res.render("admin-login", { error: "Identifiants incorrects.", next: next || "", csrfToken: ensureCsrf(req), loginJsc: freshLoginJsc(req) });
   });
 
   // ── Mot de passe oublié : demande du lien de réinitialisation ─────────
