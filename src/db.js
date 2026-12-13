@@ -7726,7 +7726,7 @@ function getFriends(userId) {
     FROM friendships f
     JOIN users u ON u.id = CASE WHEN f.user1_id = ? THEN f.user2_id ELSE f.user1_id END
     WHERE (f.user1_id = ? OR f.user2_id = ?) AND f.status = 'accepted'
-    ORDER BY u.display_name COLLATE NOCASE ASC
+    ORDER BY u.last_active_at IS NULL ASC, u.last_active_at DESC, u.display_name COLLATE NOCASE ASC
   `).all(userId, userId, userId);
 }
 

@@ -24,13 +24,20 @@
       <p class="amis-rp-empty">Aucun ami pour l&rsquo;instant.</p>
     <% } else { %>
     <ul class="amis-rp-grid" id="amis-rp-grid">
-      <% friends.forEach(function(f) { %>
+      <% friends.forEach(function(f) {
+           var _isoAct = f.last_active_at ? String(f.last_active_at).replace(' ','T') : null;
+           var _actMs  = _isoAct ? new Date(_isoAct).getTime() : 0;
+           var _diff   = _actMs ? Date.now() - _actMs : Infinity;
+           var _pres   = _diff < 2*60*1000 ? 'online' : _diff < 20*60*1000 ? 'away' : '';
+      %>
       <li class="amis-rp-item<%= f.themeLight ? ' amis-rp-item--light' : '' %>" style="<%= f.themeBg ? 'background:'+f.themeBg+';border-color:'+f.themeBorder : '' %>">
-        <% if (f.thumb) { %>
-          <div class="amis-rp-avatar amis-rp-avatar--img" style="background-image:url('<%= f.thumb %>')"></div>
-        <% } else { %>
-          <div class="amis-rp-avatar" style="background:<%= f.profile_color || '#6b7280' %>"><%= (f.display_name || '?').charAt(0).toUpperCase() %></div>
-        <% } %>
+        <div class="amis-rp-av-wrap<%= _pres ? ' amis-rp-av-wrap--'+_pres : '' %>">
+          <% if (f.thumb) { %>
+            <div class="amis-rp-avatar amis-rp-avatar--img" style="background-image:url('<%= f.thumb %>')"></div>
+          <% } else { %>
+            <div class="amis-rp-avatar" style="background:<%= f.profile_color || '#6b7280' %>"><%= (f.display_name || '?').charAt(0).toUpperCase() %></div>
+          <% } %>
+        </div>
         <div class="amis-rp-item-info">
           <a href="/profil/<%= f.display_name || f.username %>" class="amis-rp-item-name"><%= f.display_name %></a>
           <span class="amis-rp-item-code">#<%= f.friend_code %></span>
