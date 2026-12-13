@@ -7400,7 +7400,7 @@ function setPublicProfile(userId, { showSexe, showWikiFavorites, showArchetype, 
   ).run(userId, showSexe ? 1 : 0, showWikiFavorites ? 1 : 0, showArchetype ? 1 : 0, showStreak ? 1 : 0, showCoffre ? 1 : 0, showWikiStatus ? 1 : 0, showTopRatings ? 1 : 0, showOrientation ? 1 : 0, JSON.stringify(ids), now);
 }
 
-function getDiscoverMembers(currentUserId, { sexe, orientation, page, perPage } = {}) {
+function getDiscoverMembers(currentUserId, { sexe, orientation, ami, page, perPage } = {}) {
   const limit = perPage || 20;
   const offset = ((page || 1) - 1) * limit;
 
@@ -7416,9 +7416,19 @@ function getDiscoverMembers(currentUserId, { sexe, orientation, page, perPage } 
     params.push(orientation);
   }
 
-  const base = `FROM users u LEFT JOIN public_profiles pp ON pp.user_id = u.id WHERE ${where}`;
+  let friendJoin = `LEFT JOIN friendships f ON f.status = 'accepted' AND ((f.user1_id = ? AND f.user2_id = u.id) OR (f.user2_id = ? AND f.user1_id = u.id))`;
+  const friendParams = [currentUserId, currentUserId];
 
-  const total = db.prepare(`SELECT COUNT(*) AS n ${base}`).get(...params).n;
+  if (ami === 'oui') {
+    where += ` AND f.id IS NOT NULL`;
+  } else if (ami === 'non') {
+    where += ` AND f.id IS NULL`;
+  }
+
+  const base = `FROM users u LEFT JOIN public_profiles pp ON pp.user_id = u.id ${friendJoin} WHERE ${where}`;
+  const allParams = [...params.slice(0, 1), ...friendParams, ...params.slice(1)];
+
+  const total = db.prepare(`SELECT COUNT(*) AS n ${base}`).get(...allParams).n;
   const rows = db.prepare(
     `SELECT u.id, u.display_name, u.friend_code, u.profile_color, u.profile_image_id, u.profile_image_crop,
             u.sexe, u.orientation, u.last_active_at, u.active_theme, u.is_admin,
@@ -7430,7 +7440,7 @@ function getDiscoverMembers(currentUserId, { sexe, orientation, page, perPage } 
      ${base}
      ORDER BY u.last_active_at IS NULL ASC, u.last_active_at DESC
      LIMIT ? OFFSET ?`
-  ).all(...params, limit, offset);
+  ).all(...allParams, limit, offset);
 
   return { members: rows, total };
 }

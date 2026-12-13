@@ -1244,6 +1244,14 @@ function buildAdminRouter(config) {
     res.redirect("/ponhgup/utilisateur/" + id);
   });
 
+  router.post("/utilisateur/:id/set-profile-public", requireAdmin, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.redirect("/ponhgup");
+    const val = req.body.profile_public === "1" ? 1 : 0;
+    _db.prepare("UPDATE users SET profile_public = ? WHERE id = ?").run(val, id);
+    res.redirect("/ponhgup/utilisateur/" + id);
+  });
+
   router.get("/utilisateur/:id/quizz", requireAdmin, (req, res) => {
     const id = Number(req.params.id);
     const detail = Number.isInteger(id) ? getUserDetail(id) : null;

@@ -20,12 +20,14 @@ module.exports = function buildDecouvrirRouter(config) {
     try {
       const sexeFilter        = ["femme","homme","autre"].includes(req.query.sexe) ? req.query.sexe : "";
       const orientationFilter = ["hetero","gay","bi"].includes(req.query.orientation) ? req.query.orientation : "";
+      const amiFilter         = ["oui","non"].includes(req.query.ami) ? req.query.ami : "";
       const page    = Math.max(1, parseInt(req.query.page, 10) || 1);
       const perPage = 20;
 
       const { members, total } = getDiscoverMembers(req.user.id, {
         sexe: sexeFilter,
         orientation: orientationFilter,
+        ami: amiFilter,
         page,
         perPage,
       });
@@ -102,6 +104,7 @@ module.exports = function buildDecouvrirRouter(config) {
         perPage,
         sexeFilter,
         orientationFilter,
+        amiFilter,
         SEXE_LABEL,
         SEXE_SYMBOL,
         SEXE_COLOR,
