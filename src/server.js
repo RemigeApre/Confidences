@@ -278,6 +278,8 @@ app.use((req, res, next) => {
 // ── Headers de sécurité ──────────────────────────────────────────────────────
 app.use((req, res, next) => {
   const n = res.locals.nonce;
+  // /profil/:slug est chargé en iframe depuis /decouvrir — autoriser 'self'.
+  const allowFrame = req.path.startsWith("/profil/");
   // CSP : seuls les scripts portant ce nonce (+ ceux qu'ils chargent dynamiquement)
   // sont autorisés. Bloque toute injection XSS n'ayant pas le bon nonce.
   // style-src unsafe-inline : les <style> inline sont nombreux dans les templates
@@ -293,9 +295,9 @@ app.use((req, res, next) => {
     `media-src 'self'; ` +
     `object-src 'none'; ` +
     `base-uri 'self'; ` +
-    `frame-ancestors 'none';`
+    `frame-ancestors ${allowFrame ? "'self'" : "'none'"};`
   );
-  res.set("X-Frame-Options", "DENY");
+  res.set("X-Frame-Options", allowFrame ? "SAMEORIGIN" : "DENY");
   res.set("X-Content-Type-Options", "nosniff");
   res.set("Referrer-Policy", "no-referrer-when-downgrade");
   res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
