@@ -707,6 +707,7 @@ try { db.exec("ALTER TABLE user_unlocks ADD COLUMN fusion_copies INTEGER NOT NUL
 try { db.exec("ALTER TABLE user_unlocks ADD COLUMN is_fused INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 // Migration one-shot : bandeau vertical profil public
 try { db.exec("ALTER TABLE users ADD COLUMN profile_banner_ref_id INTEGER"); } catch (_) {}
+try { db.exec("ALTER TABLE users ADD COLUMN profile_banner_crop TEXT"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN profile_public INTEGER NOT NULL DEFAULT 1"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN onboarding_done INTEGER NOT NULL DEFAULT 1"); } catch (_) {}
 // Popups d'intro par section (Codex/Galerie/BD/Personnages/Quizz) : clés des
@@ -1266,6 +1267,7 @@ function rowToUser(row) {
     newsletter: row.newsletter !== 0,
     newsletterToken: row.newsletter_token || null,
     profileBannerRefId: row.profile_banner_ref_id || null,
+    profileBannerCrop: (() => { try { return JSON.parse(row.profile_banner_crop || 'null'); } catch(_) { return null; } })(),
     profilePublic: row.profile_public !== 0,
     onboardingDone: row.onboarding_done !== 0,
     sectionIntrosSeen: (() => { try { return JSON.parse(row.section_intros_seen || '[]'); } catch(_) { return []; } })(),
@@ -6463,6 +6465,12 @@ function setProfileImageCrop(userId, crop) {
   return true;
 }
 
+function setProfileBannerCrop(userId, crop) {
+  const safe = { x: Math.max(0, Math.min(100, Number(crop.x) || 50)), y: Math.max(0, Math.min(100, Number(crop.y) || 50)) };
+  db.prepare("UPDATE users SET profile_banner_crop = ? WHERE id = ?").run(JSON.stringify(safe), userId);
+  return true;
+}
+
 // Bandeau vertical : image epic+ affichée en décoration sur le profil public (PC only)
 function setProfileBanner(userId, refId) {
   if (refId === null || refId === undefined) {
@@ -8468,6 +8476,7 @@ module.exports = {
   setProfileImageId,
   setProfileBanner,
   setProfileImageCrop,
+  setProfileBannerCrop,
   setLootboxFilters,
   getMemoryShop,
   setMemoryCardIcon,

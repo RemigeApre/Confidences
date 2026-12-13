@@ -34,6 +34,11 @@
     ? coffre.find(function(u){ return u.refId === currentUser.profileBannerRefId; })
     : null;
 
+  var _bannerCrop = currentUser.profileBannerCrop;
+  var _bcx = (_bannerCrop && _bannerCrop.x != null) ? _bannerCrop.x : 50;
+  var _bcy = (_bannerCrop && _bannerCrop.y != null) ? _bannerCrop.y : 50;
+  var _bannerImgStyle = 'object-position:' + _bcx + '% ' + _bcy + '%;';
+
   var _epicUnlocks = coffre.filter(function(u){
     return u.rarity === 'epic' || u.rarity === 'legendary' || u.rarity === 'mythic';
   });
@@ -52,11 +57,19 @@
 
       <div class="pp-banner" style="background:<%= _bannerBg %>">
         <% if (_bannerCoffreItem && _bannerCoffreItem.thumb) { %>
-          <img src="<%= thumbUrl(_bannerCoffreItem.thumb) %>" alt="" class="pp-banner-img" aria-hidden="true" />
+          <img src="<%= thumbUrl(_bannerCoffreItem.thumb) %>" alt="" class="pp-banner-img" id="pp-banner-img" aria-hidden="true" style="<%= _bannerImgStyle %>" />
         <% } %>
-        <button type="button" class="pp-banner-edit" id="pp-btn-banner" aria-label="Modifier le bandeau">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        </button>
+        <div class="pp-banner-controls">
+          <button type="button" class="pp-banner-edit" id="pp-btn-banner" aria-label="Modifier le bandeau" title="Choisir un bandeau">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <% if (_bannerCoffreItem && _bannerCoffreItem.thumb) { %>
+          <button type="button" class="pp-banner-edit pp-banner-crop-btn" id="pp-btn-banner-crop" aria-label="Recadrer le bandeau" title="Recadrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 2 6 8 2 8"/><polyline points="18 22 18 16 22 16"/><path d="M2 8h14a2 2 0 0 1 2 2v10"/><path d="M22 16H8a2 2 0 0 1-2-2V4"/></svg>
+          </button>
+          <% } %>
+        </div>
+        <div class="pp-banner-crop-hint" id="pp-banner-crop-hint" hidden>Glissez pour recadrer &middot; <button type="button" class="pp-banner-crop-done" id="pp-btn-crop-done">Terminer</button></div>
       </div>
 
       <div class="pp-identity">
@@ -470,10 +483,31 @@
         var existImg = bannerEl.querySelector('img.pp-banner-img');
         if (refId === null) {
           if (existImg) existImg.remove();
+          var cropBtn = document.getElementById('pp-btn-banner-crop');
+          if (cropBtn) cropBtn.remove();
         } else {
           var item = COFFRE.find(function(c){ return c.id === refId; });
           if (item && item.thumb) {
-            if (!existImg) { existImg = document.createElement('img'); existImg.setAttribute('aria-hidden','true'); existImg.className='pp-banner-img'; bannerEl.insertBefore(existImg, bannerEl.firstChild); }
+            if (!existImg) {
+              existImg = document.createElement('img');
+              existImg.setAttribute('aria-hidden','true');
+              existImg.id = 'pp-banner-img';
+              existImg.className = 'pp-banner-img';
+              existImg.style.objectPosition = '50% 50%';
+              bannerEl.insertBefore(existImg, bannerEl.firstChild);
+              // Afficher bouton recadrer s'il n'existe pas
+              if (!document.getElementById('pp-btn-banner-crop')) {
+                var cb = document.createElement('button');
+                cb.type = 'button';
+                cb.id = 'pp-btn-banner-crop';
+                cb.className = 'pp-banner-edit pp-banner-crop-btn';
+                cb.setAttribute('aria-label','Recadrer le bandeau');
+                cb.setAttribute('title','Recadrer');
+                cb.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 2 6 8 2 8"/><polyline points="18 22 18 16 22 16"/><path d="M2 8h14a2 2 0 0 1 2 2v10"/><path d="M22 16H8a2 2 0 0 1-2-2V4"/></svg>';
+                document.querySelector('.pp-banner-controls').appendChild(cb);
+                initBannerCropBtn(cb);
+              }
+            }
             existImg.src = item.thumb;
           }
         }
@@ -484,6 +518,84 @@
       }).catch(function(){ btn.disabled=false; });
     });
   });
+
+  /* ── Recadrage bandeau (drag) ── */
+  var _bannerCropX = <%- _bcx %>;
+  var _bannerCropY = <%- _bcy %>;
+
+  function initBannerCropBtn(btn) {
+    btn.addEventListener('click', startBannerCrop);
+  }
+
+  function startBannerCrop() {
+    var bannerEl = document.querySelector('.pp-banner');
+    var img = document.getElementById('pp-banner-img');
+    var hint = document.getElementById('pp-banner-crop-hint');
+    if (!img || !bannerEl) return;
+    bannerEl.classList.add('pp-banner--cropping');
+    if (hint) hint.hidden = false;
+
+    var startX, startY, startCX, startCY;
+
+    function onMove(ex, ey) {
+      var dx = ex - startX;
+      var dy = ey - startY;
+      var rect = bannerEl.getBoundingClientRect();
+      var pctX = Math.max(0, Math.min(100, startCX - (dx / rect.width)  * 100));
+      var pctY = Math.max(0, Math.min(100, startCY - (dy / rect.height) * 100));
+      _bannerCropX = pctX;
+      _bannerCropY = pctY;
+      img.style.objectPosition = pctX.toFixed(1) + '% ' + pctY.toFixed(1) + '%';
+    }
+
+    function onMouseMove(e) { onMove(e.clientX, e.clientY); }
+    function onTouchMove(e) { if (e.touches[0]) { e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); } }
+
+    function onUp() {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onUp);
+    }
+
+    function onDown(e) {
+      var cx = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+      var cy = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+      startX = cx; startY = cy;
+      startCX = _bannerCropX; startCY = _bannerCropY;
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onUp);
+      document.addEventListener('touchmove', onTouchMove, { passive: false });
+      document.addEventListener('touchend', onUp);
+      e.preventDefault();
+    }
+
+    img.addEventListener('mousedown', onDown);
+    img.addEventListener('touchstart', onDown, { passive: false });
+    img._bannerCropCleanup = function() {
+      img.removeEventListener('mousedown', onDown);
+      img.removeEventListener('touchstart', onDown);
+    };
+  }
+
+  function stopBannerCrop() {
+    var bannerEl = document.querySelector('.pp-banner');
+    var img = document.getElementById('pp-banner-img');
+    var hint = document.getElementById('pp-banner-crop-hint');
+    if (bannerEl) bannerEl.classList.remove('pp-banner--cropping');
+    if (hint) hint.hidden = true;
+    if (img && img._bannerCropCleanup) { img._bannerCropCleanup(); delete img._bannerCropCleanup; }
+    // Sauvegarder
+    fetch('/favoris/coffre/set-banner-crop', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ x: _bannerCropX, y: _bannerCropY })
+    });
+  }
+
+  var _cropBtnEl = document.getElementById('pp-btn-banner-crop');
+  if (_cropBtnEl) initBannerCropBtn(_cropBtnEl);
+  var _cropDoneBtn = document.getElementById('pp-btn-crop-done');
+  if (_cropDoneBtn) _cropDoneBtn.addEventListener('click', stopBannerCrop);
 
   /* ── Avatar ── */
   document.getElementById('pp-btn-avatar').addEventListener('click', function(){ openModal('pp-modal-avatar'); });

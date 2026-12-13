@@ -50,6 +50,7 @@ const {
   toggleUnlockFavorite,
   setProfileImageId,
   setProfileImageCrop,
+  setProfileBannerCrop,
   RARITY_BUY_PRICE,
   RARITY_SELL_PRICE,
   getLootboxConfig,
@@ -490,6 +491,14 @@ function buildFavoritesRouter(config) {
     const crop = req.body;
     if (!crop || typeof crop !== 'object') return res.json({ ok: false });
     setProfileImageCrop(req.user.id, crop);
+    res.json({ ok: true });
+  });
+
+  // Sauvegarde le recadrage du bandeau
+  router.post("/coffre/set-banner-crop", requireUserJson, express.json(), (req, res) => {
+    const crop = req.body;
+    if (!crop || typeof crop !== 'object') return res.json({ ok: false });
+    setProfileBannerCrop(req.user.id, crop);
     res.json({ ok: true });
   });
 
