@@ -44,8 +44,8 @@
 
   <%- include('partials/profil-nav', { roleHue: roleHue }) %>
 
-  <div class="profil-subpage profil-subpage--wide pp-with-hero pp-layout">
-    <div class="pp-layout-main">
+  <div class="profil-subpage profil-subpage--wide pp-with-hero pp-edit-layout">
+    <div class="pp-edit-main">
 
     <%# ── Bandeau hero ── %>
     <div class="pp-hero" style="--pp-bg:<%= _rpBg %>;--pp-border:<%= _rpBorder %>;--pp-accent:<%= _rpAccent %>">
@@ -81,8 +81,8 @@
         <div class="pp-id-body">
           <div class="pp-id-namebar">
             <span class="pp-id-name"><%= currentUser.displayName %><% if (_mySym) { %><span class="charm-mark" aria-hidden="true"><%= _mySym %></span><% } %></span>
-            <% if (pub.showSexe && currentUser.sexe) { %>
-              <span class="pp-rp-sexe" style="color:<%= SEXE_COLOR[currentUser.sexe] || '#888' %>">
+            <% if (currentUser.sexe) { %>
+              <span id="pp-id-sexe" class="pp-rp-sexe" style="color:<%= SEXE_COLOR[currentUser.sexe] || '#888' %>" <%- !pub.showSexe ? 'hidden' : '' %>>
                 <span aria-hidden="true"><%= SEXE_SYMBOL[currentUser.sexe] %></span>
                 <%= SEXE_LABEL[currentUser.sexe] %>
               </span>
@@ -92,22 +92,18 @@
             </div>
           </div>
 
-          <% if ((pub.showStreak && streak > 0) || pub.showCoffre) { %>
-          <div class="pp-id-stats">
-            <% if (pub.showStreak && streak > 0) { %>
-              <div class="pp-rp-streak"><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
+          <div id="pp-id-stats" class="pp-id-stats" <%- ((!pub.showStreak || streak === 0) && !pub.showCoffre) ? 'hidden' : '' %>>
+            <% if (streak > 0) { %>
+              <div id="pp-id-streak" class="pp-rp-streak" <%- !pub.showStreak ? 'hidden' : '' %>><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
             <% } %>
-            <% if (pub.showCoffre) { %>
-              <div class="pp-rp-coffre pp-id-coffre">
-                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.images %></span><span class="pp-rp-coffre-lbl">images</span></div>
-                <div class="pp-rp-coffre-sep"></div>
-                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.charms %></span><span class="pp-rp-coffre-lbl">charmes</span></div>
-                <div class="pp-rp-coffre-sep"></div>
-                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.themes %></span><span class="pp-rp-coffre-lbl">thèmes</span></div>
-              </div>
-            <% } %>
+            <div id="pp-id-coffre-stat" class="pp-rp-coffre pp-id-coffre" <%- !pub.showCoffre ? 'hidden' : '' %>>
+              <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.images %></span><span class="pp-rp-coffre-lbl">images</span></div>
+              <div class="pp-rp-coffre-sep"></div>
+              <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.charms %></span><span class="pp-rp-coffre-lbl">charmes</span></div>
+              <div class="pp-rp-coffre-sep"></div>
+              <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.themes %></span><span class="pp-rp-coffre-lbl">thèmes</span></div>
+            </div>
           </div>
-          <% } %>
 
           <% if (pub.showArchetype && quizResult) { %>
             <div class="pp-rp-archetype pp-id-archetype" style="--arch-hue:<%= quizResult.worldHue %>">
@@ -132,8 +128,7 @@
       <div class="pp-featured-edit" id="pp-featured-edit"><%# rempli par JS %></div>
     </section>
 
-    <% if (pub.showCoffre) { %>
-    <a href="/favoris/coffre" class="pp-coffre-card" style="--pp-accent:<%= _rpAccent %>;--pp-border:<%= _rpBorder %>;--pp-bg:<%= _rpBg %>">
+    <a id="pp-coffre-card" href="/favoris/coffre" class="pp-coffre-card" style="--pp-accent:<%= _rpAccent %>;--pp-border:<%= _rpBorder %>;--pp-bg:<%= _rpBg %>" <%- !pub.showCoffre ? 'hidden' : '' %>>
       <span class="pp-coffre-card-icon">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="12" width="20" height="9" rx="2"/><path d="M2 14h20"/><rect x="2" y="7" width="20" height="7" rx="2"/><path d="M10 17h4"/></svg>
       </span>
@@ -147,7 +142,6 @@
       </span>
       <svg class="pp-coffre-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </a>
-    <% } %>
 
     <% if (pub.showWikiFavorites && wikiFavPages.length) { %>
       <section class="pp-section">
@@ -168,12 +162,12 @@
       </section>
     <% } %>
 
-    <% if (pub.showWikiStatus && wikiStatusItems && wikiStatusItems.length) { %>
+    <% if (wikiStatusItems && wikiStatusItems.length) { %>
       <%
         var _posséde = wikiStatusItems.filter(function(i){ return i.status === 'posséde'; });
         var _souhaite = wikiStatusItems.filter(function(i){ return i.status === 'souhaite'; });
       %>
-      <section class="pp-section">
+      <section id="pp-wiki-status-sec" class="pp-section" <%- !pub.showWikiStatus ? 'hidden' : '' %>>
         <h2 class="pp-section-title">Objets &amp; tenues</h2>
         <div class="pp-status-cols">
           <% if (_posséde.length) { %>
@@ -206,8 +200,8 @@
       </section>
     <% } %>
 
-    <% if (pub.showTopRatings && topRatedWiki && topRatedWiki.length) { %>
-      <section class="pp-section">
+    <% if (topRatedWiki && topRatedWiki.length) { %>
+      <section id="pp-top-ratings-sec" class="pp-section" <%- !pub.showTopRatings ? 'hidden' : '' %>>
         <h2 class="pp-section-title">Coups de coeur <span class="pp-section-count"><%= topRatedWiki.length %></span></h2>
         <div class="pp-wiki-strip">
           <% topRatedWiki.forEach(function(page) { %>
@@ -231,14 +225,14 @@
       <p class="pp-empty">Ce profil est encore vide. Ajoutez des images en vedette ou activez du contenu dans le panneau de droite.</p>
     <% } %>
 
-    </div><%# pp-layout-main %>
+    </div><%# pp-edit-main %>
 
-    <aside class="pp-layout-panel">
-      <div class="pp-layout-panel-hd">
-        <span class="pp-layout-panel-title">Profil public</span>
+    <aside class="pp-edit-panel">
+      <div class="pp-edit-panel-hd">
+        <span class="pp-edit-panel-title">Profil public</span>
         <span class="pub-save-status" id="pub-save-status"></span>
       </div>
-      <div class="pp-layout-panel-body">
+      <div class="pp-edit-panel-body">
         <form method="POST" action="/favoris/profil-public" id="pub-form">
           <input type="hidden" name="featured_image_ids" id="pub-featured-ids" value="<%= pub.featuredImageIds.join(',') %>" />
           <input type="hidden" name="show_wiki_favorites" value="1" />
@@ -322,7 +316,7 @@
       </div>
     </aside>
 
-  </div><%# pp-layout %>
+  </div><%# pp-edit-layout %>
 
 </main>
 
@@ -536,9 +530,49 @@
     clearTimeout(el._t);
     el._t = setTimeout(function(){ el.textContent=''; el.className='pub-save-status'; }, 2200);
   }
-  // Auto-save sur les toggles de visibilité
+  /* ── Live-toggle : mise à jour instantanée sans rechargement ── */
+  function updateStatsWrap() {
+    var wrap = document.getElementById('pp-id-stats');
+    if (!wrap) return;
+    var kids = wrap.children, any = false;
+    for (var i = 0; i < kids.length; i++) { if (!kids[i].hidden) { any = true; break; } }
+    wrap.hidden = !any;
+  }
+
+  var LIVE = {
+    show_sexe: function(on) {
+      var el = document.getElementById('pp-id-sexe');
+      if (el) el.hidden = !on;
+    },
+    show_streak: function(on) {
+      var el = document.getElementById('pp-id-streak');
+      if (el) el.hidden = !on;
+      updateStatsWrap();
+    },
+    show_coffre: function(on) {
+      var el = document.getElementById('pp-id-coffre-stat');
+      if (el) el.hidden = !on;
+      var card = document.getElementById('pp-coffre-card');
+      if (card) card.hidden = !on;
+      updateStatsWrap();
+    },
+    show_top_ratings: function(on) {
+      var el = document.getElementById('pp-top-ratings-sec');
+      if (el) el.hidden = !on;
+    },
+    show_wiki_status: function(on) {
+      var el = document.getElementById('pp-wiki-status-sec');
+      if (el) el.hidden = !on;
+    }
+  };
+
+  // Auto-save + live-toggle sur les checkboxes de visibilité
   document.querySelectorAll('#pub-form input[type="checkbox"]').forEach(function(cb){
-    cb.addEventListener('change', saveProfile);
+    cb.addEventListener('change', function() {
+      var fn = LIVE[cb.name];
+      if (fn) fn(cb.checked);
+      saveProfile();
+    });
   });
 
   /* ── Images en vedette (inline) ── */
