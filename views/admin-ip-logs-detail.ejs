@@ -135,6 +135,36 @@
 .ipd-status--err{background:rgba(239,68,68,.15);color:#fca5a5}
 .ipd-status--redir{background:rgba(251,191,36,.12);color:#fcd34d}
 .ipd-admin-flag{font-size:.7rem}
+/* ── Carte Origine / Trafic ── */
+.ipd-traf-hero{display:flex;align-items:center;gap:.5rem;margin-bottom:.8rem;padding-bottom:.8rem;border-bottom:1px solid rgba(255,255,255,.06)}
+.ipd-traf-stat{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0}
+.ipd-traf-stat-val{font-size:1.25rem;font-weight:700;color:#e2e8f0;line-height:1;font-variant-numeric:tabular-nums}
+.ipd-traf-stat-label{font-size:.58rem;color:rgba(255,255,255,.28);text-transform:uppercase;letter-spacing:.06em;margin-top:.22rem}
+.ipd-traf-vsep{width:1px;height:1.8rem;background:rgba(255,255,255,.07);flex-shrink:0}
+.ipd-traf-dates{font-size:.64rem;color:rgba(255,255,255,.28);margin-bottom:.8rem;display:flex;flex-direction:column;gap:.12rem;line-height:1.5}
+.ipd-traf-dates strong{color:rgba(255,255,255,.52);font-weight:500}
+.ipd-traf-sections{display:flex;flex-direction:column;gap:.28rem;margin-bottom:.8rem}
+.ipd-traf-sec-row{display:flex;align-items:center;gap:.45rem}
+.ipd-traf-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.ipd-traf-sec-name{font-size:.67rem;color:rgba(255,255,255,.5);min-width:50px;white-space:nowrap}
+.ipd-traf-bar-wrap{flex:1;height:4px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden}
+.ipd-traf-bar{height:100%;border-radius:2px;min-width:2px;opacity:.7}
+.ipd-traf-sec-pct{font-size:.6rem;color:rgba(255,255,255,.25);font-variant-numeric:tabular-nums;min-width:26px;text-align:right}
+.ipd-traf-sec-n{font-size:.6rem;color:rgba(255,255,255,.35);font-variant-numeric:tabular-nums;min-width:22px;text-align:right}
+.ipd-traf-status{display:flex;gap:.3rem;flex-wrap:wrap;margin-bottom:.8rem}
+.ipd-traf-st{font-size:.62rem;font-weight:600;padding:.15rem .5rem;border-radius:4px}
+.ipd-traf-st--ok{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.2);color:#86efac}
+.ipd-traf-st--redir{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.2);color:#fcd34d}
+.ipd-traf-st--err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.22);color:#fca5a5}
+.ipd-traf-sources{border-top:1px solid rgba(255,255,255,.06);padding-top:.7rem}
+.ipd-traf-src-head{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.2);margin-bottom:.45rem}
+.ipd-traf-src-row{display:flex;align-items:center;gap:.5rem;padding:.18rem 0}
+.ipd-traf-src-badge{font-size:.58rem;font-weight:600;padding:.1rem .38rem;border-radius:3px;white-space:nowrap;flex-shrink:0}
+.ipd-traf-src-badge--direct{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.35)}
+.ipd-traf-src-badge--search{background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.18);color:#86efac}
+.ipd-traf-src-badge--ref{background:rgba(99,179,237,.07);border:1px solid rgba(99,179,237,.18);color:#7dd3fc}
+.ipd-traf-src-label{font-size:.7rem;color:rgba(255,255,255,.52);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ipd-traf-src-n{font-size:.65rem;color:rgba(255,255,255,.28);font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 
 
@@ -187,6 +217,50 @@
     else if (/mozilla|chrome|safari|firefox|edge/.test(_ua))                        { _natureLabel = 'Navigateur';       _natureColor = '#7dd3fc'; }
     else                                                                              { _natureLabel = 'Inconnu';          _natureColor = '#94a3b8'; }
   }
+%>
+<%
+  // ── Origine / Trafic : données calculées ──
+  var _firstSeen = null, _lastSeen = null;
+  detail.forEach(function(r) {
+    var t = new Date(r.created_at).getTime();
+    if (!_firstSeen || t < _firstSeen.getTime()) _firstSeen = new Date(r.created_at);
+    if (!_lastSeen  || t > _lastSeen.getTime())  _lastSeen  = new Date(r.created_at);
+  });
+  var _activeDaysMap = {};
+  detail.forEach(function(r) {
+    var d = new Date(r.created_at);
+    _activeDaysMap[d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()] = 1;
+  });
+  var _daysActiveCount = Object.keys(_activeDaysMap).length;
+  var _avgPerDay = _daysActiveCount > 1 ? Math.round(detail.length / _daysActiveCount) : null;
+  var _sectionCountsMap = {};
+  detail.forEach(function(r) {
+    var s = _sectionOf(r.path);
+    if (!_sectionCountsMap[s.key]) _sectionCountsMap[s.key] = { name: s.name, color: s.color, count: 0 };
+    _sectionCountsMap[s.key].count++;
+  });
+  var _sectionList = Object.values(_sectionCountsMap).sort(function(a,b){ return b.count - a.count; });
+  var _statusOk = 0, _statusRedir = 0, _statusErr = 0;
+  detail.forEach(function(r) {
+    var sc = r.status_code || 200;
+    if (sc >= 400) _statusErr++;
+    else if (sc >= 300) _statusRedir++;
+    else _statusOk++;
+  });
+  // Référants groupés par domaine
+  var _refDomainMap = {};
+  _refList.forEach(function(src) {
+    var dom = src.label;
+    if (!_refDomainMap[dom]) _refDomainMap[dom] = { label: dom, count: 0, isSearch: /google\.|bing\.|duckduckgo\.|yahoo\.|qwant\.|ecosia\.|yandex\./.test(dom.toLowerCase()) };
+    _refDomainMap[dom].count += src.count;
+  });
+  var _refDomainList = Object.values(_refDomainMap).sort(function(a,b){ return b.count - a.count; });
+  // Formatage dates
+  function _fmtDate(d) {
+    return d.toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+  }
+  function _fmtTime(d) { return d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }); }
+  function _sameDay(a,b) { return a && b && a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
 %>
 
 <!-- ═══ Formulaires (cibles des boutons via attribut form=) ═══ -->
@@ -354,37 +428,91 @@
     <!-- Origine -->
     <div class="ipd-card">
       <p class="ipd-card-title">Origine / Trafic</p>
-      <div class="ipd-kv">
-        <div class="ipd-row"><span class="ipd-label">Pages visitées</span><span class="ipd-val"><%= detail.length %></span></div>
-        <div class="ipd-row">
-          <span class="ipd-label">Profil</span>
+
+      <!-- Hero : 3 stats clés -->
+      <div class="ipd-traf-hero">
+        <div class="ipd-traf-stat">
+          <span class="ipd-traf-stat-val"><%= detail.length %></span>
+          <span class="ipd-traf-stat-label">requêtes</span>
+        </div>
+        <div class="ipd-traf-vsep"></div>
+        <div class="ipd-traf-stat">
+          <span class="ipd-traf-stat-val"><%= _daysActiveCount %></span>
+          <span class="ipd-traf-stat-label">jour<%= _daysActiveCount > 1 ? 's' : '' %></span>
+        </div>
+        <div class="ipd-traf-vsep"></div>
+        <div class="ipd-traf-stat">
           <% if (_first.user_id) { %>
-            <span class="ipd-val" style="color:#c4b5fd">Connecté #<%= _first.user_id %></span>
+            <span class="ipd-traf-stat-val" style="color:#c4b5fd;font-size:.8rem">#<%= _first.user_id %></span>
+            <span class="ipd-traf-stat-label">connecté</span>
           <% } else { %>
-            <span class="ipd-val muted">Anonyme</span>
+            <span class="ipd-traf-stat-val" style="color:rgba(255,255,255,.3);font-size:.85rem">—</span>
+            <span class="ipd-traf-stat-label">anonyme</span>
           <% } %>
         </div>
-        <% if (_directCount > 0) { %>
-        <div class="ipd-row">
-          <span class="ipd-label">Direct</span>
-          <span class="ipd-val muted"><%= _directCount %> requête<%= _directCount > 1 ? 's' : '' %></span>
-        </div>
+      </div>
+
+      <!-- Période d'activité -->
+      <% if (_firstSeen) { %>
+      <div class="ipd-traf-dates">
+        <% if (_sameDay(_firstSeen, _lastSeen)) { %>
+          <span>Le <strong><%= _firstSeen.toLocaleDateString('fr-FR', {day:'numeric',month:'long',year:'numeric'}) %></strong>, de <strong><%= _fmtTime(_firstSeen) %></strong> à <strong><%= _fmtTime(_lastSeen) %></strong></span>
+        <% } else { %>
+          <span>Première : <strong><%= _fmtDate(_firstSeen) %></strong></span>
+          <span>Dernière : <strong><%= _fmtDate(_lastSeen) %></strong></span>
         <% } %>
-        <% _refList.forEach(function(src) {
-          var _isSearch = /google\.|bing\.|duckduckgo\.|yahoo\.|qwant\.|ecosia\.|yandex\./.test(src.label.toLowerCase());
+        <% if (_avgPerDay) { %><span>Moyenne : <strong><%= _avgPerDay %> req/jour</strong></span><% } %>
+      </div>
+      <% } %>
+
+      <!-- Répartition par section -->
+      <% if (_sectionList.length > 0) { %>
+      <div class="ipd-traf-sections">
+        <% _sectionList.forEach(function(s) {
+          var _pct = Math.max(1, Math.round(s.count / detail.length * 100));
         %>
-        <div class="ipd-row" title="<%= src.url %>">
-          <span class="ipd-label" style="color:<%= _isSearch ? '#86efac' : '#7dd3fc' %>"><%= _isSearch ? 'Recherche' : 'Référant' %></span>
-          <span class="ipd-val" style="font-size:.72rem"><%= src.label %> <span style="color:rgba(255,255,255,.3);font-size:.65rem">(<%= src.count %>)</span></span>
+        <div class="ipd-traf-sec-row">
+          <span class="ipd-traf-dot" style="background:<%= s.color %>"></span>
+          <span class="ipd-traf-sec-name"><%= s.name %></span>
+          <div class="ipd-traf-bar-wrap">
+            <div class="ipd-traf-bar" style="width:<%= _pct %>%;background:<%= s.color %>"></div>
+          </div>
+          <span class="ipd-traf-sec-n"><%= s.count %></span>
         </div>
-        <% if (src.url.length > 30) { %>
-        <div class="ipd-row">
-          <span class="ipd-label"></span>
-          <span class="ipd-val mono" style="font-size:.6rem;color:rgba(255,255,255,.3)"><%= src.url.slice(0, 90) %></span>
-        </div>
-        <% } %>
         <% }) %>
       </div>
+      <% } %>
+
+      <!-- Codes HTTP (si anomalies) -->
+      <% if (_statusErr > 0 || _statusRedir > 0) { %>
+      <div class="ipd-traf-status">
+        <% if (_statusOk > 0) { %><span class="ipd-traf-st ipd-traf-st--ok"><%= _statusOk %> OK</span><% } %>
+        <% if (_statusRedir > 0) { %><span class="ipd-traf-st ipd-traf-st--redir"><%= _statusRedir %> 3xx</span><% } %>
+        <% if (_statusErr > 0) { %><span class="ipd-traf-st ipd-traf-st--err"><%= _statusErr %> erreur<%= _statusErr > 1 ? 's' : '' %></span><% } %>
+      </div>
+      <% } %>
+
+      <!-- Sources de trafic -->
+      <% if (_directCount > 0 || _refDomainList.length > 0) { %>
+      <div class="ipd-traf-sources">
+        <div class="ipd-traf-src-head">Sources</div>
+        <% if (_directCount > 0) { %>
+        <div class="ipd-traf-src-row">
+          <span class="ipd-traf-src-badge ipd-traf-src-badge--direct">Direct</span>
+          <span class="ipd-traf-src-label">accès direct / marque-page</span>
+          <span class="ipd-traf-src-n"><%= _directCount %></span>
+        </div>
+        <% } %>
+        <% _refDomainList.forEach(function(dom) { %>
+        <div class="ipd-traf-src-row">
+          <span class="ipd-traf-src-badge <%= dom.isSearch ? 'ipd-traf-src-badge--search' : 'ipd-traf-src-badge--ref' %>"><%= dom.isSearch ? 'Moteur' : 'Lien' %></span>
+          <span class="ipd-traf-src-label" title="<%= dom.label %>"><%= dom.label %></span>
+          <span class="ipd-traf-src-n"><%= dom.count %></span>
+        </div>
+        <% }) %>
+      </div>
+      <% } %>
+
     </div>
 
   </div>
