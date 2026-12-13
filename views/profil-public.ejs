@@ -240,6 +240,7 @@
 <aside class="pub-drawer" id="pub-drawer" role="dialog" aria-modal="true" aria-label="Modifier le profil public" hidden>
   <div class="pub-drawer-header">
     <span class="pub-drawer-title">Profil public</span>
+    <span class="pub-save-status" id="pub-save-status"></span>
     <button type="button" class="pub-drawer-close" id="pub-drawer-close" aria-label="Fermer">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
@@ -330,8 +331,7 @@
       </div>
 
       <div class="pub-drawer-actions">
-        <button type="submit" class="pub-drawer-save">Enregistrer</button>
-        <button type="button" class="pub-drawer-cancel" id="pub-cancel-btn">Annuler</button>
+        <button type="button" class="pub-drawer-cancel" id="pub-cancel-btn">Fermer</button>
       </div>
     </form>
   </div>
@@ -528,15 +528,41 @@
     });
   });
 
-  /* ── Images en vedette (inline) ── */
-  function saveFeatured(callback) {
-    document.getElementById('pub-featured-ids').value = selectedIds.join(',');
-    var fd = new FormData(document.getElementById('pub-form'));
-    fd.set('featured_image_ids', selectedIds.join(','));
-    fetch('/favoris/profil-public', { method:'POST', body:fd, redirect:'follow' })
-      .then(function(){ if(callback) callback(); })
-      .catch(function(){ if(callback) callback(); });
+  /* ── Sauvegarde centralisée (URL-encoded, pas FormData) ── */
+  var _saveTimer = null;
+  function saveProfile() {
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(function(){
+      var params = new URLSearchParams();
+      params.set('show_wiki_favorites', '1');
+      params.set('show_archetype', '1');
+      params.set('featured_image_ids', selectedIds.join(','));
+      ['show_streak','show_coffre','show_sexe','show_top_ratings','show_wiki_status'].forEach(function(name){
+        var el = document.querySelector('[name="'+name+'"]');
+        if (el && el.checked) params.set(name, '1');
+      });
+      fetch('/favoris/profil-public', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+        redirect: 'follow'
+      }).then(function(r){ showStatus(r.ok || r.redirected); }).catch(function(){ showStatus(false); });
+    }, 300);
   }
+  function showStatus(ok) {
+    var el = document.getElementById('pub-save-status');
+    if (!el) return;
+    el.textContent = ok ? 'Sauvegard\u00e9' : 'Erreur';
+    el.className = 'pub-save-status pub-save-status--' + (ok ? 'ok' : 'err');
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.textContent=''; el.className='pub-save-status'; }, 2200);
+  }
+  // Auto-save sur les toggles de visibilité
+  document.querySelectorAll('#pub-form input[type="checkbox"]').forEach(function(cb){
+    cb.addEventListener('change', saveProfile);
+  });
+
+  /* ── Images en vedette (inline) ── */
 
   function renderFeatured() {
     var container = document.getElementById('pp-featured-edit');
@@ -564,7 +590,7 @@
         var id = parseInt(btn.dataset.id, 10);
         selectedIds = selectedIds.filter(function(x){ return x !== id; });
         renderFeatured();
-        saveFeatured();
+        saveProfile();
       });
     });
     container.querySelectorAll('.pp-feat-slot--empty').forEach(function(btn){
@@ -592,7 +618,7 @@
       selectedIds.push(id);
       renderFeatured();
       syncFeaturedModal();
-      saveFeatured();
+      saveProfile();
       closeModal('pp-modal-featured');
     });
   });
