@@ -73,6 +73,7 @@ const {
   getUserStreak,
   getUserWikiStatusList,
   getTopRatedWikiItems,
+  countProfileLikes,
   listPendingInvites,
   listAllInviteUses,
   countPendingInvites,
@@ -553,6 +554,7 @@ function buildFavoritesRouter(config) {
       }
     } catch (_) {}
     const topRatedWiki = getTopRatedWikiItems(req.user.id);
+    const likeCount = countProfileLikes(req.user.id);
     res.render("profil-public", {
       config,
       roleHue: roleHue(req.user),
@@ -570,6 +572,7 @@ function buildFavoritesRouter(config) {
       wikiStatusItems,
       themeDef,
       quizResult,
+      likeCount,
       currentUser: req.user,
     });
   });

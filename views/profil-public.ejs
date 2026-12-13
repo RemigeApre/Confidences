@@ -88,6 +88,12 @@
               </span>
             <% } %>
             <div class="pp-id-actions">
+              <% if (likeCount > 0) { %>
+                <div class="pp-rp-like pp-rp-like--display">
+                  <span class="pp-like-sym" aria-hidden="true"><%= _mySym || '♥' %></span>
+                  <span><%= likeCount %></span>
+                </div>
+              <% } %>
               <a href="/profil/<%= currentUser.displayName %>" class="pp-rp-publink" target="_blank">/profil/<%= currentUser.displayName %> &nearr;</a>
             </div>
           </div>
@@ -254,13 +260,13 @@
               </span>
             </label>
 
-            <label class="pub-toggle-row" for="toggle-sexe">
+            <label class="pub-toggle-row<%= !currentUser.sexe ? ' pub-toggle-row--muted' : '' %>" for="toggle-sexe">
               <span class="pub-toggle-row-left">
                 <span class="pub-toggle-row-icon">◈</span>
-                <span class="pub-toggle-row-text">Sexe<% if (currentUser.sexe) { %><span class="pub-toggle-row-hint"> &middot; <%= SEXE_LABEL[currentUser.sexe] %></span><% } %></span>
+                <span class="pub-toggle-row-text">Sexe<% if (currentUser.sexe) { %><span class="pub-toggle-row-hint"> &middot; <%= SEXE_LABEL[currentUser.sexe] %></span><% } else { %><span class="pub-toggle-row-hint"> &middot; <a href="/profil/identite" class="pub-toggle-row-link">à renseigner</a></span><% } %></span>
               </span>
               <span class="pub-toggle">
-                <input type="checkbox" id="toggle-sexe" name="show_sexe" value="1" <%= pub.showSexe ? 'checked' : '' %> />
+                <input type="checkbox" id="toggle-sexe" name="show_sexe" value="1" <%= pub.showSexe ? 'checked' : '' %> <%= !currentUser.sexe ? 'disabled' : '' %> />
                 <span class="pub-toggle-track"><span class="pub-toggle-thumb"></span></span>
               </span>
             </label>
