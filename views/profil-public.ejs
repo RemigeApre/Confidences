@@ -92,18 +92,11 @@
             </div>
           </div>
 
-          <div id="pp-id-stats" class="pp-id-stats" <%- ((!pub.showStreak || streak === 0) && !pub.showCoffre) ? 'hidden' : '' %>>
-            <% if (streak > 0) { %>
-              <div id="pp-id-streak" class="pp-rp-streak" <%- !pub.showStreak ? 'hidden' : '' %>><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
-            <% } %>
-            <div id="pp-id-coffre-stat" class="pp-rp-coffre pp-id-coffre" <%- !pub.showCoffre ? 'hidden' : '' %>>
-              <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.images %></span><span class="pp-rp-coffre-lbl">images</span></div>
-              <div class="pp-rp-coffre-sep"></div>
-              <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.charms %></span><span class="pp-rp-coffre-lbl">charmes</span></div>
-              <div class="pp-rp-coffre-sep"></div>
-              <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.themes %></span><span class="pp-rp-coffre-lbl">thèmes</span></div>
-            </div>
+          <% if (streak > 0) { %>
+          <div id="pp-id-stats" class="pp-id-stats" <%- !pub.showStreak ? 'hidden' : '' %>>
+            <div id="pp-id-streak" class="pp-rp-streak"><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
           </div>
+          <% } %>
 
           <% if (pub.showArchetype && quizResult) { %>
             <div class="pp-rp-archetype pp-id-archetype" style="--arch-hue:<%= quizResult.worldHue %>">
@@ -143,8 +136,8 @@
       <svg class="pp-coffre-card-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </a>
 
-    <% if (pub.showWikiFavorites && wikiFavPages.length) { %>
-      <section class="pp-section">
+    <% if (wikiFavPages.length) { %>
+      <section id="pp-wiki-fav-sec" class="pp-section" <%- !pub.showWikiFavorites ? 'hidden' : '' %>>
         <h2 class="pp-section-title">Favoris Codex<% if (wikiFavTotal > 12) { %> <span class="pp-section-count"><%= wikiFavTotal %></span><% } %></h2>
         <div class="pp-wiki-strip">
           <% wikiFavPages.forEach(function(page) { %>
@@ -235,7 +228,6 @@
       <div class="pp-edit-panel-body">
         <form method="POST" action="/favoris/profil-public" id="pub-form">
           <input type="hidden" name="featured_image_ids" id="pub-featured-ids" value="<%= pub.featuredImageIds.join(',') %>" />
-          <input type="hidden" name="show_wiki_favorites" value="1" />
           <input type="hidden" name="show_archetype" value="1" />
 
           <div class="pub-toggle-group">
@@ -273,12 +265,15 @@
               </span>
             </label>
 
-            <label class="pub-toggle-row pub-toggle-row--always">
+            <label class="pub-toggle-row" for="toggle-wiki-favorites">
               <span class="pub-toggle-row-left">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.27 2 8.5 2 5.41 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.08C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.41 22 8.5c0 3.77-3.4 6.86-8.55 11.53L12 21.35z"/></svg>
                 <span class="pub-toggle-row-text">Favoris Codex<% if (wikiFavTotal) { %><span class="pub-toggle-row-hint"> &middot; <%= wikiFavTotal %></span><% } %></span>
               </span>
-              <span class="pub-toggle-row-badge">Toujours affiché</span>
+              <span class="pub-toggle">
+                <input type="checkbox" id="toggle-wiki-favorites" name="show_wiki_favorites" value="1" <%= pub.showWikiFavorites ? 'checked' : '' %> />
+                <span class="pub-toggle-track"><span class="pub-toggle-thumb"></span></span>
+              </span>
             </label>
 
             <label class="pub-toggle-row" for="toggle-top-ratings">
@@ -507,10 +502,9 @@
     clearTimeout(_saveTimer);
     _saveTimer = setTimeout(function(){
       var params = new URLSearchParams();
-      params.set('show_wiki_favorites', '1');
       params.set('show_archetype', '1');
       params.set('featured_image_ids', selectedIds.join(','));
-      ['show_streak','show_coffre','show_sexe','show_top_ratings','show_wiki_status'].forEach(function(name){
+      ['show_streak','show_coffre','show_sexe','show_top_ratings','show_wiki_status','show_wiki_favorites'].forEach(function(name){
         var el = document.querySelector('[name="'+name+'"]');
         if (el && el.checked) params.set(name, '1');
       });
@@ -531,30 +525,18 @@
     el._t = setTimeout(function(){ el.textContent=''; el.className='pub-save-status'; }, 2200);
   }
   /* ── Live-toggle : mise à jour instantanée sans rechargement ── */
-  function updateStatsWrap() {
-    var wrap = document.getElementById('pp-id-stats');
-    if (!wrap) return;
-    var kids = wrap.children, any = false;
-    for (var i = 0; i < kids.length; i++) { if (!kids[i].hidden) { any = true; break; } }
-    wrap.hidden = !any;
-  }
-
   var LIVE = {
     show_sexe: function(on) {
       var el = document.getElementById('pp-id-sexe');
       if (el) el.hidden = !on;
     },
     show_streak: function(on) {
-      var el = document.getElementById('pp-id-streak');
+      var el = document.getElementById('pp-id-stats');
       if (el) el.hidden = !on;
-      updateStatsWrap();
     },
     show_coffre: function(on) {
-      var el = document.getElementById('pp-id-coffre-stat');
-      if (el) el.hidden = !on;
       var card = document.getElementById('pp-coffre-card');
       if (card) card.hidden = !on;
-      updateStatsWrap();
     },
     show_top_ratings: function(on) {
       var el = document.getElementById('pp-top-ratings-sec');
@@ -562,6 +544,10 @@
     },
     show_wiki_status: function(on) {
       var el = document.getElementById('pp-wiki-status-sec');
+      if (el) el.hidden = !on;
+    },
+    show_wiki_favorites: function(on) {
+      var el = document.getElementById('pp-wiki-fav-sec');
       if (el) el.hidden = !on;
     }
   };

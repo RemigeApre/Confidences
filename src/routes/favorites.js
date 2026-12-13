@@ -552,7 +552,7 @@ function buildFavoritesRouter(config) {
         }
       }
     } catch (_) {}
-    const topRatedWiki = pub.showTopRatings ? getTopRatedWikiItems(req.user.id) : [];
+    const topRatedWiki = getTopRatedWikiItems(req.user.id);
     res.render("profil-public", {
       config,
       roleHue: roleHue(req.user),
