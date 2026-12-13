@@ -2,6 +2,30 @@
 <%- include('age-gate') %>
 <script nonce="<%= nonce %>" src="/nav.js?v=<%= assetVersion %>"></script>
 <script nonce="<%= nonce %>">
+/* ── Collapse du volet de filtre latéral (wiki / galerie / bd) ── */
+(function () {
+  var STORE = 'lq-sidebar-collapsed';
+  var btn = document.getElementById('wiki-sidebar-collapse-btn');
+  if (!btn) return;
+  var body = document.body;
+
+  function update(collapsed) {
+    var label = collapsed ? 'Afficher les filtres' : 'Réduire les filtres';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+  }
+
+  try { if (localStorage.getItem(STORE) === '1') body.classList.add('sidebar-collapsed'); } catch (e) {}
+  update(body.classList.contains('sidebar-collapsed'));
+
+  btn.addEventListener('click', function () {
+    var c = body.classList.toggle('sidebar-collapsed');
+    try { localStorage.setItem(STORE, c ? '1' : '0'); } catch (e) {}
+    update(c);
+  });
+})();
+</script>
+<script nonce="<%= nonce %>">
 (function(){
   function getLang() { return localStorage.getItem('slang') === 'en' ? 'en' : 'fr'; }
 

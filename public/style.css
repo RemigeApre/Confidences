@@ -2276,6 +2276,30 @@ a.pp-coffre-card:hover .pp-coffre-card-arrow{color:rgba(255,255,255,.55)}
 .pp-edit-panel-title{font-size:.82rem;font-weight:700;flex:1;color:var(--fg,#e2e8f0)}
 .pp-edit-panel-body{padding:.5rem 0}
 @media(max-width:900px){.pp-edit-panel{position:static;width:100%;border-left:none;border:1px solid hsl(220,10%,20%);border-radius:10px;overflow:visible;margin-top:1.5rem}}
+/* ── Volet filtre sidebar : bouton réduire / agrandir ──────────────────
+   Un seul élément .wiki-sidebar-collapse-btn dans le DOM, deux rendus :
+   · tablet (641-1099px) : bandeau pliant pleine largeur entre hero et filtres
+   · desktop (≥ 1100px)  : tab discret collé sur le bord droit de la sidebar
+   body.sidebar-collapsed déclenche la réduction dans les deux cas.
+   ─────────────────────────────────────────────────────────────────────── */
+.wiki-sidebar-collapse-btn{display:none;border:none;cursor:pointer}
+@media(min-width:641px) and (max-width:1099px){
+  .wiki-sidebar-collapse-btn{display:flex;align-items:center;justify-content:space-between;gap:.4rem;width:100%;padding:.45rem 1.1rem;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.45);background:rgba(0,0,0,.2);border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.04);flex-shrink:0;transition:color .15s,background .15s}
+  .wiki-sidebar-collapse-btn:hover{color:rgba(255,255,255,.75);background:rgba(0,0,0,.3)}
+  .wiki-sidebar-collapse-btn svg{width:.85rem;height:.85rem;flex-shrink:0;transform:rotate(90deg);transition:transform .22s ease}
+  body.sidebar-collapsed .wiki-sidebar-collapse-btn svg{transform:rotate(-90deg)}
+  body.sidebar-collapsed .wiki-cat-sidebar .wiki-chapter-hero{display:none}
+  body.sidebar-collapsed .wiki-cat-sidebar .wiki-sidebar-body{display:none}
+}
+@media(min-width:1100px){
+  .wiki-cat-sidebar{overflow:visible;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+  .wiki-sidebar-collapse-btn{display:flex;position:absolute;top:50%;right:0;transform:translate(100%,-50%);width:1.4rem;height:3.6rem;padding:0;align-items:center;justify-content:center;background:hsl(var(--ch-hue,220),44%,16%);border:1px solid rgba(255,255,255,.1);border-left:none;border-radius:0 8px 8px 0;color:rgba(255,255,255,.4);z-index:7;transition:color .15s,background .15s}
+  .wiki-sidebar-collapse-btn:hover{color:rgba(255,255,255,.8);background:hsl(var(--ch-hue,220),44%,21%)}
+  .wiki-sidebar-collapse-btn .wiki-sidebar-collapse-label{display:none}
+  .wiki-sidebar-collapse-btn svg{width:.8rem;height:.8rem;flex-shrink:0;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+  body.sidebar-collapsed .wiki-cat-sidebar{transform:translateX(-100%)}
+  body.sidebar-collapsed .wiki-sidebar-collapse-btn svg{transform:rotate(180deg)}
+}
 /* mm-discreet-btn — bouton masquer images dans le menu mobile */
 .mm-item--discreet{border-left-color:#4a5568;width:100%;text-align:left;cursor:pointer}
 .mm-item--discreet .mm-item-icon{background:#1e2535;color:#94a3b8}
