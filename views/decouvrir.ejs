@@ -103,8 +103,32 @@
             var _accent = m.themeHue
               ? 'hsl(' + m.themeHue + ',' + m.themeSat + '%,52%)'
               : 'hsl(220,8%,55%)';
+            var _sexeColor = m.sexe ? SEXE_COLOR[m.sexe] : '';
+            var _sexeLabel = m.sexe ? (SEXE_LABEL[m.sexe] || '') : '';
+            var _sexeSymbol = m.sexe ? (SEXE_SYMBOL[m.sexe] || '') : '';
+            var _oriLabel = (m.orientation && ORIENTATION_LABEL[m.orientation]) ? ORIENTATION_LABEL[m.orientation] : '';
+            var _bannerSrc = m.bannerThumb || '';
+            var _avatarSrc = m.avatarThumb || '';
           %>
-          <div class="dc-card<%= m.isAdmin ? ' dc-card--admin' : '' %>" style="--dc-bg:<%= _bg %>;--dc-border:<%= _border %>;--dc-accent:<%= _accent %>">
+          <div class="dc-card<%= m.isAdmin ? ' dc-card--admin' : '' %>"
+            style="--dc-bg:<%= _bg %>;--dc-border:<%= _border %>;--dc-accent:<%= _accent %>"
+            data-dc-id="<%= m.id %>"
+            data-dc-name="<%= m.displayName.replace(/"/g,'&quot;') %>"
+            data-dc-friend-code="<%= m.friendCode %>"
+            data-dc-is-friend="<%= m.isFriend ? '1' : '0' %>"
+            data-dc-is-pending="<%= m.isPending ? '1' : '0' %>"
+            data-dc-is-admin="<%= m.isAdmin ? '1' : '0' %>"
+            data-dc-presence="<%= m.presence %>"
+            data-dc-sexe-color="<%= _sexeColor %>"
+            data-dc-sexe-label="<%= _sexeLabel %>"
+            data-dc-sexe-symbol="<%= _sexeSymbol %>"
+            data-dc-ori-label="<%= _oriLabel %>"
+            data-dc-banner="<%= _bannerSrc %>"
+            data-dc-avatar="<%= _avatarSrc %>"
+            data-dc-avatar-style="<%= m.avatarStyle %>"
+            data-dc-profile-color="<%= m.profileColor || '#6b7280' %>"
+            data-dc-bg="<%= _bg %>"
+            data-dc-accent="<%= _accent %>">
 
             <%# Bandeau en fond %>
             <% if (m.bannerThumb) { %>
@@ -139,7 +163,7 @@
 
             <%# Actions %>
             <div class="dc-card-actions">
-              <a href="/profil/<%= encodeURIComponent(m.displayName) %>" class="dc-card-btn dc-card-btn--view">Voir</a>
+              <button type="button" class="dc-card-btn dc-card-btn--view dc-popup-trigger">Voir</button>
               <% if (m.isFriend) { %>
                 <a href="/messages/<%= m.id %>" class="dc-card-btn dc-card-btn--msg">Message</a>
               <% } else if (m.isPending) { %>
@@ -175,3 +199,134 @@
   </div><%# /dc-layout %>
 
 </main>
+
+<%# ── Popup profil membre ── %>
+<div id="dc-popup-overlay" class="dc-popup-overlay" hidden aria-modal="true" role="dialog">
+  <div class="dc-popup" id="dc-popup">
+    <button type="button" class="dc-popup-close" id="dc-popup-close" aria-label="Fermer">&#10005;</button>
+    <div class="dc-popup-banner" id="dc-popup-banner"></div>
+    <div class="dc-popup-av-wrap" id="dc-popup-av-wrap"></div>
+    <div class="dc-popup-presence" id="dc-popup-presence"></div>
+    <div class="dc-popup-name" id="dc-popup-name"></div>
+    <div class="dc-popup-badges" id="dc-popup-badges"></div>
+    <div class="dc-popup-actions" id="dc-popup-actions"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var overlay  = document.getElementById('dc-popup-overlay');
+  var popup    = document.getElementById('dc-popup');
+  var closeBtn = document.getElementById('dc-popup-close');
+
+  function openPopup(card) {
+    var d = card.dataset;
+    var name       = d.dcName;
+    var id         = d.dcId;
+    var isFriend   = d.dcIsFriend === '1';
+    var isPending  = d.dcIsPending === '1';
+    var isAdmin    = d.dcIsAdmin === '1';
+    var presence   = d.dcPresence || '';
+    var sexeColor  = d.dcSexeColor || '';
+    var sexeLabel  = d.dcSexeLabel || '';
+    var sexeSymbol = d.dcSexeSymbol || '';
+    var oriLabel   = d.dcOriLabel || '';
+    var bannerSrc  = d.dcBanner || '';
+    var avatarSrc  = d.dcAvatar || '';
+    var avatarStyle = d.dcAvatarStyle || '';
+    var profileColor = d.dcProfileColor || '#6b7280';
+    var bg         = d.dcBg || 'hsl(220,10%,11%)';
+    var accent     = d.dcAccent || 'hsl(220,8%,55%)';
+
+    // Fond popup
+    popup.style.background = bg;
+    popup.style.borderColor = isAdmin ? 'hsl(45,80%,55%)' : '';
+
+    // Bandeau
+    var bannerEl = document.getElementById('dc-popup-banner');
+    if (bannerSrc) {
+      bannerEl.style.backgroundImage = 'url(' + bannerSrc + ')';
+      bannerEl.hidden = false;
+    } else {
+      bannerEl.style.backgroundImage = '';
+      bannerEl.hidden = true;
+    }
+
+    // Avatar
+    var avWrap = document.getElementById('dc-popup-av-wrap');
+    avWrap.className = 'dc-popup-av-wrap' + (bannerSrc ? '' : ' dc-popup-av-wrap--no-banner');
+    if (avatarSrc) {
+      avWrap.innerHTML = '<div class="dc-popup-av dc-popup-av--img"><img src="' + avatarSrc + '" alt="" class="dc-popup-av-img" style="' + avatarStyle + '" /></div>';
+    } else {
+      avWrap.innerHTML = '<div class="dc-popup-av dc-popup-av--shape" style="--avatar-color:' + profileColor + '"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="' + profileColor + '" /></svg></div>';
+    }
+
+    // Présence
+    var presEl = document.getElementById('dc-popup-presence');
+    if (presence === 'online') {
+      presEl.textContent = 'En ligne';
+      presEl.className = 'dc-popup-presence dc-popup-presence--online';
+      presEl.hidden = false;
+    } else if (presence === 'away') {
+      presEl.textContent = 'Récemment actif';
+      presEl.className = 'dc-popup-presence dc-popup-presence--away';
+      presEl.hidden = false;
+    } else {
+      presEl.hidden = true;
+    }
+
+    // Nom
+    var nameEl = document.getElementById('dc-popup-name');
+    nameEl.textContent = name;
+    if (isAdmin) {
+      nameEl.innerHTML = name + ' <span class="dc-popup-admin-badge">Admin</span>';
+    }
+
+    // Badges
+    var badgesEl = document.getElementById('dc-popup-badges');
+    var badgesHtml = '';
+    if (sexeLabel) {
+      badgesHtml += '<span class="dc-popup-badge" style="color:' + sexeColor + ';border-color:' + sexeColor + '44;background:' + sexeColor + '18">' + sexeSymbol + '\u00a0' + sexeLabel + '</span>';
+    }
+    if (oriLabel) {
+      badgesHtml += '<span class="dc-popup-badge">' + oriLabel + '</span>';
+    }
+    badgesEl.innerHTML = badgesHtml;
+
+    // Actions
+    var actEl = document.getElementById('dc-popup-actions');
+    var actHtml = '<a href="/profil/' + encodeURIComponent(name) + '" class="dc-popup-btn dc-popup-btn--full" style="background:' + accent + '">Voir le profil</a>';
+    if (isFriend) {
+      actHtml += '<a href="/messages/' + id + '" class="dc-popup-btn dc-popup-btn--msg">Message</a>';
+    } else if (isPending) {
+      actHtml += '<span class="dc-popup-btn dc-popup-btn--pending">En attente</span>';
+    } else {
+      actHtml += '<form method="POST" action="/favoris/amis/demande" style="display:contents"><input type="hidden" name="code" value="' + name + '#' + d.dcFriendCode + '" /><button type="submit" class="dc-popup-btn dc-popup-btn--add">+ Ami</button></form>';
+    }
+    actEl.innerHTML = actHtml;
+
+    overlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    closeBtn.focus();
+  }
+
+  function closePopup() {
+    overlay.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  closeBtn.addEventListener('click', closePopup);
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closePopup();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && !overlay.hidden) closePopup();
+  });
+
+  document.querySelectorAll('.dc-popup-trigger').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      openPopup(btn.closest('.dc-card'));
+    });
+  });
+})();
+</script>
