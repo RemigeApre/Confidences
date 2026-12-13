@@ -374,7 +374,7 @@
     s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/__(.+?)__/g, '<u>$1</u>');
     s = s.replace(/(?<![_*])_([^_\n]+)_(?![_*])/g, '<em>$1</em>');
-    s = s.replace(/\[([^\]\n]+)\]\((\/[^)\s\n]+)\)/g, '<a class="msg-link" href="$2" target="_blank" rel="noopener">$1</a>');
+    s = s.replace(/\[([^\]\n]+)\]\((\/[^)\s\n]+)\)/g, '<a class="msg-link" href="$2" target="_blank" rel="noopener"><svg class="msg-link-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3"/><path d="M10 2h4v4"/><line x1="14" y1="2" x2="8" y2="8"/></svg>$1</a>');
     return s;
   }
 
@@ -522,7 +522,10 @@
   function _insertSlash(item, inputEl) {
     var info = _slashQuery(inputEl);
     if (!info) { _hideSlash(); return; }
-    var link = '[' + item.label + '](' + item.url + ')';
+    // Pages Codex (url commence par /wiki/) → préfixe "La page :"
+    // Raccourcis globaux → texte seul
+    var text = item.url.startsWith('/wiki/') ? 'La page\u00a0: [' + item.label + '](' + item.url + ')' : '[' + item.label + '](' + item.url + ')';
+    var link = text;
     var v = inputEl.value;
     inputEl.value = v.slice(0, info.start) + link + v.slice(info.end);
     var p = info.start + link.length;
@@ -1440,9 +1443,10 @@
 .msg-slash-item:hover,.msg-slash-item--active{background:rgba(255,255,255,.08)}
 .msg-slash-label{font-size:.88rem;font-weight:600;color:var(--fg)}
 .msg-slash-hint{font-size:.76rem;color:var(--muted)}
-/* ── Liens dans les bulles ── */
-.msg-link{color:hsl(220,70%,70%);text-decoration:underline;text-underline-offset:2px}
-.msg-link:hover{opacity:.8}
+/* ── Liens slash-command dans les bulles ── */
+.msg-link{display:inline-flex;align-items:center;gap:.35rem;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:.22rem .6rem .22rem .45rem;color:#fff;text-decoration:none;font-size:.84rem;font-weight:600;vertical-align:middle;line-height:1.4;transition:background .15s}
+.msg-link:hover{background:rgba(0,0,0,.55)}
+.msg-link-icon{width:12px;height:12px;flex-shrink:0;opacity:.7}
 /* ── Bouton supprimer discussion ── */
 /* ── Menu ⋮ (options du fil) ── */
 .msg-thread-options{position:relative}
