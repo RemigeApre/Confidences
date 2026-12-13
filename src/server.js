@@ -496,10 +496,17 @@ app.use((req, res, next) => {
 // Fenêtre de 60s, max 300 requêtes par IP (utilisateur actif + assets).
 // Les assets statiques et les routes internes admin sont exemptés.
 // Les IPs localhost sont toujours exemptées.
+// RL_EXEMPT_IPS : liste d'IPs de confiance séparées par des virgules (ex. .env)
 const _RL_WINDOW_MS = 60 * 1000;
 const _RL_MAX = 300;
 const _RL_STATIC_EXT = /\.(js|css|ico|png|jpg|jpeg|webp|svg|woff2?|ttf|map|gz|br)$/i;
 const _RL_EXEMPT = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+if (process.env.RL_EXEMPT_IPS) {
+  for (const ip of process.env.RL_EXEMPT_IPS.split(',')) {
+    const t = ip.trim();
+    if (t) _RL_EXEMPT.add(t);
+  }
+}
 const _rlMap = new Map(); // ip -> { count, windowStart }
 setInterval(() => {
   const cutoff = Date.now() - _RL_WINDOW_MS;
