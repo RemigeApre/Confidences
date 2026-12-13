@@ -207,8 +207,29 @@
       </section>
     <% } %>
 
-    <% if (!(pub.showWikiFavorites && wikiFavPages.length) && !(pub.showWikiStatus && wikiStatusItems && wikiStatusItems.length)) { %>
-      <p class="pp-empty" id="pp-empty-hint" style="display:none">Aucun contenu pour l&rsquo;instant &mdash; ajoutez des images ou cliquez sur &laquo;&nbsp;Modifier&nbsp;&raquo;.</p>
+    <% if (pub.showTopRatings && topRatedWiki && topRatedWiki.length) { %>
+      <section class="pp-section">
+        <h2 class="pp-section-title">Coups de coeur <span class="pp-section-count"><%= topRatedWiki.length %></span></h2>
+        <div class="pp-wiki-strip">
+          <% topRatedWiki.forEach(function(page) { %>
+            <% var _cover = page.imagePaths && page.imagePaths[0]; %>
+            <a href="/wiki/<%= page.slug || page.id %>" class="pp-wiki-card pp-wiki-card--rated" title="<%= page.userRating === 5 ? 'Note 5' : 'Note 4' %>">
+              <% if (_cover) { %>
+                <div class="pp-wiki-card-img"><img src="<%= thumbUrl(_cover) %>" alt="" loading="lazy" /></div>
+              <% } else { %>
+                <div class="pp-wiki-card-img pp-wiki-card-img--ph"><svg viewBox="0 0 60 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="30" cy="18" r="10" fill="none" stroke="hsl(220,55%,50%)" stroke-width="0.8" opacity="0.5"/></svg></div>
+              <% } %>
+              <div class="pp-wiki-card-title"><%= page.title %></div>
+              <div class="pp-wiki-card-rating" aria-label="Note <%= page.userRating %>"><% for(var s=0;s<page.userRating;s++){ %><span class="pp-star pp-star--on"></span><% } %></div>
+            </a>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+
+    <% var _hasContent = pub.featuredImageIds.length || (pub.showWikiFavorites && wikiFavPages.length) || (pub.showWikiStatus && wikiStatusItems && wikiStatusItems.length) || (pub.showTopRatings && topRatedWiki && topRatedWiki.length); %>
+    <% if (!_hasContent) { %>
+      <p class="pp-empty">Ce profil est encore vide &mdash; ajoutez des images en vedette ou activez du contenu via &laquo;&nbsp;Modifier&nbsp;&raquo;.</p>
     <% } %>
 
   </div>
