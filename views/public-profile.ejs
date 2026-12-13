@@ -5,22 +5,18 @@
 
   var _themeHue = themeDef && themeDef.hue;
   var _themeSat = (themeDef && themeDef.sat) || 55;
-  var _sidebarBg, _sidebarBorder, _sidebarAccent, _isLightPanel;
+  var _rpBg, _rpBorder, _rpAccent, _bannerBg;
   if (_themeHue) {
-    _sidebarBg     = 'hsl(' + _themeHue + ',' + _themeSat + '%,16%)';
-    _sidebarBorder = 'hsl(' + _themeHue + ',' + _themeSat + '%,34%)';
-    _sidebarAccent = 'hsl(' + _themeHue + ',' + _themeSat + '%,78%)';
-    _isLightPanel  = false;
+    _rpBg     = 'hsl(' + _themeHue + ',' + _themeSat + '%,10%)';
+    _rpBorder = 'hsl(' + _themeHue + ',' + _themeSat + '%,22%)';
+    _rpAccent = 'hsl(' + _themeHue + ',' + _themeSat + '%,52%)';
+    _bannerBg = 'hsl(' + _themeHue + ',' + _themeSat + '%,20%)';
   } else if (themeDef && themeDef.key === 'blanc') {
-    _sidebarBg     = 'hsl(220,8%,89%)';
-    _sidebarBorder = 'hsl(220,8%,72%)';
-    _sidebarAccent = 'hsl(220,15%,18%)';
-    _isLightPanel  = true;
+    _rpBg = 'hsl(220,8%,16%)'; _rpBorder = 'hsl(220,8%,28%)'; _rpAccent = 'hsl(220,8%,70%)';
+    _bannerBg = 'hsl(220,8%,22%)';
   } else {
-    _sidebarBg     = 'hsl(220,10%,11%)';
-    _sidebarBorder = 'hsl(220,10%,20%)';
-    _sidebarAccent = 'hsl(220,8%,55%)';
-    _isLightPanel  = false;
+    _rpBg = 'hsl(220,10%,11%)'; _rpBorder = 'hsl(220,10%,20%)'; _rpAccent = 'hsl(220,8%,55%)';
+    _bannerBg = 'hsl(220,10%,18%)';
   }
 
   var _crop = avatarCrop;
@@ -34,88 +30,100 @@
   var _charmKey = profileUser.ratingCharm && profileUser.ratingCharm !== 'star' ? profileUser.ratingCharm : null;
   var _pcs  = _charmKey ? (_cmap[_charmKey]  || '♥') : '';
   var _pcse = _charmKey ? (_cmapE[_charmKey] || '♡') : '';
+  var _isOwnProfile = currentUser && currentUser.id === profileUser.id;
 %>
 <%- include('partials/head', { title: profileUser.displayName + ' — Profil' }) %>
 <main class="container wide pp-standalone">
   <%- include('partials/top-nav', { config: config }) %>
 
-  <%# ── Bandeau vertical gauche (PC only, image epic+) ── %>
-  <% if (bannerImage && bannerImage.imagePaths && bannerImage.imagePaths[0]) { %>
-    <div class="pp-left-banner" aria-hidden="true">
-      <img src="<%= bannerImage.imagePaths[0] %>" alt="" class="pp-left-banner-img" />
-    </div>
-  <% } %>
+  <div class="pp-content pp-with-hero">
 
-  <%# ── En-tête mobile — visible uniquement sur petit écran (≤1199px) ── %>
-  <div class="pp-mobile-header<%= _isLightPanel ? ' pp-panel--light' : '' %>" style="--pp-bg:<%= _sidebarBg %>;--pp-border:<%= _sidebarBorder %>;--pp-accent:<%= _sidebarAccent %>">
-    <div class="pp-mh-top">
-      <% if (avatarThumb) { %>
-        <div class="pp-mh-avatar pp-mh-avatar--img">
-          <img src="<%= avatarThumb %>" alt="" style="<%= _imgStyle %>" />
-        </div>
-      <% } else { %>
-        <div class="pp-mh-avatar pp-mh-avatar--shape" style="--avatar-color:<%= profileUser.profileColor || '#6b7280' %>">
-          <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="var(--avatar-color)" /></svg>
-        </div>
-      <% } %>
-      <div class="pp-mh-identity">
-        <p class="pp-rp-name"><%= profileUser.displayName %><span class="charm-mark" aria-hidden="true"><%= _pcs %></span></p>
-        <% if (pub.showSexe && profileUser.sexe) { %>
-          <span class="pp-rp-sexe" style="color:<%= SEXE_COLOR[profileUser.sexe] || '#888' %>">
-            <span aria-hidden="true"><%= SEXE_SYMBOL[profileUser.sexe] %></span>
-            <%= SEXE_LABEL[profileUser.sexe] %>
-          </span>
+    <%# ── Bandeau hero ── %>
+    <div class="pp-hero" style="--pp-bg:<%= _rpBg %>;--pp-border:<%= _rpBorder %>;--pp-accent:<%= _rpAccent %>">
+
+      <div class="pp-banner" style="background:<%= _bannerBg %>">
+        <% if (bannerImage && bannerImage.imagePaths && bannerImage.imagePaths[0]) { %>
+          <img src="<%= bannerImage.imagePaths[0] %>" alt="" class="pp-banner-img" aria-hidden="true" />
         <% } %>
-        <% if (currentUser && currentUser.id !== profileUser.id) { %>
-          <button class="pp-rp-like<%= isLiked ? ' pp-rp-like--on' : '' %> pp-like-sync" aria-label="J'aime ce profil" data-username="<%= profileUser.displayName %>" data-liked="<%= isLiked ? '1' : '0' %>">
-            <span class="pp-like-sym" aria-hidden="true"><%= isLiked ? _pcs : _pcse %></span>
-            <span class="pp-like-count-sync"><%= likeCount || '' %></span>
-          </button>
-          <% if (isFriend) { %>
-          <a href="/messages/<%= profileUser.id %>" class="pp-rp-msg-btn" title="Envoyer un message" aria-label="Envoyer un message">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          </a>
+      </div>
+
+      <div class="pp-identity">
+
+        <div class="pp-id-av-wrap">
+          <% if (avatarThumb) { %>
+            <div class="pp-rp-avatar pp-rp-avatar--img pp-id-av">
+              <img src="<%= avatarThumb %>" alt="" class="pp-rp-avatar-img" style="<%= _imgStyle %>" />
+            </div>
+          <% } else { %>
+            <div class="pp-rp-avatar pp-rp-avatar--shape pp-id-av pp-id-av--shape" style="--avatar-color:<%= profileUser.profileColor || '#6b7280' %>">
+              <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="var(--avatar-color)" /></svg>
+            </div>
           <% } %>
-        <% } else if (likeCount > 0) { %>
-          <div class="pp-rp-like pp-rp-like--display">
-            <span class="pp-like-sym" aria-hidden="true"><%= _pcs %></span>
-            <span><%= likeCount %></span>
+        </div>
+
+        <div class="pp-id-body">
+
+          <div class="pp-id-namebar">
+            <span class="pp-id-name"><%= profileUser.displayName %><% if (_pcs) { %><span class="charm-mark" aria-hidden="true"><%= _pcs %></span><% } %></span>
+            <% if (pub.showSexe && profileUser.sexe) { %>
+              <span class="pp-rp-sexe" style="color:<%= SEXE_COLOR[profileUser.sexe] || '#888' %>">
+                <span aria-hidden="true"><%= SEXE_SYMBOL[profileUser.sexe] %></span>
+                <%= SEXE_LABEL[profileUser.sexe] %>
+              </span>
+            <% } %>
+            <div class="pp-id-actions">
+              <% if (!_isOwnProfile) { %>
+                <button class="pp-rp-like<%= isLiked ? ' pp-rp-like--on' : '' %> pp-like-sync" aria-label="J'aime ce profil" data-username="<%= profileUser.displayName %>" data-liked="<%= isLiked ? '1' : '0' %>">
+                  <span class="pp-like-sym" aria-hidden="true"><%= isLiked ? _pcs : _pcse %></span>
+                  <span class="pp-like-count-sync"><%= likeCount || '' %></span>
+                </button>
+                <% if (isFriend) { %>
+                  <a href="/messages/<%= profileUser.id %>" class="pp-rp-msg-btn" title="Envoyer un message" aria-label="Envoyer un message">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </a>
+                <% } %>
+              <% } else if (likeCount > 0) { %>
+                <div class="pp-rp-like pp-rp-like--display">
+                  <span class="pp-like-sym" aria-hidden="true"><%= _pcs %></span>
+                  <span><%= likeCount %></span>
+                </div>
+              <% } %>
+            </div>
           </div>
-        <% } %>
+
+          <% if ((pub.showStreak && streak > 0) || pub.showCoffre) { %>
+          <div class="pp-id-stats">
+            <% if (pub.showStreak && streak > 0) { %>
+              <div class="pp-rp-streak"><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
+            <% } %>
+            <% if (pub.showCoffre) { %>
+              <div class="pp-rp-coffre pp-id-coffre">
+                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.images %></span><span class="pp-rp-coffre-lbl">images</span></div>
+                <div class="pp-rp-coffre-sep"></div>
+                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.charms %></span><span class="pp-rp-coffre-lbl">charmes</span></div>
+                <div class="pp-rp-coffre-sep"></div>
+                <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.themes %></span><span class="pp-rp-coffre-lbl">thèmes</span></div>
+              </div>
+            <% } %>
+          </div>
+          <% } %>
+
+          <% if (quizResult) { %>
+            <div class="pp-rp-archetype pp-id-archetype" style="--arch-hue:<%= quizResult.worldHue %>">
+              <div class="pp-rp-arch-world"><%= quizResult.world %><% if (quizResult.worldTagline) { %><span class="pp-rp-arch-world-tag"> &middot; <%= quizResult.worldTagline %></span><% } %></div>
+              <div class="pp-rp-arch-name"><%= quizResult.archetypeName %></div>
+              <% if (quizResult.archetypeDesc) { %>
+                <p class="pp-rp-arch-desc"><%=
+                  (function(t){ var i=t.indexOf('. '); return i>0?t.slice(0,i+1):t.slice(0,110); })(quizResult.archetypeDesc)
+                %></p>
+              <% } %>
+              <div class="pp-rp-arch-code"><%= quizResult.code %><% if (quizResult.position) { %> &middot; <%= quizResult.position %><% } %></div>
+            </div>
+          <% } %>
+
+        </div>
       </div>
     </div>
-    <% if ((pub.showStreak && streak > 0) || pub.showCoffre) { %>
-      <div class="pp-mh-stats">
-        <% if (pub.showStreak && streak > 0) { %>
-          <div class="pp-rp-streak"><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
-        <% } %>
-        <% if (pub.showCoffre) { %>
-          <div class="pp-rp-coffre pp-mh-coffre">
-            <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.images %></span><span class="pp-rp-coffre-lbl">images</span></div>
-            <div class="pp-rp-coffre-sep"></div>
-            <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.charms %></span><span class="pp-rp-coffre-lbl">charmes</span></div>
-            <div class="pp-rp-coffre-sep"></div>
-            <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.themes %></span><span class="pp-rp-coffre-lbl">thèmes</span></div>
-          </div>
-        <% } %>
-      </div>
-    <% } %>
-    <% if (quizResult) { %>
-      <div class="pp-rp-archetype" style="--arch-hue:<%= quizResult.worldHue %>">
-        <div class="pp-rp-arch-world"><%= quizResult.world %><% if (quizResult.worldTagline) { %><span class="pp-rp-arch-world-tag"> &middot; <%= quizResult.worldTagline %></span><% } %></div>
-        <div class="pp-rp-arch-name"><%= quizResult.archetypeName %></div>
-        <% if (quizResult.archetypeDesc) { %>
-          <p class="pp-rp-arch-desc"><%=
-            (function(t){ var i=t.indexOf('. '); return i>0?t.slice(0,i+1):t.slice(0,110); })(quizResult.archetypeDesc)
-          %></p>
-        <% } %>
-        <div class="pp-rp-arch-code"><%= quizResult.code %><% if (quizResult.position) { %> &middot; <%= quizResult.position %><% } %></div>
-      </div>
-    <% } %>
-  </div>
-
-  <%# ── Flux central ── %>
-  <div class="pp-content">
 
     <% if (featuredImages.length) { %>
       <section class="pp-section">
@@ -128,6 +136,22 @@
           <% }) %>
         </div>
       </section>
+    <% } %>
+
+    <% if (pub.showCoffre) { %>
+    <div class="pp-coffre-card pp-coffre-card--view" style="--pp-accent:<%= _rpAccent %>;--pp-border:<%= _rpBorder %>;--pp-bg:<%= _rpBg %>">
+      <span class="pp-coffre-card-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="12" width="20" height="9" rx="2"/><path d="M2 14h20"/><rect x="2" y="7" width="20" height="7" rx="2"/><path d="M10 17h4"/></svg>
+      </span>
+      <span class="pp-coffre-card-label">Coffre</span>
+      <span class="pp-coffre-card-stats">
+        <span><strong><%= coffreStats.images %></strong> images</span>
+        <span class="pp-coffre-card-dot">·</span>
+        <span><strong><%= coffreStats.charms %></strong> charmes</span>
+        <span class="pp-coffre-card-dot">·</span>
+        <span><strong><%= coffreStats.themes %></strong> thèmes</span>
+      </span>
+    </div>
     <% } %>
 
     <% if (wikiFavorites.length) { %>
@@ -215,104 +239,37 @@
 
 </main>
 
-<%# ── Volet droit — hors du flux, dans la gouttière droite ── %>
-<aside class="pp-right-panel<%= _isLightPanel ? ' pp-panel--light' : '' %>" style="--pp-bg:<%= _sidebarBg %>;--pp-border:<%= _sidebarBorder %>;--pp-accent:<%= _sidebarAccent %>">
-
-  <% if (avatarThumb) { %>
-    <div class="pp-rp-avatar pp-rp-avatar--img">
-      <img src="<%= avatarThumb %>" alt="" class="pp-rp-avatar-img" style="<%= _imgStyle %>" />
-    </div>
-  <% } else { %>
-    <div class="pp-rp-avatar pp-rp-avatar--shape" style="--avatar-color:<%= profileUser.profileColor || '#6b7280' %>">
-      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="var(--avatar-color)" /></svg>
-    </div>
-  <% } %>
-
-  <p class="pp-rp-name"><%= profileUser.displayName %><span class="charm-mark" aria-hidden="true"><%= _pcs %></span></p>
-
-  <% if (currentUser && currentUser.id !== profileUser.id) { %>
-    <div class="pp-rp-actions-row">
-      <button class="pp-rp-like<%= isLiked ? ' pp-rp-like--on' : '' %> pp-like-sync" aria-label="J'aime ce profil" data-username="<%= profileUser.displayName %>" data-liked="<%= isLiked ? '1' : '0' %>">
-        <span class="pp-like-sym" aria-hidden="true"><%= isLiked ? _pcs : _pcse %></span>
-        <span class="pp-like-count-sync"><%= likeCount || '' %></span>
-      </button>
-      <% if (isFriend) { %>
-      <a href="/messages/<%= profileUser.id %>" class="pp-rp-msg-btn" title="Envoyer un message" aria-label="Envoyer un message">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      </a>
-      <% } %>
-    </div>
-  <% } else if (likeCount > 0) { %>
-    <div class="pp-rp-like pp-rp-like--display">
-      <span class="pp-like-sym" aria-hidden="true"><%= _pcs %></span>
-      <span><%= likeCount %></span>
-    </div>
-  <% } %>
-  <script nonce="<%= nonce %>">
-  (function(){
-    var btns = document.querySelectorAll('.pp-like-sync');
-    if (!btns.length) return;
-    var username = btns[0].dataset.username;
-    var SYM_ON  = '<%= _pcs %>';
-    var SYM_OFF = '<%= _pcse %>';
-    function sync(liked, count) {
-      btns.forEach(function(b){
-        b.disabled = false;
-        b.dataset.liked = liked ? '1' : '0';
-        b.classList.toggle('pp-rp-like--on', liked);
-        var sym = b.querySelector('.pp-like-sym');
-        if (sym) sym.textContent = liked ? SYM_ON : SYM_OFF;
-      });
-      document.querySelectorAll('.pp-like-count-sync').forEach(function(el){
-        el.textContent = count || '';
-      });
-    }
-    btns.forEach(function(btn){
-      btn.addEventListener('click', function(){
-        btns.forEach(function(b){ b.disabled = true; });
-        fetch('/profil/' + username + '/like', { method: 'POST', credentials: 'same-origin' })
-          .then(function(r){ return r.json(); })
-          .then(function(d){ sync(d.liked, d.count); })
-          .catch(function(){ btns.forEach(function(b){ b.disabled = false; }); });
-      });
+<% if (!_isOwnProfile) { %>
+<script nonce="<%= nonce %>">
+(function(){
+  var btns = document.querySelectorAll('.pp-like-sync');
+  if (!btns.length) return;
+  var username = btns[0].dataset.username;
+  var SYM_ON  = '<%= _pcs.replace(/'/g, "\\'") %>';
+  var SYM_OFF = '<%= _pcse.replace(/'/g, "\\'") %>';
+  function sync(liked, count) {
+    btns.forEach(function(b){
+      b.disabled = false;
+      b.dataset.liked = liked ? '1' : '0';
+      b.classList.toggle('pp-rp-like--on', liked);
+      var sym = b.querySelector('.pp-like-sym');
+      if (sym) sym.textContent = liked ? SYM_ON : SYM_OFF;
     });
-  })();
-  </script>
-
-  <% if (pub.showStreak && streak > 0) { %>
-    <div class="pp-rp-streak"><span class="pp-rp-streak-flame">🔥</span><span class="pp-rp-streak-count"><%= streak %></span><span class="pp-rp-streak-label">jour<%= streak > 1 ? 's' : '' %></span></div>
-  <% } %>
-
-  <% if (pub.showCoffre) { %>
-  <div class="pp-rp-coffre">
-    <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.images %></span><span class="pp-rp-coffre-lbl">images</span></div>
-    <div class="pp-rp-coffre-sep"></div>
-    <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.charms %></span><span class="pp-rp-coffre-lbl">charmes</span></div>
-    <div class="pp-rp-coffre-sep"></div>
-    <div class="pp-rp-coffre-stat"><span class="pp-rp-coffre-num"><%= coffreStats.themes %></span><span class="pp-rp-coffre-lbl">thèmes</span></div>
-  </div>
-  <% } %>
-
-  <% if (pub.showSexe && profileUser.sexe) { %>
-    <span class="pp-rp-sexe" style="color:<%= SEXE_COLOR[profileUser.sexe] || '#888' %>">
-      <span aria-hidden="true"><%= SEXE_SYMBOL[profileUser.sexe] %></span>
-      <%= SEXE_LABEL[profileUser.sexe] %>
-    </span>
-  <% } %>
-
-  <% if (quizResult) { %>
-    <div class="pp-rp-archetype" style="--arch-hue:<%= quizResult.worldHue %>">
-      <div class="pp-rp-arch-world"><%= quizResult.world %><% if (quizResult.worldTagline) { %><span class="pp-rp-arch-world-tag"> &middot; <%= quizResult.worldTagline %></span><% } %></div>
-      <div class="pp-rp-arch-name"><%= quizResult.archetypeName %></div>
-      <% if (quizResult.archetypeDesc) { %>
-        <p class="pp-rp-arch-desc"><%=
-          (function(t){ var i=t.indexOf('. '); return i>0?t.slice(0,i+1):t.slice(0,110); })(quizResult.archetypeDesc)
-        %></p>
-      <% } %>
-      <div class="pp-rp-arch-code"><%= quizResult.code %><% if (quizResult.position) { %> &middot; <%= quizResult.position %><% } %></div>
-    </div>
-  <% } %>
-
-</aside>
+    document.querySelectorAll('.pp-like-count-sync').forEach(function(el){
+      el.textContent = count || '';
+    });
+  }
+  btns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      btns.forEach(function(b){ b.disabled = true; });
+      fetch('/profil/' + username + '/like', { method: 'POST', credentials: 'same-origin' })
+        .then(function(r){ return r.json(); })
+        .then(function(d){ sync(d.liked, d.count); })
+        .catch(function(){ btns.forEach(function(b){ b.disabled = false; }); });
+    });
+  });
+})();
+</script>
+<% } %>
 
 <%- include('partials/foot') %>
