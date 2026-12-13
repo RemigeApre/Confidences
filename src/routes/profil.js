@@ -134,6 +134,7 @@ module.exports = function buildProfilRouter(config) {
       const isFriend = !!(friendship && friendship.status === 'accepted');
       const isPendingRequest = !!(friendship && friendship.status === 'pending');
 
+      const embed = req.query.embed === '1';
       res.render("public-profile", {
         config,
         currentUser: req.user || null,
@@ -155,6 +156,7 @@ module.exports = function buildProfilRouter(config) {
         isFriend,
         isPendingRequest,
         bannerImage,
+        embed,
       });
     } catch (err) {
       console.error("[profil]", err);
