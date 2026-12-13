@@ -74,6 +74,7 @@
 .ipd-geo-unknown{font-size:.82rem;color:rgba(255,255,255,.25);padding:.35rem 0}
 .ipd-geo-coords-link{color:#7dd3fc;text-decoration:none;font-family:monospace;font-size:.68rem}
 .ipd-geo-coords-link:hover{text-decoration:underline}
+.ipd-geo-approx{font-size:.6rem;color:rgba(255,255,255,.22);font-style:italic;margin-top:.05rem}
 .ipd-geo-badge{display:inline-flex;align-items:center;gap:.35rem;font-size:.68rem;font-weight:600;padding:.22rem .65rem;border-radius:20px;margin-top:.65rem}
 .ipd-geo-badge--ok{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.22);color:#86efac}
 .ipd-geo-badge--dc{background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.22);color:#fca5a5}
@@ -111,12 +112,19 @@
 .ipd-hp-epath{font-size:.7rem;color:#cbd5e1;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .ipd-hp-user{width:6px;height:6px;border-radius:50%;background:#a78bfa;flex-shrink:0}
 /* ── Appareils ── */
-.ipd-devices{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.75rem}
-.ipd-device{display:flex;align-items:center;gap:.75rem;padding:.55rem .8rem;border-radius:8px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025)}
-.ipd-device-key{font-family:monospace;font-size:.72rem;color:rgba(255,255,255,.35);flex-shrink:0}
-.ipd-device-ua{font-size:.72rem;color:rgba(255,255,255,.55);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ipd-device-hits{font-size:.68rem;color:rgba(255,255,255,.3);white-space:nowrap}
-.ipd-device-note-btn{font-size:.68rem;padding:.15rem .45rem;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:none;color:rgba(255,255,255,.35);cursor:pointer;transition:color .1s,border-color .1s;white-space:nowrap}
+.ipd-devices{display:flex;flex-direction:column;gap:.6rem;margin-bottom:1.75rem}
+.ipd-device{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:.7rem .9rem;display:flex;flex-direction:column;gap:.45rem}
+.ipd-dev-hero{display:flex;align-items:center;gap:.65rem}
+.ipd-dev-icon{width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.88rem;font-weight:700;color:rgba(255,255,255,.45)}
+.ipd-dev-info{display:flex;flex-direction:column;gap:.04rem;min-width:0;flex:1}
+.ipd-dev-name{font-size:.82rem;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ipd-dev-os{font-size:.64rem;color:rgba(255,255,255,.38)}
+.ipd-dev-meta{display:flex;align-items:center;gap:.5rem;border-top:1px solid rgba(255,255,255,.05);padding-top:.42rem}
+.ipd-dev-dates{font-size:.62rem;color:rgba(255,255,255,.28);font-variant-numeric:tabular-nums;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ipd-dev-hits{font-size:.62rem;font-weight:600;color:rgba(255,255,255,.32);white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
+.ipd-dev-foot{display:flex;align-items:center;gap:.5rem}
+.ipd-dev-key{font-family:monospace;font-size:.58rem;color:rgba(255,255,255,.18);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ipd-device-note-btn{font-size:.65rem;padding:.15rem .5rem;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:none;color:rgba(255,255,255,.35);cursor:pointer;transition:color .1s,border-color .1s;white-space:nowrap;flex-shrink:0}
 .ipd-device-note-btn:hover{color:#c4b5fd;border-color:rgba(167,139,250,.3)}
 /* ── Notes ── */
 .ipd-notes{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.75rem}
@@ -519,14 +527,40 @@
 
   <!-- Appareils détectés -->
   <% if (devices && devices.length > 1) { %>
-  <p class="ipd-section-title"><%= devices.length %> appareils distincts sur cette IP</p>
+  <p class="ipd-section-title"><%= devices.length %> appareil<%= devices.length > 1 ? 's' : '' %> distinct<%= devices.length > 1 ? 's' : '' %> sur cette IP</p>
   <div class="ipd-devices">
     <% devices.forEach(function(dev) { %>
-    <div class="ipd-device">
-      <span class="ipd-device-key">#<%= dev.device_key %></span>
-      <span class="ipd-device-ua" title="<%= dev.user_agent %>"><%= dev.user_agent %></span>
-      <span class="ipd-device-hits"><%= dev.hits %> requêtes</span>
-      <button class="ipd-device-note-btn" data-dk="<%= dev.device_key %>">+ Note</button>
+    <div class="ipd-device"
+      data-ua="<%= (dev.user_agent || '').replace(/"/g,'&quot;') %>"
+      data-sec-ch="<%= (dev.sec_ch_ua || '').replace(/"/g,'&quot;') %>"
+      data-sec-plat="<%= ((dev.sec_ch_ua_platform || '').replace(/^"|"$/g,'')).replace(/"/g,'&quot;') %>"
+      data-first="<%= dev.first_seen || '' %>"
+      data-last="<%= dev.last_seen || '' %>"
+      data-dk="<%= dev.device_key %>">
+
+      <!-- Hero navigateur (rempli par JS) -->
+      <div class="ipd-dev-hero">
+        <div class="ipd-dev-icon">?</div>
+        <div class="ipd-dev-info">
+          <div class="ipd-dev-name"><%= dev.user_agent ? dev.user_agent.slice(0, 30) : 'Inconnu' %></div>
+          <div class="ipd-dev-os"></div>
+        </div>
+        <% if (dev.user_id) { %>
+          <span class="ipd-identity-user" style="font-size:.6rem;padding:.15rem .5rem">Connecté #<%= dev.user_id %></span>
+        <% } %>
+      </div>
+
+      <!-- Période + compteur -->
+      <div class="ipd-dev-meta">
+        <span class="ipd-dev-dates">…</span>
+        <span class="ipd-dev-hits"><%= dev.hits %> req.</span>
+      </div>
+
+      <!-- Footer : device_key + note -->
+      <div class="ipd-dev-foot">
+        <span class="ipd-dev-key">#<%= dev.device_key %></span>
+        <button class="ipd-device-note-btn" data-dk="<%= dev.device_key %>">+ Note</button>
+      </div>
     </div>
     <% }) %>
   </div>
@@ -724,6 +758,41 @@
     if (row && el && val) { el.textContent = val; row.style.display = ''; }
   }
 
+  // Grandes villes françaises + proches frontières
+  var _majorCities = [
+    {n:'Paris',lat:48.8566,lon:2.3522},{n:'Lyon',lat:45.7640,lon:4.8357},
+    {n:'Marseille',lat:43.2965,lon:5.3698},{n:'Toulouse',lat:43.6047,lon:1.4442},
+    {n:'Bordeaux',lat:44.8378,lon:-0.5792},{n:'Lille',lat:50.6292,lon:3.0573},
+    {n:'Nice',lat:43.7102,lon:7.2620},{n:'Nantes',lat:47.2184,lon:-1.5536},
+    {n:'Strasbourg',lat:48.5734,lon:7.7521},{n:'Rennes',lat:48.1173,lon:-1.6778},
+    {n:'Grenoble',lat:45.1885,lon:5.7245},{n:'Montpellier',lat:43.6108,lon:3.8767},
+    {n:'Dijon',lat:47.3220,lon:5.0415},{n:'Clermont-Ferrand',lat:45.7772,lon:3.0870},
+    {n:'Rouen',lat:49.4432,lon:1.0993},{n:'Metz',lat:49.1193,lon:6.1757},
+    {n:'Nancy',lat:48.6921,lon:6.1844},{n:'Tours',lat:47.3941,lon:0.6848},
+    {n:'Angers',lat:47.4784,lon:-0.5632},{n:'Reims',lat:49.2583,lon:4.0317},
+    {n:'Caen',lat:49.1829,lon:-0.3707},{n:'Limoges',lat:45.8336,lon:1.2611},
+    {n:'Nimes',lat:43.8367,lon:4.3601},{n:'Saint-Etienne',lat:45.4397,lon:4.3872},
+    {n:'Toulon',lat:43.1242,lon:5.9280},{n:'Valence',lat:44.9334,lon:4.8924},
+    {n:'Perpignan',lat:42.6886,lon:2.8948},{n:'Orleans',lat:47.9029,lon:1.9039},
+    {n:'Brest',lat:48.3904,lon:-4.4861},{n:'Amiens',lat:49.8942,lon:2.2957},
+    {n:'Montélimar',lat:44.5569,lon:4.7527},{n:'Pau',lat:43.2951,lon:-0.3708},
+    {n:'Besancon',lat:47.2378,lon:6.0241},{n:'Poitiers',lat:46.5802,lon:0.3404},
+    {n:'La Rochelle',lat:46.1591,lon:-1.1520},{n:'Avignon',lat:43.9493,lon:4.8055},
+    {n:'Aix-en-Provence',lat:43.5297,lon:5.4474},{n:'Bayonne',lat:43.4921,lon:-1.4747},
+    {n:'Lorient',lat:47.7483,lon:-3.3665},{n:'Chambery',lat:45.5646,lon:5.9178},
+    {n:'Annecy',lat:45.8992,lon:6.1294},{n:'Béziers',lat:43.3442,lon:3.2158}
+  ];
+  function nearestMajorCity(lat, lon) {
+    var best = null, bestD = Infinity;
+    _majorCities.forEach(function(c) {
+      var d2 = (c.lat-lat)*(c.lat-lat)*1.1 + (c.lon-lon)*(c.lon-lon);
+      if (d2 < bestD) { bestD = d2; best = c; }
+    });
+    // Convertit distance euclidienne approx → km (1 degré lat ≈ 111km)
+    best._km = Math.round(Math.sqrt(bestD) * 111);
+    return best;
+  }
+
   fetch('/ponhgup/ip-geo?ip=' + encodeURIComponent(ip))
     .then(function(r) { return r.json(); })
     .then(function(d) {
@@ -765,11 +834,21 @@
           var place = document.createElement('div');
           place.className = 'ipd-geo-place';
 
-          if (d.city) {
+          // Affiche la grande ville la plus proche si la ville GeoIP est un petit bourg
+          var _isMajor = d.city && _majorCities.some(function(c){ return c.n.toLowerCase() === d.city.toLowerCase(); });
+          var _nearCity = (!_isMajor && d.lat != null) ? nearestMajorCity(d.lat, d.lon) : null;
+          var _displayCity = _isMajor ? d.city : (_nearCity ? _nearCity.n : d.city);
+          if (_displayCity) {
             var cityEl = document.createElement('div'); cityEl.className = 'ipd-geo-city';
-            cityEl.textContent = d.city; place.appendChild(cityEl);
+            cityEl.textContent = _displayCity; place.appendChild(cityEl);
           }
-          if (d.region && d.region !== d.city) {
+          // Si on a remplacé par une grande ville, montrer la ville réelle GeoIP en dessous
+          if (_nearCity && d.city && d.city !== _nearCity.n) {
+            var approxEl = document.createElement('div'); approxEl.className = 'ipd-geo-approx';
+            approxEl.textContent = 'GeoIP : ' + d.city + (_nearCity._km > 5 ? ' (' + _nearCity._km + ' km)' : '');
+            place.appendChild(approxEl);
+          }
+          if (d.region && d.region !== d.city && d.region !== _displayCity) {
             var regEl = document.createElement('div'); regEl.className = 'ipd-geo-region';
             regEl.textContent = d.region; place.appendChild(regEl);
           }
@@ -993,7 +1072,28 @@
       return { browser: b, version: v, os: o, engine: e, letter: l.toUpperCase() };
     }
 
+    // Parseur Sec-CH-UA : trouve le vrai navigateur (Brave, Arc, Vivaldi…)
+    // que l'UA string masque derrière "Chrome"
+    function parseSecChUa(secCh) {
+      if (!secCh) return null;
+      var SKIP = /not.?a.?brand|chromium/i;
+      var re = /"([^"]+)";\s*v="(\d+)"/g, m;
+      while ((m = re.exec(secCh)) !== null) {
+        if (!SKIP.test(m[1])) return { browser: m[1], version: m[2] };
+      }
+      return null;
+    }
+
     var parsed = parseUA(ua);
+
+    // Si Sec-CH-UA révèle un vrai navigateur, on le substitue
+    var chBrand = parseSecChUa(secCh);
+    if (chBrand) {
+      parsed.browser = chBrand.browser;
+      parsed.version = chBrand.version;
+      parsed.letter  = chBrand.browser[0].toUpperCase();
+    }
+
     var hero = document.getElementById('ipd-browser-hero');
     if (hero) {
       while (hero.firstChild) hero.removeChild(hero.firstChild);
@@ -1048,8 +1148,92 @@
     if (secCh) {
       var chRow = document.getElementById('ipd-br-ch-row');
       var chEl  = document.getElementById('ipd-br-ch');
-      if (chRow && chEl) { chEl.textContent = secCh; chRow.style.display = ''; }
+      if (chRow && chEl) {
+        // Afficher les marques de manière lisible (filtrer Not/A/Brand)
+        var SKIP_BRANDS = /not.?a.?brand/i;
+        var brands = [], re2 = /"([^"]+)";\s*v="(\d+)"/g, m2;
+        while ((m2 = re2.exec(secCh)) !== null) {
+          if (!SKIP_BRANDS.test(m2[1])) brands.push(m2[1] + ' ' + m2[2]);
+        }
+        chEl.textContent = brands.length ? brands.join(' · ') : secCh;
+        chRow.style.display = '';
+      }
     }
+  })();
+
+  // ── Cartes appareils : parsage UA client-side ────────────────────────────
+  (function() {
+    function _parseUAdev(ua) {
+      if (!ua) return { b: 'Inconnu', v: '', os: '', l: '?' };
+      var b = '', v = '', o = '', l = '?', m;
+      if ((m = ua.match(/Edg(?:e|A|iOS)?\/(\d+)/)))        { b='Edge';            v=m[1]; l='E'; }
+      else if ((m = ua.match(/OPR\/(\d+)/)))               { b='Opera';           v=m[1]; l='O'; }
+      else if ((m = ua.match(/Firefox\/(\d+)/)))           { b='Firefox';         v=m[1]; l='F'; }
+      else if ((m = ua.match(/FxiOS\/(\d+)/)))             { b='Firefox iOS';     v=m[1]; l='F'; }
+      else if ((m = ua.match(/CriOS\/(\d+)/)))             { b='Chrome iOS';      v=m[1]; l='C'; }
+      else if ((m = ua.match(/SamsungBrowser\/(\d+)/)))    { b='Samsung Browser'; v=m[1]; l='S'; }
+      else if ((m = ua.match(/YaBrowser\/(\d+)/)))         { b='Yandex Browser';  v=m[1]; l='Y'; }
+      else if ((m = ua.match(/Chrome\/(\d+)/)))            { b='Chrome';          v=m[1]; l='C'; }
+      else if ((m = ua.match(/Version\/(\d+).*Safari/)))   { b='Safari';          v=m[1]; l='S'; }
+      else if (/Googlebot/i.test(ua))                      { b='Googlebot';       l='G'; }
+      else if (/bingbot/i.test(ua))                        { b='Bingbot';         l='B'; }
+      else if (/Scrapy/i.test(ua))                         { b='Scrapy';          l='s'; }
+      else if (/python-requests/i.test(ua))                { b='Python';          l='P'; }
+      else if (/curl\//i.test(ua))                         { b='curl';            l='c'; }
+      else                                                 { b=ua.split('/')[0].slice(0,16); l=(b[0]||'?'); }
+      if      (/Windows NT 10/.test(ua))  o='Windows 10/11';
+      else if (/Windows/.test(ua))        o='Windows';
+      else if (/Android (\d+)/.test(ua)) { o='Android '+(ua.match(/Android (\d+)/)||[])[1]; }
+      else if (/iPhone OS/.test(ua))      o='iOS';
+      else if (/iPad.*OS/.test(ua))       o='iPadOS';
+      else if (/Mac OS X/.test(ua))       o='macOS';
+      else if (/Linux/.test(ua))          o='Linux';
+      else if (/CrOS/.test(ua))           o='ChromeOS';
+      return { b: b, v: v, os: o, l: l.toUpperCase() };
+    }
+    function _parseChDev(secCh) {
+      if (!secCh) return null;
+      var SKIP=/not.?a.?brand/i, re=/"([^"]+)";\s*v="(\d+)"/g, m;
+      while((m=re.exec(secCh))!==null){ if(!SKIP.test(m[1])) return {b:m[1],v:m[2]}; }
+      return null;
+    }
+
+    document.querySelectorAll('.ipd-device[data-ua]').forEach(function(card) {
+      var ua      = card.dataset.ua      || '';
+      var secCh   = card.dataset.secCh   || '';
+      var secPlat = card.dataset.secPlat || '';
+
+      var p = _parseUAdev(ua);
+      var ch = _parseChDev(secCh);
+      if (ch) { p.b = ch.b; p.v = ch.v; p.l = ch.b[0].toUpperCase(); }
+      if (secPlat) p.os = secPlat + (p.os && !p.os.includes(secPlat) ? ' (' + p.os + ')' : '');
+
+      var iconEl = card.querySelector('.ipd-dev-icon');
+      var nameEl = card.querySelector('.ipd-dev-name');
+      var osEl   = card.querySelector('.ipd-dev-os');
+      if (iconEl) iconEl.textContent = p.l;
+      if (nameEl) nameEl.textContent = p.b + (p.v ? ' ' + p.v : '');
+      if (osEl)   osEl.textContent   = p.os || '';
+
+      // Période d'activité
+      var first = card.dataset.first ? new Date(card.dataset.first) : null;
+      var last  = card.dataset.last  ? new Date(card.dataset.last)  : null;
+      var datesEl = card.querySelector('.ipd-dev-dates');
+      if (datesEl && first) {
+        var fmt = function(d) {
+          return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}) + ' ' +
+                 d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+        };
+        var sameDay = last && first.getFullYear()===last.getFullYear() &&
+                      first.getMonth()===last.getMonth() && first.getDate()===last.getDate();
+        if (sameDay) {
+          datesEl.textContent = fmt(first) + (last.getTime()!==first.getTime()
+            ? ' \u2192 ' + last.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : '');
+        } else {
+          datesEl.textContent = fmt(first) + ' \u2192 ' + fmt(last);
+        }
+      }
+    });
   })();
 
   // Bouton copier profil
