@@ -7481,7 +7481,7 @@ function getMonthlyLeaderboard(yearMonth) {
 function checkAndGrantMonthlyLeaderboardRewards() {
   const now = new Date();
   const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const ym = prevMonth.toISOString().slice(0, 7);
+  const ym = prevMonth.getFullYear() + '-' + String(prevMonth.getMonth() + 1).padStart(2, '0');
   if (db.prepare("SELECT year_month FROM monthly_leaderboard_rewards WHERE year_month = ?").get(ym)) return;
   const leaderboard = getMonthlyLeaderboard(ym);
   const rewards = [10, 5, 3];

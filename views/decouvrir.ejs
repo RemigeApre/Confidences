@@ -20,43 +20,8 @@
       var SEXE_COLOR_FULL = { femme: '#e0699f', homme: '#4a90d9', autre: '#9b59b6' };
       var hasLeaderboard = (leaderboard.femme.length || leaderboard.homme.length || leaderboard.autre.length);
     %>
+    <%# ── Filtres (gauche) ── %>
     <aside class="dc-sidebar">
-
-      <%# ── Top du mois ── %>
-      <% if (hasLeaderboard) { %>
-      <div class="dc-lb-block">
-        <div class="dc-lb-title">Top du mois</div>
-        <div class="dc-lb-month"><%= leaderboardMonth %></div>
-
-        <% ['femme','homme','autre'].forEach(function(sexe) { %>
-          <% if (!leaderboard[sexe] || !leaderboard[sexe].length) return; %>
-          <div class="dc-lb-group">
-            <div class="dc-lb-group-label" style="color:<%= SEXE_COLOR_FULL[sexe] %>"><%= SEXE_SYMBOL[sexe] %> <%= SEXE_LABEL[sexe] %></div>
-            <% leaderboard[sexe].forEach(function(m, i) { %>
-              <%
-                var _lbBg = m.themeHue
-                  ? 'hsl(' + m.themeHue + ',' + m.themeSat + '%,11%)'
-                  : 'hsl(220,10%,12%)';
-              %>
-              <a href="/profil/<%= encodeURIComponent(m.displayName) %>" class="dc-lb-row dc-lb-row--<%= RANK_MEDALS[i] %>" style="background:<%= _lbBg %>">
-                <span class="dc-lb-rank dc-lb-rank--<%= RANK_MEDALS[i] %>"><%= i + 1 %></span>
-                <span class="dc-lb-av">
-                  <% if (m.avatarThumb) { %>
-                    <img src="<%= m.avatarThumb %>" alt="" class="dc-lb-av-img" style="<%= m.avatarStyle %>" />
-                  <% } else { %>
-                    <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="28" height="28"><polygon points="24,4 44,24 24,44 4,24" fill="<%= m.profileColor || '#6b7280' %>" /></svg>
-                  <% } %>
-                </span>
-                <span class="dc-lb-name"><%= m.displayName %></span>
-                <span class="dc-lb-reward" title="Coffres du mois prochain"><%= RANK_COFFRES[i] %></span>
-              </a>
-            <% }) %>
-          </div>
-        <% }) %>
-      </div>
-      <% } %>
-
-      <%# ── Filtres ── %>
       <div class="dc-filter-section">
         <span class="dc-filter-label">Sexe</span>
         <div class="dc-filter-btns">
@@ -84,6 +49,46 @@
         </div>
       </div>
     </aside>
+
+    <%# ── Leaderboard (droite) ── %>
+    <% if (hasLeaderboard) { %>
+    <aside class="dc-lb-sidebar">
+      <div class="dc-lb-hd">
+        <span class="dc-lb-hd-title">Top du mois</span>
+        <span class="dc-lb-hd-month"><%= leaderboardMonth %></span>
+      </div>
+      <div class="dc-lb-note">Coffres distribu&eacute;s fin de mois</div>
+
+      <% ['femme','homme','autre'].forEach(function(sexe) { %>
+        <% if (!leaderboard[sexe] || !leaderboard[sexe].length) return; %>
+        <div class="dc-lb-group">
+          <div class="dc-lb-group-label" style="color:<%= SEXE_COLOR_FULL[sexe] %>"><%= SEXE_SYMBOL[sexe] %>&nbsp;<%= SEXE_LABEL[sexe] %></div>
+          <% leaderboard[sexe].forEach(function(m, i) { %>
+            <%
+              var _lbBg = m.themeHue
+                ? 'hsl(' + m.themeHue + ',' + m.themeSat + '%,11%)'
+                : 'hsl(220,10%,12%)';
+            %>
+            <a href="/profil/<%= encodeURIComponent(m.displayName) %>" class="dc-lb-row dc-lb-row--<%= RANK_MEDALS[i] %>" style="background:<%= _lbBg %>">
+              <span class="dc-lb-rank dc-lb-rank--<%= RANK_MEDALS[i] %>"><%= i === 0 ? '&#9733;' : (i + 1) %></span>
+              <span class="dc-lb-av">
+                <% if (m.avatarThumb) { %>
+                  <img src="<%= m.avatarThumb %>" alt="" class="dc-lb-av-img" style="<%= m.avatarStyle %>" />
+                <% } else { %>
+                  <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="24,4 44,24 24,44 4,24" fill="<%= m.profileColor || '#6b7280' %>" /></svg>
+                <% } %>
+              </span>
+              <span class="dc-lb-info">
+                <span class="dc-lb-name"><%= m.displayName %></span>
+                <span class="dc-lb-score"><%= m.score %> actions</span>
+              </span>
+              <span class="dc-lb-reward"><%= RANK_COFFRES[i] %> <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" width="11" height="11"><circle cx="10" cy="10" r="9" fill="hsl(44,95%,55%)" stroke="hsl(44,70%,35%)" stroke-width="1.5"/><text x="10" y="14.5" text-anchor="middle" font-size="10" font-weight="bold" fill="hsl(44,40%,20%)">P</text></svg></span>
+            </a>
+          <% }) %>
+        </div>
+      <% }) %>
+    </aside>
+    <% } %>
 
     <%# ── Contenu principal (grille + pagination) ── %>
     <div class="dc-main">
@@ -213,7 +218,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="<%= nonce %>">
 (function() {
   var overlay  = document.getElementById('dc-popup-overlay');
   var popup    = document.getElementById('dc-popup');
