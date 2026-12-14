@@ -8803,6 +8803,14 @@ module.exports = {
   createAdminNotif,
   listUnreadAdminNotifs,
   markAdminNotifsRead,
+  insertProfileBanner,
+  listProfileBanners,
+  getProfileBanner,
+  setProfileBannerRarity,
+  setProfileBannerTitle,
+  setProfileBannerHeight,
+  setProfileBannerLootboxExcluded,
+  deleteProfileBannerById,
 };
 
 // ── Nouvelles ──────────────────────────────────────────────────────────────
@@ -9112,4 +9120,80 @@ function markSectionIntroSeen(userId, section) {
   if (!seen.includes(section)) seen.push(section);
   db.prepare('UPDATE users SET section_intros_seen = ? WHERE id = ?').run(JSON.stringify(seen), userId);
   return true;
+}
+
+// ── Bannières profil (item type distinct des images de galerie) ─────────────
+db.exec(`
+  CREATE TABLE IF NOT EXISTS profile_banners (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    title          TEXT    NOT NULL DEFAULT '',
+    rarity         TEXT    NOT NULL DEFAULT 'common',
+    image_path     TEXT    NOT NULL DEFAULT '',
+    display_height INTEGER NOT NULL DEFAULT 160,
+    lootbox_excluded INTEGER NOT NULL DEFAULT 0,
+    created_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+  )
+`);
+
+function insertProfileBanner({ title, rarity, imagePath, displayHeight }) {
+  const info = db.prepare(
+    `INSERT INTO profile_banners (title, rarity, image_path, display_height) VALUES (?, ?, ?, ?)`
+  ).run(title || '', rarity || 'common', imagePath || '', displayHeight || 160);
+  return info.lastInsertRowid;
+}
+
+function listProfileBanners() {
+  return db.prepare('SELECT * FROM profile_banners ORDER BY created_at DESC').all().map(r => ({
+    id: r.id,
+    title: r.title,
+    rarity: r.rarity,
+    imagePath: r.image_path,
+    displayHeight: r.display_height,
+    lootboxExcluded: r.lootbox_excluded !== 0,
+    createdAt: r.created_at,
+  }));
+}
+
+function getProfileBanner(id) {
+  const r = db.prepare('SELECT * FROM profile_banners WHERE id = ?').get(id);
+  if (!r) return null;
+  return {
+    id: r.id,
+    title: r.title,
+    rarity: r.rarity,
+    imagePath: r.image_path,
+    displayHeight: r.display_height,
+    lootboxExcluded: r.lootbox_excluded !== 0,
+    createdAt: r.created_at,
+  };
+}
+
+function setProfileBannerRarity(id, rarity) {
+  const VALID = ['common','rare','epic','legendary','mythic'];
+  if (!VALID.includes(rarity)) return false;
+  db.prepare('UPDATE profile_banners SET rarity = ? WHERE id = ?').run(rarity, id);
+  return true;
+}
+
+function setProfileBannerTitle(id, title) {
+  db.prepare('UPDATE profile_banners SET title = ? WHERE id = ?').run(title || '', id);
+  return true;
+}
+
+function setProfileBannerHeight(id, height) {
+  const h = Math.max(80, Math.min(400, parseInt(height, 10) || 160));
+  db.prepare('UPDATE profile_banners SET display_height = ? WHERE id = ?').run(h, id);
+  return true;
+}
+
+function setProfileBannerLootboxExcluded(id, excluded) {
+  db.prepare('UPDATE profile_banners SET lootbox_excluded = ? WHERE id = ?').run(excluded ? 1 : 0, id);
+  return true;
+}
+
+function deleteProfileBannerById(id) {
+  const row = db.prepare('SELECT image_path FROM profile_banners WHERE id = ?').get(id);
+  if (!row) return false;
+  db.prepare('DELETE FROM profile_banners WHERE id = ?').run(id);
+  return { imagePath: row.image_path };
 }

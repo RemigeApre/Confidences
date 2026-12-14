@@ -339,6 +339,44 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
       </div>
     </div>
 
+    <div class="rec-filters-panel" data-filters-section="bannieres">
+      <p class="rec-filters-sidebar-label">Filtrer par rareté</p>
+      <select id="banner-filter-sel" class="admin-filter-select">
+        <option value="all">Toutes raretés</option>
+        <option value="common">Commun</option>
+        <option value="rare">Rare</option>
+        <option value="epic">Épique</option>
+        <option value="legendary">Légendaire</option>
+        <option value="mythic">Mythique</option>
+      </select>
+      <p class="rec-filters-sidebar-label">Ajouter une bannière</p>
+      <form id="banner-upload-form" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:.45rem">
+        <input type="file" id="banner-file-input" name="image" accept="image/*" required
+          style="font-size:.75rem;color:#94a3b8;background:#0f172a;border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:.3rem .4rem;cursor:pointer;width:100%;box-sizing:border-box">
+        <input type="text" id="banner-title-input" name="title" placeholder="Titre (optionnel)"
+          style="background:#0f172a;border:1px solid rgba(255,255,255,.18);color:#f1f5f9;border-radius:5px;padding:.3rem .5rem;font-size:.78rem;outline:none;width:100%;box-sizing:border-box">
+        <select id="banner-rarity-input" name="rarity"
+          style="background:#0f172a;border:1px solid rgba(255,255,255,.18);color:#f1f5f9;border-radius:5px;padding:.3rem .5rem;font-size:.78rem;width:100%;box-sizing:border-box">
+          <option value="common">Commun</option>
+          <option value="rare">Rare</option>
+          <option value="epic">Épique</option>
+          <option value="legendary">Légendaire</option>
+          <option value="mythic">Mythique</option>
+        </select>
+        <div style="display:flex;align-items:center;gap:.45rem">
+          <label style="font-size:.72rem;color:#64748b;white-space:nowrap">Hauteur</label>
+          <input type="number" id="banner-height-input" name="displayHeight" value="160" min="80" max="400" step="10"
+            style="background:#0f172a;border:1px solid rgba(255,255,255,.18);color:#f1f5f9;border-radius:5px;padding:.28rem .4rem;font-size:.78rem;width:70px;text-align:center">
+          <span style="font-size:.72rem;color:#64748b">px</span>
+        </div>
+        <button type="submit" id="banner-upload-btn"
+          style="background:#a78bfa;border:none;color:#0f172a;border-radius:6px;padding:.38rem .7rem;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .12s">
+          Ajouter
+        </button>
+        <p id="banner-upload-status" style="font-size:.72rem;height:.9em;color:#4ade80">&nbsp;</p>
+      </form>
+    </div>
+
     <div class="rec-filters-panel" data-filters-section="cartes">
       <div class="rec-filters-sub-panel active" data-filters-sub="cards">
         <p class="rec-filters-sidebar-label">Rareté</p>
@@ -476,6 +514,25 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
             <span style="color:#94a3b8">Toujours dispo</span>
           </span>
           <% } %>
+        </div>
+      </div>
+
+      <%/* Bannières card */%>
+      <div class="obj-home-card">
+        <div class="obj-home-card-header">
+          <span class="obj-home-card-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 12h4"/><path d="M8 12h.01"/></svg></span>
+          <span class="obj-home-card-title">Bannières</span>
+          <span class="obj-home-card-total"><%= (banners || []).length %> au total</span>
+          <button class="obj-home-goto js-goto-section" data-section="bannieres">&#8594; Gérer</button>
+        </div>
+        <div class="obj-home-rarities">
+          <% rarityList.forEach(function(r) { %>
+          <span class="obj-rarity-chip" data-rarity="<%= r %>">
+            <span class="obj-rarity-chip-dot"></span>
+            <strong><%= bannerStats[r] || 0 %></strong>
+            <span style="color:#94a3b8"><%= rarityLabels[r] %></span>
+          </span>
+          <% }) %>
         </div>
       </div>
 
@@ -665,6 +722,87 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
         </div>
         <% }); %>
       </div>
+    </div>
+
+    <%/* ── Bannières ── */%>
+    <div class="obj-section" data-section="bannieres">
+
+      <% if (!(banners || []).length) { %>
+        <p style="color:#475569;font-size:.88rem;margin-top:1rem">Aucune bannière. Utilisez le formulaire à gauche pour en ajouter une.</p>
+      <% } else { %>
+      <div id="banner-grid" style="display:flex;flex-direction:column;gap:1.25rem">
+        <% (banners || []).forEach(function(bn) { %>
+        <%
+          var bnRarityColor = bn.rarity === 'mythic' ? '#f87171' : bn.rarity === 'legendary' ? '#fbbf24' : bn.rarity === 'epic' ? '#a78bfa' : bn.rarity === 'rare' ? '#60a5fa' : '#94a3b8';
+        %>
+        <div class="banner-admin-card" data-banner-id="<%= bn.id %>" data-rarity="<%= bn.rarity %>"
+          style="background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden">
+
+          <%/* Ligne info + contrôles */%>
+          <div style="display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:.5rem;flex:1;min-width:200px">
+              <span style="font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:<%= bnRarityColor %>;border:1.5px solid <%= bnRarityColor %>;border-radius:4px;padding:.1rem .4rem"><%= bn.rarity %></span>
+              <input type="text" class="js-banner-title" data-banner-id="<%= bn.id %>" value="<%= bn.title || '' %>" placeholder="Titre…"
+                style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#f1f5f9;border-radius:5px;padding:.28rem .5rem;font-size:.82rem;outline:none;font-family:inherit;flex:1;min-width:0">
+            </div>
+            <div style="display:flex;align-items:center;gap:.45rem;flex-shrink:0">
+              <label style="font-size:.72rem;color:#64748b;white-space:nowrap">Hauteur</label>
+              <input type="range" class="js-banner-height-slider" data-banner-id="<%= bn.id %>"
+                min="80" max="400" step="10" value="<%= bn.displayHeight %>"
+                style="width:90px;accent-color:#a78bfa;cursor:pointer">
+              <span class="js-banner-height-label" style="font-size:.78rem;color:#94a3b8;min-width:36px;text-align:right"><%= bn.displayHeight %>px</span>
+            </div>
+            <select class="js-banner-rarity" data-banner-id="<%= bn.id %>"
+              style="background:#1e293b;border:1.5px solid <%= bnRarityColor %>;color:<%= bnRarityColor %>;border-radius:6px;padding:.28rem .5rem;font-size:.75rem;font-weight:700;text-transform:uppercase;cursor:pointer;outline:none">
+              <% ['common','rare','epic','legendary','mythic'].forEach(function(r) { %>
+                <option value="<%= r %>"<%= bn.rarity === r ? ' selected' : '' %>><%= { common:'Commun', rare:'Rare', epic:'Épique', legendary:'Légendaire', mythic:'Mythique' }[r] %></option>
+              <% }) %>
+            </select>
+            <button class="js-banner-delete" data-banner-id="<%= bn.id %>"
+              style="background:none;border:none;color:#f87171;cursor:pointer;padding:.2rem;line-height:0;flex-shrink:0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
+            <span class="js-banner-save-status" style="font-size:.72rem;min-width:60px;color:#4ade80">&nbsp;</span>
+          </div>
+
+          <%/* Double aperçu */%>
+          <div style="display:flex;gap:1rem;padding:0 1rem 1rem;flex-wrap:wrap;align-items:flex-start">
+
+            <%/* Aperçu format carte user (dc-card) */%>
+            <div style="display:flex;flex-direction:column;gap:.35rem;flex-shrink:0">
+              <span style="font-size:.65rem;color:#475569;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Carte membre</span>
+              <div style="position:relative;width:160px;min-height:180px;border-radius:10px;overflow:hidden;background:#1a2235;border:1px solid rgba(255,255,255,.1)">
+                <% if (bn.imagePath) { %>
+                  <img src="<%= bn.imagePath %>" alt="" aria-hidden="true"
+                    style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35">
+                <% } %>
+                <div style="position:relative;z-index:1;padding:.75rem .6rem;display:flex;flex-direction:column;align-items:center;gap:.45rem">
+                  <div style="width:52px;height:52px;border-radius:9px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.18)"></div>
+                  <div style="font-size:.8rem;font-weight:700;color:#f1f5f9">Prénom N.</div>
+                  <div style="display:flex;gap:.25rem;flex-wrap:wrap;justify-content:center">
+                    <span style="font-size:.65rem;padding:.15rem .4rem;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#94a3b8">badge</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <%/* Aperçu format bandeau profil */%>
+            <div style="display:flex;flex-direction:column;gap:.35rem;flex:1;min-width:200px">
+              <span style="font-size:.65rem;color:#475569;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Bandeau profil</span>
+              <div class="js-banner-preview-strip" data-banner-id="<%= bn.id %>"
+                style="width:100%;border-radius:8px;overflow:hidden;background:#0f172a;position:relative;height:<%= bn.displayHeight %>px;max-height:300px">
+                <% if (bn.imagePath) { %>
+                  <img src="<%= bn.imagePath %>" alt="" aria-hidden="true"
+                    style="width:100%;height:100%;object-fit:cover;display:block">
+                <% } %>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <% }) %>
+      </div>
+      <% } %>
     </div>
 
     <%/* ── Cartes (Codex + Personnages + Classeurs fusionnés : même principe,
@@ -1085,7 +1223,7 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   // ici on se contente d'afficher la bonne section et de suivre le hash.
   var recNavLinks = document.querySelectorAll('#adm-nav .adm-si[data-rec-tab]');
   var sections = document.querySelectorAll('.obj-section[data-section]');
-  var VALID = ['accueil','images','charms','themes','cartes'];
+  var VALID = ['accueil','images','charms','themes','cartes','bannieres'];
 
   // Volet de filtres fixe : une section par clé, masqué pour "accueil" (pas de filtre).
   var filtersSidebar = document.getElementById('recFiltersSidebar');
@@ -2356,5 +2494,156 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
 })();
 </script>
 
+
+<!-- ── Bannières JS ── -->
+<script nonce="<%= nonce %>">
+(function() {
+
+  // ── Filtre par rareté ──
+  var filterSel = document.getElementById('banner-filter-sel');
+  filterSel && filterSel.addEventListener('change', function() {
+    var val = filterSel.value;
+    document.querySelectorAll('.banner-admin-card').forEach(function(card) {
+      card.style.display = (val === 'all' || card.dataset.rarity === val) ? '' : 'none';
+    });
+  });
+
+  // ── Upload form ──
+  var uploadForm   = document.getElementById('banner-upload-form');
+  var uploadStatus = document.getElementById('banner-upload-status');
+  var uploadBtn    = document.getElementById('banner-upload-btn');
+
+  uploadForm && uploadForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var fileInput = document.getElementById('banner-file-input');
+    if (!fileInput.files.length) return;
+    uploadBtn.disabled = true;
+    uploadStatus.textContent = 'Envoi…'; uploadStatus.style.color = '#94a3b8';
+    var fd = new FormData(uploadForm);
+    try {
+      var r = await fetch('/ponhgup/recompenses/banners', { method: 'POST', body: fd });
+      var d = await r.json();
+      if (d.ok) {
+        uploadStatus.textContent = 'Ajouté !'; uploadStatus.style.color = '#4ade80';
+        setTimeout(function() { location.reload(); }, 700);
+      } else {
+        uploadStatus.textContent = d.error || 'Erreur'; uploadStatus.style.color = '#f87171';
+        uploadBtn.disabled = false;
+      }
+    } catch(_) {
+      uploadStatus.textContent = 'Erreur réseau'; uploadStatus.style.color = '#f87171';
+      uploadBtn.disabled = false;
+    }
+  });
+
+  // ── Rareté ──
+  var _rarityColors = { common:'#94a3b8', rare:'#60a5fa', epic:'#a78bfa', legendary:'#fbbf24', mythic:'#f87171' };
+  document.querySelectorAll('.js-banner-rarity').forEach(function(sel) {
+    sel.addEventListener('change', async function() {
+      var id = sel.dataset.bannerId;
+      var rarity = sel.value;
+      var color = _rarityColors[rarity] || '#94a3b8';
+      sel.style.borderColor = color; sel.style.color = color;
+      var card = sel.closest('.banner-admin-card');
+      if (card) card.dataset.rarity = rarity;
+      var badge = card && card.querySelector('[style*="text-transform:uppercase"]');
+      if (badge) { badge.style.color = color; badge.style.borderColor = color; badge.textContent = rarity; }
+      var statusEl = card && card.querySelector('.js-banner-save-status');
+      if (statusEl) { statusEl.textContent = '…'; statusEl.style.color = '#94a3b8'; }
+      try {
+        var r = await fetch('/ponhgup/recompenses/banners/' + id + '/rarity', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rarity }),
+        });
+        var d = await r.json();
+        if (statusEl) {
+          statusEl.textContent = d.ok ? '\u2713' : '\u2717';
+          statusEl.style.color = d.ok ? '#4ade80' : '#f87171';
+          setTimeout(function() { if (statusEl) statusEl.textContent = '\u00a0'; }, 1800);
+        }
+      } catch(_) { if (statusEl) { statusEl.textContent = '\u2717'; statusEl.style.color = '#f87171'; } }
+    });
+  });
+
+  // ── Titre ──
+  var _titleTimers = {};
+  document.querySelectorAll('.js-banner-title').forEach(function(inp) {
+    inp.addEventListener('input', function() {
+      var id = inp.dataset.bannerId;
+      var card = inp.closest('.banner-admin-card');
+      var statusEl = card && card.querySelector('.js-banner-save-status');
+      clearTimeout(_titleTimers[id]);
+      if (statusEl) { statusEl.textContent = '…'; statusEl.style.color = '#94a3b8'; }
+      _titleTimers[id] = setTimeout(async function() {
+        try {
+          var r = await fetch('/ponhgup/recompenses/banners/' + id + '/title', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: inp.value }),
+          });
+          var d = await r.json();
+          if (statusEl) {
+            statusEl.textContent = d.ok ? '\u2713' : '\u2717';
+            statusEl.style.color = d.ok ? '#4ade80' : '#f87171';
+            setTimeout(function() { if (statusEl) statusEl.textContent = '\u00a0'; }, 1800);
+          }
+        } catch(_) { if (statusEl) { statusEl.textContent = '\u2717'; statusEl.style.color = '#f87171'; } }
+      }, 700);
+    });
+  });
+
+  // ── Hauteur (slider) ──
+  var _heightTimers = {};
+  document.querySelectorAll('.js-banner-height-slider').forEach(function(slider) {
+    var id = slider.dataset.bannerId;
+    var card = slider.closest('.banner-admin-card');
+    var label = card && card.querySelector('.js-banner-height-label');
+    var strip = card && card.querySelector('.js-banner-preview-strip');
+    var statusEl = card && card.querySelector('.js-banner-save-status');
+
+    slider.addEventListener('input', function() {
+      var h = slider.value;
+      if (label) label.textContent = h + 'px';
+      if (strip) strip.style.height = h + 'px';
+    });
+
+    slider.addEventListener('change', function() {
+      var h = parseInt(slider.value, 10);
+      clearTimeout(_heightTimers[id]);
+      if (statusEl) { statusEl.textContent = '…'; statusEl.style.color = '#94a3b8'; }
+      _heightTimers[id] = setTimeout(async function() {
+        try {
+          var r = await fetch('/ponhgup/recompenses/banners/' + id + '/height', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ height: h }),
+          });
+          var d = await r.json();
+          if (statusEl) {
+            statusEl.textContent = d.ok ? '\u2713 ' + (d.displayHeight || h) + 'px' : '\u2717';
+            statusEl.style.color = d.ok ? '#4ade80' : '#f87171';
+            setTimeout(function() { if (statusEl) statusEl.textContent = '\u00a0'; }, 2000);
+          }
+        } catch(_) { if (statusEl) { statusEl.textContent = '\u2717'; statusEl.style.color = '#f87171'; } }
+      }, 500);
+    });
+  });
+
+  // ── Suppression ──
+  document.querySelectorAll('.js-banner-delete').forEach(function(btn) {
+    btn.addEventListener('click', async function() {
+      if (!confirm('Supprimer cette bannière ? L\'action est irréversible.')) return;
+      var id = btn.dataset.bannerId;
+      try {
+        var r = await fetch('/ponhgup/recompenses/banners/' + id, { method: 'DELETE' });
+        var d = await r.json();
+        if (d.ok) {
+          var card = btn.closest('.banner-admin-card');
+          if (card) card.remove();
+        } else { alert('Erreur lors de la suppression.'); }
+      } catch(_) { alert('Erreur réseau.'); }
+    });
+  });
+
+})();
+</script>
 
 <%- include('partials/foot') %>

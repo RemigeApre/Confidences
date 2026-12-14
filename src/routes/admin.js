@@ -165,6 +165,14 @@ const {
   markAdminNotifsRead,
   listAdminUsers,
   setAdminContactVisible,
+  insertProfileBanner,
+  listProfileBanners,
+  getProfileBanner,
+  setProfileBannerRarity,
+  setProfileBannerTitle,
+  setProfileBannerHeight,
+  setProfileBannerLootboxExcluded,
+  deleteProfileBannerById,
   db: _db,
 } = require("../db");
 const { verifyLogin, requireAdmin, tokenForUser } = require("../auth");
@@ -176,6 +184,7 @@ const { slugify, computeScores, flattenItemsRaw } = require("../scoring");
 const multer = require("multer");
 const os = require("os");
 const { sanitizeUpload } = require("../strip-exif");
+const { generateThumb } = require("../thumbs");
 const { generateSecret, totpVerify, totpUri } = require("../totp");
 const { execFile } = require("child_process");
 
@@ -218,6 +227,23 @@ const coverUpload = multer({
     },
   }),
   limits: { fileSize: 8 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    cb(null, /image\/(jpeg|png|gif|webp)/.test(file.mimetype));
+  },
+});
+
+const bannersDir = path.join(__dirname, "..", "..", "data", "uploads", "banners");
+fs.mkdirSync(bannersDir, { recursive: true });
+
+const bannerUpload = multer({
+  storage: multer.diskStorage({
+    destination: bannersDir,
+    filename: (_req, file, cb) => {
+      const ext = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" }[file.mimetype] || ".jpg";
+      cb(null, `banner-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+    },
+  }),
+  limits: { fileSize: 20 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     cb(null, /image\/(jpeg|png|gif|webp)/.test(file.mimetype));
   },
@@ -1405,7 +1431,7 @@ function buildAdminRouter(config) {
   router.get("/recompenses", requireAdmin, (req, res) => {
     const lootboxConfig = getLootboxConfig();
     const charms = listCharms();
-    const section = ['accueil', 'images', 'charms', 'themes', 'config'].includes(req.query.section) ? req.query.section : 'accueil';
+    const section = ['accueil', 'images', 'charms', 'themes', 'config', 'bannieres'].includes(req.query.section) ? req.query.section : 'accueil';
     const images = listGalleryImages().map(img => {
       const imagePaths = img.imagePaths || [];
       return { id: img.id, title: img.title || '', rarity: img.rarity || 'common', thumb: imagePaths[0] || null, lootboxExcluded: img.lootboxExcluded };
@@ -1421,7 +1447,9 @@ function buildAdminRouter(config) {
     const personnageCards = listProtagonistesForCards();
     const personnageCardStatsByRarity = Object.fromEntries(rarities.map(r => [r, personnageCards.filter(c => c.cardRarity === r).length]));
     const classeurs = listClasseurs();
-    res.render("admin-recompenses", { config, lootboxConfig, charms, section, images, themeDefs: THEME_DEFINITIONS, imageStats, charmStats, themeStats, themeAlways, wikiCards, cardStats, cardStatsByRarity, personnageCards, personnageCardStatsByRarity, passifs: PASSIFS, actionEffets: ACTION_EFFETS, classeurs });
+    const banners = listProfileBanners();
+    const bannerStats = Object.fromEntries(rarities.map(r => [r, banners.filter(b => b.rarity === r).length]));
+    res.render("admin-recompenses", { config, lootboxConfig, charms, section, images, themeDefs: THEME_DEFINITIONS, imageStats, charmStats, themeStats, themeAlways, wikiCards, cardStats, cardStatsByRarity, personnageCards, personnageCardStatsByRarity, passifs: PASSIFS, actionEffets: ACTION_EFFETS, classeurs, banners, bannerStats });
   });
 
   router.post("/recompenses/config", requireAdmin, express.urlencoded({ extended: false }), (req, res) => {
@@ -1528,6 +1556,58 @@ function buildAdminRouter(config) {
     if (!user) return res.json({ ok: false, error: 'utilisateur_introuvable' });
     grantGiftLootbox(targetUserId, { type: 'coins', amount });
     res.json({ ok: true, username: user.username || user.display_name || String(targetUserId) });
+  });
+
+  // ── Bannières profil ─────────────────────────────────────────────────────
+  router.post("/recompenses/banners", requireAdmin, bannerUpload.single("image"), async (req, res) => {
+    if (!req.file) return res.json({ ok: false, error: 'no_file' });
+    try {
+      await sanitizeUpload(req.file);
+    } catch (_) {
+      return res.json({ ok: false, error: 'fichier_invalide' });
+    }
+    const urlPath = `/uploads/banners/${req.file.filename}`;
+    generateThumb(urlPath).catch(() => {});
+    const { title = '', rarity = 'common', displayHeight = 160 } = req.body;
+    const id = insertProfileBanner({ title, rarity, imagePath: urlPath, displayHeight: parseInt(displayHeight, 10) || 160 });
+    const banner = getProfileBanner(id);
+    res.json({ ok: true, banner });
+  });
+
+  router.post("/recompenses/banners/:id/rarity", requireAdmin, express.json(), (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const { rarity } = req.body;
+    const ok = setProfileBannerRarity(id, rarity);
+    res.json({ ok });
+  });
+
+  router.post("/recompenses/banners/:id/title", requireAdmin, express.json(), (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const { title } = req.body;
+    const ok = setProfileBannerTitle(id, title);
+    res.json({ ok });
+  });
+
+  router.post("/recompenses/banners/:id/height", requireAdmin, express.json(), (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const { height } = req.body;
+    const ok = setProfileBannerHeight(id, height);
+    const banner = getProfileBanner(id);
+    res.json({ ok, displayHeight: banner ? banner.displayHeight : null });
+  });
+
+  router.delete("/recompenses/banners/:id", requireAdmin, (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const result = deleteProfileBannerById(id);
+    if (!result) return res.json({ ok: false, error: 'not_found' });
+    // Delete image file + thumb
+    if (result.imagePath) {
+      const diskPath = path.join(__dirname, "..", "..", "data", result.imagePath.replace(/^\/+/, ''));
+      try { fs.unlinkSync(diskPath); } catch (_) {}
+      const thumbPath = diskPath.replace(/\.[a-zA-Z0-9]+$/, '-thumb.webp');
+      try { fs.unlinkSync(thumbPath); } catch (_) {}
+    }
+    res.json({ ok: true });
   });
 
   // ── Suppression en masse images ────────────────────────────────────────────
