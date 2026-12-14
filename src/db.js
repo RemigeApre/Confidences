@@ -8824,6 +8824,7 @@ module.exports = {
   setProfileBannerRarity,
   setProfileBannerTitle,
   setProfileBannerHeight,
+  setProfileBannerPan,
   setProfileBannerLootboxExcluded,
   deleteProfileBannerById,
 };
@@ -9150,6 +9151,9 @@ db.exec(`
   )
 `);
 
+try { db.exec("ALTER TABLE profile_banners ADD COLUMN pan_x REAL NOT NULL DEFAULT 0.5"); } catch (_) {}
+try { db.exec("ALTER TABLE profile_banners ADD COLUMN pan_y REAL NOT NULL DEFAULT 0.5"); } catch (_) {}
+
 function insertProfileBanner({ title, rarity, imagePath, displayHeight }) {
   const info = db.prepare(
     `INSERT INTO profile_banners (title, rarity, image_path, display_height) VALUES (?, ?, ?, ?)`
@@ -9157,30 +9161,35 @@ function insertProfileBanner({ title, rarity, imagePath, displayHeight }) {
   return info.lastInsertRowid;
 }
 
-function listProfileBanners() {
-  return db.prepare('SELECT * FROM profile_banners ORDER BY created_at DESC').all().map(r => ({
-    id: r.id,
-    title: r.title,
-    rarity: r.rarity,
-    imagePath: r.image_path,
-    displayHeight: r.display_height,
-    lootboxExcluded: r.lootbox_excluded !== 0,
-    createdAt: r.created_at,
-  }));
-}
-
-function getProfileBanner(id) {
-  const r = db.prepare('SELECT * FROM profile_banners WHERE id = ?').get(id);
-  if (!r) return null;
+function rowToProfileBanner(r) {
   return {
     id: r.id,
     title: r.title,
     rarity: r.rarity,
     imagePath: r.image_path,
     displayHeight: r.display_height,
+    panX: typeof r.pan_x === 'number' ? r.pan_x : 0.5,
+    panY: typeof r.pan_y === 'number' ? r.pan_y : 0.5,
     lootboxExcluded: r.lootbox_excluded !== 0,
     createdAt: r.created_at,
   };
+}
+
+function listProfileBanners() {
+  return db.prepare('SELECT * FROM profile_banners ORDER BY created_at DESC').all().map(rowToProfileBanner);
+}
+
+function getProfileBanner(id) {
+  const r = db.prepare('SELECT * FROM profile_banners WHERE id = ?').get(id);
+  if (!r) return null;
+  return rowToProfileBanner(r);
+}
+
+function setProfileBannerPan(id, panX, panY) {
+  const px = Math.max(0, Math.min(1, typeof panX === 'number' ? panX : 0.5));
+  const py = Math.max(0, Math.min(1, typeof panY === 'number' ? panY : 0.5));
+  db.prepare('UPDATE profile_banners SET pan_x = ?, pan_y = ? WHERE id = ?').run(px, py, id);
+  return true;
 }
 
 function setProfileBannerRarity(id, rarity) {

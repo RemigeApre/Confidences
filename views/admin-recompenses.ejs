@@ -354,9 +354,9 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
         <option value="legendary">Légendaire</option>
         <option value="mythic">Mythique</option>
       </select>
-      <p class="rec-filters-sidebar-label">Ajouter une bannière</p>
+      <p class="rec-filters-sidebar-label">Ajouter des bannières</p>
       <form id="banner-upload-form" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:.45rem">
-        <input type="file" id="banner-file-input" name="image" accept="image/*" required
+        <input type="file" id="banner-file-input" name="images" accept="image/*" required multiple
           style="font-size:.75rem;color:#94a3b8;background:#0f172a;border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:.3rem .4rem;cursor:pointer;width:100%;box-sizing:border-box">
         <input type="text" id="banner-title-input" name="title" placeholder="Titre (optionnel)"
           style="background:#0f172a;border:1px solid rgba(255,255,255,.18);color:#f1f5f9;border-radius:5px;padding:.3rem .5rem;font-size:.78rem;outline:none;width:100%;box-sizing:border-box">
@@ -368,18 +368,16 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
           <option value="legendary">Légendaire</option>
           <option value="mythic">Mythique</option>
         </select>
-        <div style="display:flex;align-items:center;gap:.45rem">
-          <label style="font-size:.72rem;color:#64748b;white-space:nowrap">Hauteur</label>
-          <input type="number" id="banner-height-input" name="displayHeight" value="160" min="80" max="400" step="10"
-            style="background:#0f172a;border:1px solid rgba(255,255,255,.18);color:#f1f5f9;border-radius:5px;padding:.28rem .4rem;font-size:.78rem;width:70px;text-align:center">
-          <span style="font-size:.72rem;color:#64748b">px</span>
-        </div>
         <button type="submit" id="banner-upload-btn"
           style="background:#a78bfa;border:none;color:#0f172a;border-radius:6px;padding:.38rem .7rem;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .12s">
           Ajouter
         </button>
         <p id="banner-upload-status" style="font-size:.72rem;height:.9em;color:#4ade80">&nbsp;</p>
       </form>
+      <p class="rec-filters-sidebar-label" style="margin-top:1rem">Depuis la galerie</p>
+      <button id="banner-picker-open-btn-2" style="background:rgba(167,139,250,.15);border:1.5px solid rgba(167,139,250,.4);color:#a78bfa;border-radius:7px;padding:.38rem .7rem;font-size:.8rem;font-weight:700;cursor:pointer;width:100%;box-sizing:border-box;transition:background .12s">
+        Ouvrir le picker galerie
+      </button>
     </div>
 
     <div class="rec-filters-panel" data-filters-section="cartes">
@@ -750,13 +748,6 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
               <input type="text" class="js-banner-title" data-banner-id="<%= bn.id %>" value="<%= bn.title || '' %>" placeholder="Titre…"
                 style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#f1f5f9;border-radius:5px;padding:.28rem .5rem;font-size:.82rem;outline:none;font-family:inherit;flex:1;min-width:0">
             </div>
-            <div style="display:flex;align-items:center;gap:.45rem;flex-shrink:0">
-              <label style="font-size:.72rem;color:#64748b;white-space:nowrap">Hauteur</label>
-              <input type="range" class="js-banner-height-slider" data-banner-id="<%= bn.id %>"
-                min="80" max="400" step="10" value="<%= bn.displayHeight %>"
-                style="width:90px;accent-color:#a78bfa;cursor:pointer">
-              <span class="js-banner-height-label" style="font-size:.78rem;color:#94a3b8;min-width:36px;text-align:right"><%= bn.displayHeight %>px</span>
-            </div>
             <select class="js-banner-rarity" data-banner-id="<%= bn.id %>"
               style="background:#1e293b;border:1.5px solid <%= bnRarityColor %>;color:<%= bnRarityColor %>;border-radius:6px;padding:.28rem .5rem;font-size:.75rem;font-weight:700;text-transform:uppercase;cursor:pointer;outline:none">
               <% ['common','rare','epic','legendary','mythic'].forEach(function(r) { %>
@@ -791,14 +782,15 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
               </div>
             </div>
 
-            <%/* Aperçu format bandeau profil */%>
+            <%/* Aperçu format bandeau profil (draggable pour recadrer) */%>
             <div style="display:flex;flex-direction:column;gap:.35rem;flex:1;min-width:200px">
-              <span style="font-size:.65rem;color:#475569;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Bandeau profil</span>
+              <span style="font-size:.65rem;color:#475569;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Bandeau profil &mdash; <span style="font-weight:400;text-transform:none;letter-spacing:0">glisser pour recadrer</span></span>
               <div class="js-banner-preview-strip" data-banner-id="<%= bn.id %>"
-                style="width:100%;border-radius:8px;overflow:hidden;background:#0f172a;position:relative;height:<%= bn.displayHeight %>px;max-height:300px">
+                data-pan-x="<%= bn.panX != null ? bn.panX : 0.5 %>" data-pan-y="<%= bn.panY != null ? bn.panY : 0.5 %>"
+                style="width:100%;border-radius:8px;overflow:hidden;background:#0f172a;position:relative;height:160px;cursor:grab;user-select:none">
                 <% if (bn.imagePath) { %>
                   <img src="<%= bn.imagePath %>" alt="" aria-hidden="true"
-                    style="width:100%;height:100%;object-fit:cover;display:block">
+                    style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;object-position:<%= ((bn.panX != null ? bn.panX : 0.5)*100) %>% <%= ((bn.panY != null ? bn.panY : 0.5)*100) %>%">
                 <% } %>
               </div>
             </div>
@@ -2583,15 +2575,18 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   var summaryTitle = document.getElementById('bpSummaryTitle');
   var summaryList  = document.getElementById('bpSummaryList');
   var openBtn      = document.getElementById('banner-picker-open-btn');
+  var openBtn2     = document.getElementById('banner-picker-open-btn-2');
   var imageZone    = document.getElementById('bpImageZone');
   var bannerWrap   = document.getElementById('bpBannerWrap');
 
   // ── Ouvrir / fermer ──
-  openBtn && openBtn.addEventListener('click', function() {
+  function openPicker() {
     overlay.hidden = false;
     document.body.style.overflow = 'hidden';
     loadImage(index);
-  });
+  }
+  openBtn  && openBtn.addEventListener('click', openPicker);
+  openBtn2 && openBtn2.addEventListener('click', openPicker);
   closeBtn && closeBtn.addEventListener('click', function() {
     overlay.hidden = true;
     document.body.style.overflow = '';
@@ -2825,14 +2820,15 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     e.preventDefault();
     var fileInput = document.getElementById('banner-file-input');
     if (!fileInput.files.length) return;
+    var n = fileInput.files.length;
     uploadBtn.disabled = true;
-    uploadStatus.textContent = 'Envoi…'; uploadStatus.style.color = '#94a3b8';
+    uploadStatus.textContent = 'Envoi de ' + n + ' fichier' + (n > 1 ? 's' : '') + '…'; uploadStatus.style.color = '#94a3b8';
     var fd = new FormData(uploadForm);
     try {
       var r = await fetch('/ponhgup/recompenses/banners', { method: 'POST', body: fd });
       var d = await r.json();
       if (d.ok) {
-        uploadStatus.textContent = 'Ajouté !'; uploadStatus.style.color = '#4ade80';
+        uploadStatus.textContent = d.count + ' bannière' + (d.count > 1 ? 's' : '') + ' ajoutée' + (d.count > 1 ? 's' : '') + ' !'; uploadStatus.style.color = '#4ade80';
         setTimeout(function() { location.reload(); }, 700);
       } else {
         uploadStatus.textContent = d.error || 'Erreur'; uploadStatus.style.color = '#f87171';
@@ -2899,41 +2895,95 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     });
   });
 
-  // ── Hauteur (slider) ──
-  var _heightTimers = {};
-  document.querySelectorAll('.js-banner-height-slider').forEach(function(slider) {
-    var id = slider.dataset.bannerId;
-    var card = slider.closest('.banner-admin-card');
-    var label = card && card.querySelector('.js-banner-height-label');
-    var strip = card && card.querySelector('.js-banner-preview-strip');
-    var statusEl = card && card.querySelector('.js-banner-save-status');
+  // ── Drag-to-pan sur les strips bannières ──
+  (function() {
+    var BANNER_RATIO = 4.0;
+    var _drag = null; // { strip, img, id, startX, startY, startPanX, startPanY, imgW, imgH, statusEl }
+    var _panTimers = {};
 
-    slider.addEventListener('input', function() {
-      var h = slider.value;
-      if (label) label.textContent = h + 'px';
-      if (strip) strip.style.height = h + 'px';
+    document.querySelectorAll('.js-banner-preview-strip').forEach(function(strip) {
+      var id = strip.dataset.bannerId;
+      var img = strip.querySelector('img');
+      if (!img) return;
+      var card = strip.closest('.banner-admin-card');
+      var statusEl = card && card.querySelector('.js-banner-save-status');
+
+      // Lire le pan initial depuis les data-attrs (déjà appliqué via style inline)
+      var panX = parseFloat(strip.dataset.panX) || 0.5;
+      var panY = parseFloat(strip.dataset.panY) || 0.5;
+
+      img.addEventListener('load', function() {
+        img._natW = img.naturalWidth || 1;
+        img._natH = img.naturalHeight || 1;
+      });
+      // Si déjà chargé
+      if (img.naturalWidth) { img._natW = img.naturalWidth; img._natH = img.naturalHeight; }
+
+      strip.addEventListener('mousedown', function(e) {
+        e.preventDefault();
+        _drag = {
+          strip: strip, img: img, id: id,
+          startX: e.clientX, startY: e.clientY,
+          startPanX: panX, startPanY: panY,
+          imgW: img._natW || 1, imgH: img._natH || 1,
+          statusEl: statusEl,
+        };
+        strip.style.cursor = 'grabbing';
+      });
     });
 
-    slider.addEventListener('change', function() {
-      var h = parseInt(slider.value, 10);
-      clearTimeout(_heightTimers[id]);
-      if (statusEl) { statusEl.textContent = '…'; statusEl.style.color = '#94a3b8'; }
-      _heightTimers[id] = setTimeout(async function() {
+    document.addEventListener('mousemove', function(e) {
+      if (!_drag) return;
+      var rect = _drag.strip.getBoundingClientRect();
+      var ir   = _drag.imgW / _drag.imgH;
+      var dx   = (e.clientX - _drag.startX) / rect.width;
+      var dy   = (e.clientY - _drag.startY) / rect.height;
+      var newX = _drag.startPanX;
+      var newY = _drag.startPanY;
+
+      if (ir > BANNER_RATIO) {
+        var showW = BANNER_RATIO / ir;
+        newX = Math.max(showW / 2, Math.min(1 - showW / 2, _drag.startPanX - dx));
+      } else {
+        var showH = ir / BANNER_RATIO;
+        newY = Math.max(showH / 2, Math.min(1 - showH / 2, _drag.startPanY - dy));
+      }
+
+      _drag.img.style.objectPosition = (newX * 100) + '% ' + (newY * 100) + '%';
+      _drag._newPanX = newX;
+      _drag._newPanY = newY;
+    });
+
+    document.addEventListener('mouseup', function() {
+      if (!_drag) return;
+      var d = _drag;
+      _drag = null;
+      d.strip.style.cursor = 'grab';
+
+      var newX = typeof d._newPanX === 'number' ? d._newPanX : d.startPanX;
+      var newY = typeof d._newPanY === 'number' ? d._newPanY : d.startPanY;
+      // Mettre à jour le data-attr local
+      d.strip.dataset.panX = newX;
+      d.strip.dataset.panY = newY;
+
+      clearTimeout(_panTimers[d.id]);
+      if (d.statusEl) { d.statusEl.textContent = '…'; d.statusEl.style.color = '#94a3b8'; }
+      _panTimers[d.id] = setTimeout(async function() {
         try {
-          var r = await fetch('/ponhgup/recompenses/banners/' + id + '/height', {
+          var r = await fetch('/ponhgup/recompenses/banners/' + d.id + '/pan', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ height: h }),
+            body: JSON.stringify({ panX: newX, panY: newY }),
           });
-          var d = await r.json();
-          if (statusEl) {
-            statusEl.textContent = d.ok ? '\u2713 ' + (d.displayHeight || h) + 'px' : '\u2717';
-            statusEl.style.color = d.ok ? '#4ade80' : '#f87171';
-            setTimeout(function() { if (statusEl) statusEl.textContent = '\u00a0'; }, 2000);
+          var res = await r.json();
+          if (d.statusEl) {
+            d.statusEl.textContent = res.ok ? '\u2713' : '\u2717';
+            d.statusEl.style.color = res.ok ? '#4ade80' : '#f87171';
+            setTimeout(function() { if (d.statusEl) d.statusEl.textContent = '\u00a0'; }, 1800);
           }
-        } catch(_) { if (statusEl) { statusEl.textContent = '\u2717'; statusEl.style.color = '#f87171'; } }
-      }, 500);
+        } catch(_) { if (d.statusEl) { d.statusEl.textContent = '\u2717'; d.statusEl.style.color = '#f87171'; } }
+      }, 300);
     });
-  });
+  })();
 
   // ── Suppression ──
   document.querySelectorAll('.js-banner-delete').forEach(function(btn) {

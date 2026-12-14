@@ -172,6 +172,7 @@ const {
   setProfileBannerRarity,
   setProfileBannerTitle,
   setProfileBannerHeight,
+  setProfileBannerPan,
   setProfileBannerLootboxExcluded,
   deleteProfileBannerById,
   db: _db,
@@ -1570,19 +1571,21 @@ function buildAdminRouter(config) {
   });
 
   // ── Bannières profil ─────────────────────────────────────────────────────
-  router.post("/recompenses/banners", requireAdmin, bannerUpload.single("image"), async (req, res) => {
-    if (!req.file) return res.json({ ok: false, error: 'no_file' });
-    try {
-      await sanitizeUpload(req.file);
-    } catch (_) {
-      return res.json({ ok: false, error: 'fichier_invalide' });
+  router.post("/recompenses/banners", requireAdmin, bannerUpload.array("images", 20), async (req, res) => {
+    const files = req.files || [];
+    if (!files.length) return res.json({ ok: false, error: 'no_file' });
+    const { title = '', rarity = 'common' } = req.body;
+    const created = [];
+    for (const file of files) {
+      try { await sanitizeUpload(file); } catch (_) { continue; }
+      const urlPath = `/uploads/banners/${file.filename}`;
+      generateThumb(urlPath).catch(() => {});
+      const id = insertProfileBanner({ title, rarity, imagePath: urlPath, displayHeight: 160 });
+      const banner = getProfileBanner(id);
+      if (banner) created.push(banner);
     }
-    const urlPath = `/uploads/banners/${req.file.filename}`;
-    generateThumb(urlPath).catch(() => {});
-    const { title = '', rarity = 'common', displayHeight = 160 } = req.body;
-    const id = insertProfileBanner({ title, rarity, imagePath: urlPath, displayHeight: parseInt(displayHeight, 10) || 160 });
-    const banner = getProfileBanner(id);
-    res.json({ ok: true, banner });
+    if (!created.length) return res.json({ ok: false, error: 'fichier_invalide' });
+    res.json({ ok: true, count: created.length, banners: created });
   });
 
   router.post("/recompenses/banners/:id/rarity", requireAdmin, express.json(), (req, res) => {
@@ -1605,6 +1608,13 @@ function buildAdminRouter(config) {
     const ok = setProfileBannerHeight(id, height);
     const banner = getProfileBanner(id);
     res.json({ ok, displayHeight: banner ? banner.displayHeight : null });
+  });
+
+  router.post("/recompenses/banners/:id/pan", requireAdmin, express.json(), (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const { panX, panY } = req.body;
+    const ok = setProfileBannerPan(id, panX, panY);
+    res.json({ ok });
   });
 
   router.delete("/recompenses/banners/:id", requireAdmin, (req, res) => {
