@@ -709,6 +709,8 @@ try { db.exec("ALTER TABLE user_unlocks ADD COLUMN is_fused INTEGER NOT NULL DEF
 // Migration one-shot : bandeau vertical profil public
 try { db.exec("ALTER TABLE users ADD COLUMN profile_banner_ref_id INTEGER"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN profile_banner_crop TEXT"); } catch (_) {}
+// Migration : bandeau boutique actif (profile_banners.id)
+try { db.exec("ALTER TABLE users ADD COLUMN active_profile_banner_id INTEGER"); } catch (_) {}
 // Migration : images galerie éligibles comme bannière (sélection admin via banner picker)
 try { db.exec("ALTER TABLE gallery_images ADD COLUMN is_banner INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
 try { db.exec("ALTER TABLE gallery_images ADD COLUMN banner_pan_x REAL NOT NULL DEFAULT 0.5"); } catch (_) {}
@@ -1273,6 +1275,7 @@ function rowToUser(row) {
     newsletterToken: row.newsletter_token || null,
     profileBannerRefId: row.profile_banner_ref_id || null,
     profileBannerCrop: (() => { try { return JSON.parse(row.profile_banner_crop || 'null'); } catch(_) { return null; } })(),
+    activeProfileBannerId: row.active_profile_banner_id || null,
     profilePublic: row.profile_public !== 0,
     onboardingDone: row.onboarding_done !== 0,
     sectionIntrosSeen: (() => { try { return JSON.parse(row.section_intros_seen || '[]'); } catch(_) { return []; } })(),
@@ -5764,7 +5767,7 @@ function _buildImagePool(userId) {
   const allowIrrealiste = user ? !!user.lootbox_allow_irrealiste : true;
   const ultraTags      = new Set(db.prepare("SELECT tag FROM tag_meta WHERE type = 'ultra'").all().map(r => r.tag));
   const irrealisteTags = new Set(db.prepare("SELECT tag FROM tag_meta WHERE type = 'irrealiste'").all().map(r => r.tag));
-  let pool = db.prepare("SELECT id, image_paths, title, tags, rarity FROM gallery_images WHERE lootbox_excluded = 0 ORDER BY RANDOM() LIMIT 200").all();
+  let pool = db.prepare("SELECT id, image_paths, title, tags, rarity FROM gallery_images WHERE lootbox_excluded = 0 AND is_banner = 0 ORDER BY RANDOM() LIMIT 200").all();
   pool = pool.filter(img => {
     let tags = [];
     try { tags = JSON.parse(img.tags || '[]'); } catch (_) {}
@@ -5772,7 +5775,7 @@ function _buildImagePool(userId) {
     if (!allowIrrealiste && tags.some(t => irrealisteTags.has(t))) return false;
     return true;
   });
-  if (!pool.length) pool = db.prepare("SELECT id, image_paths, title, rarity FROM gallery_images WHERE lootbox_excluded = 0 ORDER BY RANDOM() LIMIT 30").all();
+  if (!pool.length) pool = db.prepare("SELECT id, image_paths, title, rarity FROM gallery_images WHERE lootbox_excluded = 0 AND is_banner = 0 ORDER BY RANDOM() LIMIT 30").all();
   return pool;
 }
 
@@ -5790,7 +5793,7 @@ function _grantImageReward(userId, boxId, forcedRarity) {
   // Images de cette rareté non encore possédées par l'utilisateur
   const candidates = db.prepare(`
     SELECT id, image_paths, title, rarity, tags FROM gallery_images
-    WHERE rarity = ? AND lootbox_excluded = 0
+    WHERE rarity = ? AND lootbox_excluded = 0 AND is_banner = 0
     AND id NOT IN (SELECT ref_id FROM user_unlocks WHERE user_id = ? AND item_type = 'profile_image')
   `).all(rarity, userId).filter(img => {
     let tags = []; try { tags = JSON.parse(img.tags || '[]'); } catch (_) {}
@@ -6523,6 +6526,26 @@ function setProfileBanner(userId, refId) {
   if (!['epic', 'legendary', 'mythic'].includes(unlock.rarity)) return { ok: false, error: 'rarity_too_low' };
   db.prepare("UPDATE users SET profile_banner_ref_id = ? WHERE id = ?").run(id, userId);
   return { ok: true };
+}
+
+// Bandeau boutique actif (profile_banners)
+function setActiveProfileBanner(userId, bannerId) {
+  if (bannerId === null || bannerId === undefined) {
+    db.prepare("UPDATE users SET active_profile_banner_id = NULL WHERE id = ?").run(userId);
+    return { ok: true };
+  }
+  const id = parseInt(bannerId, 10);
+  if (isNaN(id)) return { ok: false, error: 'invalid_id' };
+  const owned = db.prepare("SELECT id FROM user_unlocks WHERE user_id = ? AND item_type = 'profile_banner' AND ref_id = ?").get(userId, id);
+  if (!owned) return { ok: false, error: 'not_owned' };
+  db.prepare("UPDATE users SET active_profile_banner_id = ?, profile_banner_ref_id = NULL WHERE id = ?").run(id, userId);
+  return { ok: true };
+}
+
+function getUserOwnedProfileBanners(userId) {
+  const owned = db.prepare("SELECT ref_id FROM user_unlocks WHERE user_id = ? AND item_type = 'profile_banner'").all(userId).map(r => r.ref_id);
+  if (!owned.length) return [];
+  return listProfileBanners().filter(b => owned.includes(b.id));
 }
 
 function setLootboxFilters(userId, { allowUltra, allowIrrealiste }) {
@@ -8613,6 +8636,8 @@ module.exports = {
   RARITY_SELL_PRICE,
   setProfileImageId,
   setProfileBanner,
+  setActiveProfileBanner,
+  getUserOwnedProfileBanners,
   setProfileImageCrop,
   setProfileBannerCrop,
   setLootboxFilters,

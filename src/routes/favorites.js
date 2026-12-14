@@ -40,6 +40,8 @@ const {
   fuseImageIdentique,
   fuseImageRarete,
   setProfileBanner,
+  setActiveProfileBanner,
+  getUserOwnedProfileBanners,
   getUserJokers,
   getUserUnlockedCharms,
   getShopItems,
@@ -486,6 +488,12 @@ function buildFavoritesRouter(config) {
     res.json(setProfileBanner(req.user.id, isNaN(refId) ? null : refId));
   });
 
+  // Choisir un bandeau boutique actif
+  router.post("/coffre/set-bandeau", requireUserJson, express.json(), (req, res) => {
+    const id = req.body.id === null || req.body.id === undefined ? null : parseInt(req.body.id, 10);
+    res.json(setActiveProfileBanner(req.user.id, isNaN(id) ? null : id));
+  });
+
   // Sauvegarde le recadrage de la photo de profil
   router.post("/coffre/set-avatar-crop", requireUserJson, express.json(), (req, res) => {
     const crop = req.body;
@@ -564,6 +572,7 @@ function buildFavoritesRouter(config) {
     } catch (_) {}
     const topRatedWiki = getTopRatedWikiItems(req.user.id);
     const likeCount = countProfileLikes(req.user.id);
+    const ownedBandeaux = getUserOwnedProfileBanners(req.user.id);
     res.render("profil-public", {
       config,
       roleHue: roleHue(req.user),
@@ -572,6 +581,7 @@ function buildFavoritesRouter(config) {
       error,
       pub,
       coffre,
+      ownedBandeaux,
       featuredImages,
       wikiFavPages,
       wikiFavTotal,
