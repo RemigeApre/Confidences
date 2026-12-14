@@ -7,6 +7,7 @@ const {
   listFavoriteRows,
   getWikiPage,
   getGalleryImage,
+  getProfileBanner,
   listProfilQuizAttempts,
   getProfilQuizType,
   getProfilQuizArchetypes,
@@ -121,11 +122,10 @@ module.exports = function buildProfilRouter(config) {
         }
       } catch (_) {}
 
-      // Bandeau vertical décoratif (PC only, image epic+)
-      let bannerImage = null;
-      if (user.profileBannerRefId) {
-        const bImg = getGalleryImage(user.profileBannerRefId);
-        if (bImg) bannerImage = bImg;
+      // Bandeau boutique actif
+      let activeBandeau = null;
+      if (user.activeProfileBannerId) {
+        activeBandeau = getProfileBanner(user.activeProfileBannerId) || null;
       }
 
       const likeCount = countProfileLikes(user.id);
@@ -155,7 +155,7 @@ module.exports = function buildProfilRouter(config) {
         isLiked,
         isFriend,
         isPendingRequest,
-        bannerImage,
+        activeBandeau,
         embed,
       });
     } catch (err) {

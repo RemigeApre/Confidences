@@ -30,24 +30,9 @@
     _bannerBg = 'hsl(220,10%,18%)';
   }
 
-  // Bandeau boutique actif (nouveau système)
   var _activeBandeau = currentUser.activeProfileBannerId
     ? (ownedBandeaux || []).find(function(b){ return b.id === currentUser.activeProfileBannerId; })
     : null;
-
-  // Bandeau coffre (ancien système — image epic+)
-  var _bannerCoffreItem = (!_activeBandeau && currentUser.profileBannerRefId)
-    ? coffre.find(function(u){ return u.refId === currentUser.profileBannerRefId; })
-    : null;
-
-  var _bannerCrop = currentUser.profileBannerCrop;
-  var _bcx = (_bannerCrop && _bannerCrop.x != null) ? _bannerCrop.x : 50;
-  var _bcy = (_bannerCrop && _bannerCrop.y != null) ? _bannerCrop.y : 50;
-  var _bannerImgStyle = 'object-position:' + _bcx + '% ' + _bcy + '%;';
-
-  var _epicUnlocks = coffre.filter(function(u){
-    return u.rarity === 'epic' || u.rarity === 'legendary' || u.rarity === 'mythic';
-  });
 %>
 <%- include('partials/head', { title: 'Profil public' }) %>
 <main class="container wide profil-page">
@@ -63,19 +48,12 @@
 
       <div class="pp-banner" style="background:<%= _bannerBg %>">
         <% if (_activeBandeau && _activeBandeau.imagePath) { %>
-          <img src="<%= _activeBandeau.imagePath %>" alt="" class="pp-banner-img" id="pp-banner-img" aria-hidden="true" style="object-position:<%= ((_activeBandeau.panX||.5)*100) %>% <%= ((_activeBandeau.panY||.5)*100) %>%;" data-is-bandeau="1" />
-        <% } else if (_bannerCoffreItem && _bannerCoffreItem.thumb) { %>
-          <img src="<%= thumbUrl(_bannerCoffreItem.thumb) %>" alt="" class="pp-banner-img" id="pp-banner-img" aria-hidden="true" style="<%= _bannerImgStyle %>" />
+          <img src="<%= _activeBandeau.imagePath %>" alt="" class="pp-banner-img" id="pp-banner-img" aria-hidden="true" style="object-position:<%= ((_activeBandeau.panX||.5)*100) %>% <%= ((_activeBandeau.panY||.5)*100) %>%;" />
         <% } %>
         <div class="pp-banner-controls">
           <button type="button" class="pp-banner-edit" id="pp-btn-banner" aria-label="Modifier le bandeau" title="Choisir un bandeau">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <% if (_bannerCoffreItem && _bannerCoffreItem.thumb) { %>
-          <button type="button" class="pp-banner-edit pp-banner-crop-btn" id="pp-btn-banner-crop" aria-label="Recadrer le bandeau" title="Recadrer">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 2 6 8 2 8"/><polyline points="18 22 18 16 22 16"/><path d="M2 8h14a2 2 0 0 1 2 2v10"/><path d="M22 16H8a2 2 0 0 1-2-2V4"/></svg>
-          </button>
-          <% } %>
         </div>
         <div class="pp-banner-crop-hint" id="pp-banner-crop-hint" hidden>Glissez pour recadrer &middot; <button type="button" class="pp-banner-crop-done" id="pp-btn-crop-done">Terminer</button></div>
       </div>
@@ -367,15 +345,16 @@
       </button>
     </div>
     <div class="pp-modal-body">
-      <%# ── Bandeaux boutique ── %>
-      <% if ((ownedBandeaux || []).length) { %>
-      <div class="pp-modal-section-title">Bandeaux</div>
       <div class="pp-modal-grid pp-modal-grid--bandeaux">
+        <button type="button" class="pp-modal-item pp-modal-item--none<%= !currentUser.activeProfileBannerId ? ' pp-modal-item--sel' : '' %>" data-bandeau-id="null">
+          <span>Aucun bandeau</span>
+          <span class="pp-modal-sel-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </button>
         <% (ownedBandeaux || []).forEach(function(b) { %>
-          <% var _isSel = currentUser.activeProfileBannerId === b.id; %>
-          <button type="button" class="pp-modal-item pp-modal-item--bandeau<%= _isSel ? ' pp-modal-item--sel' : '' %>"
-            data-bandeau-id="<%= b.id %>" title="<%= b.title || '' %>"
-            style="aspect-ratio:4/1">
+          <button type="button" class="pp-modal-item pp-modal-item--bandeau<%= currentUser.activeProfileBannerId === b.id ? ' pp-modal-item--sel' : '' %>"
+            data-bandeau-id="<%= b.id %>" title="<%= b.title || '' %>">
             <% if (b.imagePath) { %>
               <img src="<%= b.imagePath %>" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;object-position:<%= ((b.panX||.5)*100) %>% <%= ((b.panY||.5)*100) %>%;display:block" />
             <% } else { %><span class="pp-modal-item-ph"></span><% } %>
@@ -384,31 +363,8 @@
             </span>
           </button>
         <% }) %>
-      </div>
-      <% } %>
-
-      <%# ── Images épiques (ancien système) ── %>
-      <% if (_epicUnlocks.length) { %>
-      <div class="pp-modal-section-title">Images &Eacute;piques</div>
-      <% } %>
-      <div class="pp-modal-grid">
-        <button type="button" class="pp-modal-item pp-modal-item--none<%= (!currentUser.profileBannerRefId && !currentUser.activeProfileBannerId) ? ' pp-modal-item--sel' : '' %>" data-banner-id="null">
-          <span>Aucun bandeau</span>
-          <span class="pp-modal-sel-mark" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          </span>
-        </button>
-        <% _epicUnlocks.forEach(function(u) { %>
-          <% var _isBanner = !currentUser.activeProfileBannerId && currentUser.profileBannerRefId === u.refId; %>
-          <button type="button" class="pp-modal-item<%= _isBanner ? ' pp-modal-item--sel' : '' %>" data-banner-id="<%= u.refId %>" title="<%= u.title || '' %>">
-            <% if (u.thumb) { %><img src="<%= thumbUrl(u.thumb) %>" alt="" loading="lazy" /><% } else { %><span class="pp-modal-item-ph"></span><% } %>
-            <span class="pp-modal-sel-mark" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            </span>
-          </button>
-        <% }) %>
-        <% if (!_epicUnlocks.length && !(ownedBandeaux||[]).length) { %>
-          <p class="pp-modal-empty">Aucun bandeau disponible. Achetez-en dans la boutique.</p>
+        <% if (!(ownedBandeaux||[]).length) { %>
+          <p class="pp-modal-empty" style="grid-column:1/-1">Aucun bandeau disponible. Achetez-en dans la boutique.</p>
         <% } %>
       </div>
     </div>
@@ -515,73 +471,33 @@
   /* ── Bandeau ── */
   document.getElementById('pp-btn-banner').addEventListener('click', function(){ openModal('pp-modal-banner'); });
 
-  function applyBannerPreview(src, pos) {
-    var bannerEl = document.querySelector('.pp-banner');
-    var existImg = bannerEl.querySelector('img.pp-banner-img');
-    if (!existImg) {
-      existImg = document.createElement('img');
-      existImg.setAttribute('aria-hidden','true');
-      existImg.id = 'pp-banner-img';
-      existImg.className = 'pp-banner-img';
-      bannerEl.insertBefore(existImg, bannerEl.firstChild);
-    }
-    existImg.src = src;
-    existImg.style.objectPosition = pos || '50% 50%';
-  }
-
-  function removeBannerPreview() {
-    var existImg = document.getElementById('pp-banner-img');
-    if (existImg) existImg.remove();
-    var cropBtn = document.getElementById('pp-btn-banner-crop');
-    if (cropBtn) cropBtn.remove();
-  }
-
-  // Boutons bandeaux boutique
-  document.querySelectorAll('#pp-modal-banner .pp-modal-item--bandeau').forEach(function(btn){
+  // Picker bandeau — un seul handler pour tous les boutons (data-bandeau-id)
+  document.querySelectorAll('#pp-modal-banner .pp-modal-item[data-bandeau-id]').forEach(function(btn){
     btn.addEventListener('click', function(){
-      var id = parseInt(btn.dataset.bandeauId, 10);
+      var raw = btn.dataset.bandeauId;
+      var id = raw === 'null' ? null : parseInt(raw, 10);
       btn.disabled = true;
       fetch('/favoris/coffre/set-bandeau', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ id: id })
       }).then(function(r){ return r.json(); }).then(function(d){
         if (!d.ok) { btn.disabled=false; return; }
-        var img = btn.querySelector('img');
-        if (img) applyBannerPreview(img.src, img.style.objectPosition);
-        document.querySelectorAll('#pp-modal-banner .pp-modal-item').forEach(function(b){ b.classList.remove('pp-modal-item--sel'); b.disabled=false; });
-        btn.classList.add('pp-modal-item--sel');
-        closeModal('pp-modal-banner');
-      }).catch(function(){ btn.disabled=false; });
-    });
-  });
-
-  // Boutons images coffre + "aucun"
-  document.querySelectorAll('#pp-modal-banner .pp-modal-item[data-banner-id]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var raw = btn.dataset.bannerId;
-      var refId = raw === 'null' ? null : parseInt(raw, 10);
-      btn.disabled = true;
-      fetch('/favoris/coffre/set-banner', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ refId: refId })
-      }).then(function(r){ return r.json(); }).then(function(d){
-        if (!d.ok) { btn.disabled=false; return; }
-        if (refId === null) {
-          removeBannerPreview();
+        var bannerEl = document.querySelector('.pp-banner');
+        var existImg = document.getElementById('pp-banner-img');
+        if (id === null) {
+          if (existImg) existImg.remove();
         } else {
-          var item = COFFRE.find(function(c){ return c.id === refId; });
-          if (item && item.thumb) {
-            applyBannerPreview(item.thumb, '50% 50%');
-            if (!document.getElementById('pp-btn-banner-crop')) {
-              var cb = document.createElement('button');
-              cb.type = 'button'; cb.id = 'pp-btn-banner-crop';
-              cb.className = 'pp-banner-edit pp-banner-crop-btn';
-              cb.setAttribute('aria-label','Recadrer le bandeau');
-              cb.setAttribute('title','Recadrer');
-              cb.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 2 6 8 2 8"/><polyline points="18 22 18 16 22 16"/><path d="M2 8h14a2 2 0 0 1 2 2v10"/><path d="M22 16H8a2 2 0 0 1-2-2V4"/></svg>';
-              document.querySelector('.pp-banner-controls').appendChild(cb);
-              initBannerCropBtn(cb);
+          var previewImg = btn.querySelector('img');
+          if (previewImg) {
+            if (!existImg) {
+              existImg = document.createElement('img');
+              existImg.setAttribute('aria-hidden','true');
+              existImg.id = 'pp-banner-img';
+              existImg.className = 'pp-banner-img';
+              bannerEl.insertBefore(existImg, bannerEl.firstChild);
             }
+            existImg.src = previewImg.src;
+            existImg.style.objectPosition = previewImg.style.objectPosition || '50% 50%';
           }
         }
         document.querySelectorAll('#pp-modal-banner .pp-modal-item').forEach(function(b){ b.classList.remove('pp-modal-item--sel'); b.disabled=false; });
@@ -592,8 +508,8 @@
   });
 
   /* ── Recadrage bandeau (drag) ── */
-  var _bannerCropX = <%- _bcx %>;
-  var _bannerCropY = <%- _bcy %>;
+  var _bannerCropX = 50;
+  var _bannerCropY = 50;
 
   function initBannerCropBtn(btn) {
     btn.addEventListener('click', startBannerCrop);

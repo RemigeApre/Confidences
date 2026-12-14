@@ -5436,11 +5436,11 @@ function setThemeRarity(key, rarity) {
 }
 
 function getLootboxCount(userId) {
-  const row = db.prepare("SELECT COUNT(*) as cnt FROM user_lootboxes WHERE user_id = ? AND opened = 0").get(userId);
+  const row = db.prepare("SELECT COUNT(*) as cnt FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type != 'banner'").get(userId);
   return row ? row.cnt : 0;
 }
 
-const LOOT_TYPES = ['standard', 'image', 'charm', 'choice', 'rare', 'epic', 'legendary'];
+const LOOT_TYPES = ['standard', 'image', 'charm', 'choice', 'rare', 'epic', 'legendary', 'banner'];
 
 // Poids de rareté par niveau de lootbox
 const TIER_RARITY_WEIGHTS = {
@@ -5498,7 +5498,7 @@ function grantLootbox(userId, count, lootType) {
 
 function getLootboxCountByType(userId) {
   const rows = db.prepare("SELECT loot_type, COUNT(*) as cnt FROM user_lootboxes WHERE user_id = ? AND opened = 0 GROUP BY loot_type").all(userId);
-  const result = { standard: 0, image: 0, charm: 0, choice: 0, rare: 0, epic: 0, legendary: 0, total: 0 };
+  const result = { standard: 0, image: 0, charm: 0, choice: 0, rare: 0, epic: 0, legendary: 0, banner: 0, total: 0 };
   for (const r of rows) {
     const k = LOOT_TYPES.includes(r.loot_type) ? r.loot_type : 'standard';
     result[k] += r.cnt;
@@ -5854,7 +5854,7 @@ function _grantJoker(userId, boxId, jokerType, rarity) {
 
 // ── Ouverture lootbox (dispatching par type) ──────────────────────────────
 function openLootbox(userId) {
-  const box = db.prepare("SELECT id, loot_type, gift_data FROM user_lootboxes WHERE user_id = ? AND opened = 0 ORDER BY CASE WHEN loot_type='gift' THEN 0 ELSE 1 END, created_at ASC LIMIT 1").get(userId);
+  const box = db.prepare("SELECT id, loot_type, gift_data FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type != 'banner' ORDER BY CASE WHEN loot_type='gift' THEN 0 ELSE 1 END, created_at ASC LIMIT 1").get(userId);
   if (!box) return null;
   const type = box.loot_type || 'standard';
 

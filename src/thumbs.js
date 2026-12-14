@@ -25,6 +25,8 @@ function thumbUrlPath(urlPath) {
 // pas).
 async function generateThumb(urlPath) {
   if (!urlPath || urlPath.endsWith(THUMB_SUFFIX)) return;
+  // Les GIF sont servis tels quels pour préserver l'animation
+  if (/\.gif$/i.test(urlPath)) return;
   const src = diskPathFor(urlPath);
   const dest = diskPathFor(thumbUrlPath(urlPath));
   try {
@@ -41,6 +43,8 @@ async function generateThumb(urlPath) {
 // generee, sinon l'original (generation pas encore terminee, ou echouee).
 function thumbUrl(urlPath) {
   if (!urlPath) return urlPath;
+  // GIF : toujours l'original pour préserver l'animation
+  if (/\.gif$/i.test(urlPath)) return urlPath;
   const thumb = thumbUrlPath(urlPath);
   try {
     if (fs.existsSync(diskPathFor(thumb))) return thumb;
