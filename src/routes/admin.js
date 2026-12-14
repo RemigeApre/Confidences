@@ -165,6 +165,7 @@ const {
   markAdminNotifsRead,
   listAdminUsers,
   setAdminContactVisible,
+  setGalleryImageBanner,
   insertProfileBanner,
   listProfileBanners,
   getProfileBanner,
@@ -1434,7 +1435,7 @@ function buildAdminRouter(config) {
     const section = ['accueil', 'images', 'charms', 'themes', 'config', 'bannieres'].includes(req.query.section) ? req.query.section : 'accueil';
     const images = listGalleryImages().map(img => {
       const imagePaths = img.imagePaths || [];
-      return { id: img.id, title: img.title || '', rarity: img.rarity || 'common', thumb: imagePaths[0] || null, lootboxExcluded: img.lootboxExcluded };
+      return { id: img.id, title: img.title || '', rarity: img.rarity || 'common', thumb: imagePaths[0] || null, src: imagePaths[0] || null, lootboxExcluded: img.lootboxExcluded, isBanner: img.isBanner, bannerPanX: img.bannerPanX, bannerPanY: img.bannerPanY };
     });
     const rarities = ['common','rare','epic','legendary','mythic'];
     const imageStats = Object.fromEntries(rarities.map(r => [r, images.filter(i => i.rarity === r).length]));
@@ -1488,6 +1489,16 @@ function buildAdminRouter(config) {
     if (!VALID.includes(rarity)) return res.json({ ok: false });
     setImageRarity(id, rarity);
     res.json({ ok: true, rarity });
+  });
+
+  router.post("/recompenses/images-profil/:id/banner", requireAdmin, express.json(), (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.json({ ok: false });
+    const isBanner = !!req.body.isBanner;
+    const panX = parseFloat(req.body.panX) || 0.5;
+    const panY = parseFloat(req.body.panY) || 0.5;
+    setGalleryImageBanner(id, { isBanner, panX, panY });
+    res.json({ ok: true });
   });
 
   router.post("/recompenses/images-profil/:id/lootbox-excluded", requireAdmin, express.json(), (req, res) => {

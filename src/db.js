@@ -709,6 +709,10 @@ try { db.exec("ALTER TABLE user_unlocks ADD COLUMN is_fused INTEGER NOT NULL DEF
 // Migration one-shot : bandeau vertical profil public
 try { db.exec("ALTER TABLE users ADD COLUMN profile_banner_ref_id INTEGER"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN profile_banner_crop TEXT"); } catch (_) {}
+// Migration : images galerie éligibles comme bannière (sélection admin via banner picker)
+try { db.exec("ALTER TABLE gallery_images ADD COLUMN is_banner INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+try { db.exec("ALTER TABLE gallery_images ADD COLUMN banner_pan_x REAL NOT NULL DEFAULT 0.5"); } catch (_) {}
+try { db.exec("ALTER TABLE gallery_images ADD COLUMN banner_pan_y REAL NOT NULL DEFAULT 0.5"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN profile_public INTEGER NOT NULL DEFAULT 1"); } catch (_) {}
 try { db.exec("ALTER TABLE users ADD COLUMN onboarding_done INTEGER NOT NULL DEFAULT 1"); } catch (_) {}
 // Popups d'intro par section (Codex/Galerie/BD/Personnages/Quizz) : clés des
@@ -3012,6 +3016,9 @@ function rowToGalleryImage(row) {
     safe: !!row.safe,
     rarity: row.rarity || 'common',
     lootboxExcluded: !!row.lootbox_excluded,
+    isBanner: !!row.is_banner,
+    bannerPanX: typeof row.banner_pan_x === 'number' ? row.banner_pan_x : 0.5,
+    bannerPanY: typeof row.banner_pan_y === 'number' ? row.banner_pan_y : 0.5,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -5333,6 +5340,13 @@ function setImageTitle(id, title) {
 
 function setImageLootboxExcluded(id, excluded) {
   db.prepare("UPDATE gallery_images SET lootbox_excluded = ? WHERE id = ?").run(excluded ? 1 : 0, id);
+}
+
+function setGalleryImageBanner(id, { isBanner, panX, panY }) {
+  const px = Math.max(0, Math.min(1, typeof panX === 'number' ? panX : 0.5));
+  const py = Math.max(0, Math.min(1, typeof panY === 'number' ? panY : 0.5));
+  db.prepare("UPDATE gallery_images SET is_banner = ?, banner_pan_x = ?, banner_pan_y = ? WHERE id = ?")
+    .run(isBanner ? 1 : 0, px, py, id);
 }
 
 function _pickRarity() {
@@ -8803,6 +8817,7 @@ module.exports = {
   createAdminNotif,
   listUnreadAdminNotifs,
   markAdminNotifsRead,
+  setGalleryImageBanner,
   insertProfileBanner,
   listProfileBanners,
   getProfileBanner,
