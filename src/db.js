@@ -9305,7 +9305,8 @@ function openBannerLootbox(userId) {
   if (!available.length) {
     const coins = BANNER_LOOTBOX_PRICE;
     db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(coins, userId);
-    return { ok: true, isDuplicate: true, coins };
+    const newBal = db.prepare("SELECT coins FROM users WHERE id = ?").get(userId);
+    return { ok: true, isDuplicate: true, coins, newBalance: newBal ? newBal.coins : 0 };
   }
   const weights = { common: 50, rare: 30, epic: 15, legendary: 4, mythic: 1 };
   const pool = [];

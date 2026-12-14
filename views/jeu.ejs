@@ -562,17 +562,10 @@
             </div>
           </div>
 
-          <% if (bannerLootboxCount > 0) { %>
-          <div class="bout-open-row">
-            <span class="bout-owned-lb">Vous avez <strong><%= bannerLootboxCount %></strong> lootbox<%= bannerLootboxCount > 1 ? 'es' : '' %> banni&egrave;re</span>
+          <div class="bout-open-row" id="bout-open-row"<% if (!bannerLootboxCount) { %> style="display:none"<% } %>>
+            <span class="bout-owned-lb" id="bout-owned-lb-label">Vous avez <strong id="bout-lb-count"><%= bannerLootboxCount %></strong> lootbox<%= bannerLootboxCount > 1 ? 'es' : '' %> banni&egrave;re</span>
             <button class="bout-open-btn" id="bout-open-lb-btn">Ouvrir une lootbox</button>
           </div>
-          <% } else { %>
-          <div class="bout-open-row" id="bout-open-row" style="display:none">
-            <span class="bout-owned-lb" id="bout-owned-lb-label">Vous avez <strong id="bout-lb-count">0</strong> lootbox banni&egrave;re</span>
-            <button class="bout-open-btn" id="bout-open-lb-btn">Ouvrir une lootbox</button>
-          </div>
-          <% } %>
         </div>
 
         <%# Résultat ouverture %>
@@ -1111,6 +1104,69 @@
 .jeu-ia-status-badge{display:inline-block;margin-left:.45rem;padding:.1rem .45rem;border-radius:4px;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;vertical-align:middle}
 .jeu-ia-status-badge--invisible{background:rgba(255,200,50,.12);color:rgba(255,200,50,.75)}
 .jeu-ia-status-badge--public{background:rgba(80,210,120,.12);color:rgba(80,210,120,.85)}
+/* ── Boutique ─────────────────────────────────────────────────────────── */
+.bout-coins-bal{margin-left:auto;display:flex;align-items:center;gap:.35rem;font-size:.9rem;font-weight:700;color:hsl(44,95%,65%);background:hsl(44,60%,12%);border:1px solid hsl(44,65%,28%);border-radius:8px;padding:.3rem .7rem}
+.bout-tabs{display:flex;gap:.5rem;padding:0 1.5rem 1rem;border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.bout-tab{padding:.45rem 1.1rem;border-radius:8px;border:1px solid transparent;background:none;color:rgba(255,255,255,.45);font-size:.85rem;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.bout-tab.active{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#f1f5f9}
+.bout-panel{display:none;flex:1;overflow-y:auto;padding:1.25rem 1.5rem}
+.bout-panel[data-tab="bannieres"]{display:flex;flex-direction:column;gap:1.25rem}
+/* Lootbox row */
+.bout-lootbox-row{display:flex;flex-direction:column;gap:.85rem}
+.bout-lootbox-box{display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem;border-radius:14px;background:hsl(220,20%,10%);border:1px solid rgba(255,255,255,.1)}
+.bout-lootbox-art{flex-shrink:0;width:120px}
+.bout-lootbox-art svg{display:block;width:100%;height:auto;border-radius:6px;border:1px solid rgba(167,139,250,.25)}
+.bout-lootbox-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem}
+.bout-lootbox-title{font-size:.95rem;font-weight:700;color:#f1f5f9}
+.bout-lootbox-desc{font-size:.78rem;color:rgba(255,255,255,.45)}
+.bout-lootbox-price{font-size:.8rem;font-weight:700;color:hsl(44,90%,65%)}
+.bout-lootbox-actions{display:flex;flex-direction:column;align-items:flex-end;gap:.6rem;flex-shrink:0}
+.bout-lootbox-qty-row{display:flex;align-items:center;gap:.5rem}
+.bout-qty-btn{width:30px;height:30px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.bout-qty-btn:hover{background:rgba(255,255,255,.14)}
+.bout-qty-val{font-size:.9rem;font-weight:700;color:#f1f5f9;min-width:1.5rem;text-align:center}
+.bout-buy-lb-btn{padding:.5rem 1rem;border-radius:8px;border:none;background:hsl(260,65%,50%);color:#fff;font-size:.82rem;font-weight:700;cursor:pointer;transition:background .15s;white-space:nowrap}
+.bout-buy-lb-btn:hover{background:hsl(260,65%,60%)}
+.bout-buy-lb-btn:disabled{opacity:.45;cursor:not-allowed}
+/* Open row */
+.bout-open-row{display:flex;align-items:center;gap:1rem;padding:.8rem 1.1rem;border-radius:12px;background:hsl(220,18%,11%);border:1px solid rgba(255,255,255,.08)}
+.bout-owned-lb{flex:1;font-size:.82rem;color:rgba(255,255,255,.55)}
+.bout-owned-lb strong{color:hsl(44,90%,65%)}
+.bout-open-btn{padding:.45rem .95rem;border-radius:8px;border:1px solid hsl(260,55%,55%);background:hsl(260,55%,22%);color:hsl(260,80%,80%);font-size:.8rem;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap}
+.bout-open-btn:hover{background:hsl(260,55%,30%);border-color:hsl(260,65%,65%)}
+.bout-open-btn:disabled{opacity:.4;cursor:not-allowed}
+/* Result */
+.bout-result{display:flex;flex-direction:column;align-items:center;gap:1.25rem;padding:1.5rem;border-radius:14px;background:hsl(220,20%,8%);border:1px solid rgba(255,255,255,.12);animation:boutResultIn .35s cubic-bezier(.22,1,.36,1)}
+@keyframes boutResultIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.bout-result-inner{width:100%;display:flex;flex-direction:column;align-items:center;gap:.85rem}
+.bout-result-banner{width:100%;border-radius:8px;overflow:hidden;aspect-ratio:4/1}
+.bout-result-banner img{width:100%;height:100%;object-fit:cover;display:block}
+.bout-result-rarity{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:.2rem .6rem;border-radius:5px;border:1px solid currentColor}
+.bout-result-name{font-size:1rem;font-weight:700;color:#f1f5f9}
+.bout-result-dup{font-size:.82rem;color:rgba(255,255,255,.45);text-align:center}
+.bout-result-coins{font-size:1rem;font-weight:700;color:hsl(44,90%,65%)}
+.bout-result-close{padding:.5rem 1.5rem;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#f1f5f9;font-size:.85rem;font-weight:700;cursor:pointer;transition:background .15s}
+.bout-result-close:hover{background:rgba(255,255,255,.14)}
+/* Catalogue */
+.bout-section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.35)}
+.bout-banner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.85rem}
+.bout-banner-card{border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:hsl(220,16%,11%);display:flex;flex-direction:column;transition:border-color .15s}
+.bout-banner-card:hover{border-color:rgba(255,255,255,.22)}
+.bout-rarity-badge{position:absolute;top:.4rem;right:.5rem;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:.15rem .45rem;border-radius:4px;border:1px solid currentColor;background:rgba(0,0,0,.55)}
+.bout-owned-overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.06em}
+.bout-banner-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem .65rem}
+.bout-banner-name{font-size:.78rem;font-weight:600;color:rgba(255,255,255,.75);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bout-banner-buy-btn{padding:.3rem .65rem;border-radius:6px;border:none;background:hsl(44,70%,20%);color:hsl(44,90%,65%);font-size:.75rem;font-weight:700;cursor:pointer;transition:background .15s;white-space:nowrap;flex-shrink:0}
+.bout-banner-buy-btn:hover{background:hsl(44,70%,28%)}
+.bout-banner-buy-btn:disabled{opacity:.4;cursor:not-allowed}
+.bout-banner-have{font-size:.72rem;font-weight:600;color:rgba(80,210,120,.75);flex-shrink:0}
+@media(max-width:640px){
+  .bout-lootbox-box{flex-direction:column;align-items:stretch}
+  .bout-lootbox-art{width:100%}
+  .bout-lootbox-actions{align-items:stretch}
+  .bout-buy-lb-btn{text-align:center}
+  .bout-banner-grid{grid-template-columns:1fr 1fr}
+}
 </style>
 
 <script nonce="<%= nonce %>">
@@ -3029,5 +3085,221 @@
 
   var resultHomeBtn=document.getElementById('cg-result-home-btn');
   if(resultHomeBtn) resultHomeBtn.addEventListener('click', function() { showScreen(screenGames); });
+})();
+</script>
+
+<script nonce="<%= nonce %>">
+/* ═══════════════════════════════════════════════════════════════════════════
+   BOUTIQUE
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  var homeView      = document.getElementById('jeu-home-view');
+  var boutiqueView  = document.getElementById('boutique-modal');
+  var openBtn       = document.getElementById('jeu-boutique-btn');
+  var backBtn       = document.getElementById('boutique-back-btn');
+
+  // ── Navigation ────────────────────────────────────────────────────────────
+  function openBoutique() {
+    if (homeView) homeView.hidden = true;
+    if (boutiqueView) boutiqueView.hidden = false;
+    history.replaceState(null, '', '#boutique');
+  }
+  function closeBoutique() {
+    if (boutiqueView) boutiqueView.hidden = true;
+    if (homeView) homeView.hidden = false;
+    if (location.hash === '#boutique') history.replaceState(null, '', location.pathname);
+  }
+  if (openBtn) openBtn.addEventListener('click', openBoutique);
+  if (backBtn) backBtn.addEventListener('click', closeBoutique);
+  if (location.hash === '#boutique') openBoutique();
+
+  // ── Coins balance ─────────────────────────────────────────────────────────
+  var coinsBal = document.getElementById('bout-coins-bal');
+  function updateCoins(n) {
+    if (coinsBal) coinsBal.textContent = '\uD83E\uDE99 ' + n;
+  }
+
+  // ── Lootbox qty selector ──────────────────────────────────────────────────
+  var lbQtyEl    = document.getElementById('bout-lb-qty');
+  var lbTotalEl  = document.getElementById('bout-lb-total');
+  var lbMinusBtn = document.getElementById('bout-lb-minus');
+  var lbPlusBtn  = document.getElementById('bout-lb-plus');
+  var lbBuyBtn   = document.getElementById('bout-buy-lb-btn');
+  var LBPRICE    = <%= bannerLootboxPrice %>;
+  var _lbQty     = 1;
+
+  function setLbQty(n) {
+    _lbQty = Math.max(1, Math.min(10, n));
+    if (lbQtyEl) lbQtyEl.textContent = _lbQty;
+    if (lbTotalEl) lbTotalEl.textContent = '\uD83E\uDE99 ' + (LBPRICE * _lbQty);
+  }
+  if (lbMinusBtn) lbMinusBtn.addEventListener('click', function() { setLbQty(_lbQty - 1); });
+  if (lbPlusBtn)  lbPlusBtn.addEventListener('click',  function() { setLbQty(_lbQty + 1); });
+
+  // ── Lootbox count display ─────────────────────────────────────────────────
+  var openRow   = document.getElementById('bout-open-row');
+  var lbCountEl = document.getElementById('bout-lb-count');
+  var _lbCount  = <%= bannerLootboxCount %>;
+
+  function setLbCount(n) {
+    _lbCount = n;
+    if (openRow) openRow.style.display = n > 0 ? '' : 'none';
+    if (lbCountEl) lbCountEl.textContent = n;
+  }
+
+  // ── Buy lootboxes ─────────────────────────────────────────────────────────
+  if (lbBuyBtn) lbBuyBtn.addEventListener('click', function() {
+    lbBuyBtn.disabled = true;
+    fetch('/jeu/boutique/buy-banner-lootbox', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ count: _lbQty })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      lbBuyBtn.disabled = false;
+      if (!d.ok) {
+        var msgs = { not_enough_coins: 'Pas assez de pièces.', user_not_found: 'Erreur utilisateur.' };
+        alert(msgs[d.error] || ('Erreur : ' + d.error));
+        return;
+      }
+      updateCoins(d.newBalance);
+      setLbCount(_lbCount + _lbQty);
+      setLbQty(1);
+    })
+    .catch(function() { lbBuyBtn.disabled = false; alert('Erreur réseau.'); });
+  });
+
+  // ── Open lootbox result ───────────────────────────────────────────────────
+  var resultEl      = document.getElementById('bout-result');
+  var resultInner   = document.getElementById('bout-result-inner');
+  var resultCloseBtn = document.getElementById('bout-result-close');
+
+  var RARITY_COLORS = {
+    common:    '#94a3b8',
+    rare:      '#60a5fa',
+    epic:      '#a78bfa',
+    legendary: '#fbbf24',
+    mythic:    '#f87171'
+  };
+
+  function showResult(d) {
+    if (!resultEl || !resultInner) return;
+    var html = '';
+    if (d.isDuplicate) {
+      html = '<div class="bout-result-dup">Toutes les bannières sont déjà débloquées.<br>Remboursement :</div>'
+           + '<div class="bout-result-coins">\uD83E\uDE99 +' + d.coins + ' pièces</div>';
+    } else {
+      var b = d.banner;
+      var color = RARITY_COLORS[b.rarity] || '#94a3b8';
+      if (b.imagePath) {
+        html += '<div class="bout-result-banner"><img src="' + b.imagePath + '" alt="" loading="lazy" style="object-position:' + ((b.panX||.5)*100) + '% ' + ((b.panY||.5)*100) + '%"></div>';
+      }
+      html += '<span class="bout-result-rarity" style="color:' + color + ';border-color:' + color + '">' + b.rarity + '</span>';
+      html += '<div class="bout-result-name">' + (b.title || ('Bannière #' + b.id)) + '</div>';
+    }
+    resultInner.innerHTML = html;
+    resultEl.hidden = false;
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  var openLbBtn = document.getElementById('bout-open-lb-btn');
+  if (openLbBtn) openLbBtn.addEventListener('click', function() {
+    openLbBtn.disabled = true;
+    fetch('/jeu/boutique/open-banner-lootbox', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}'
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      openLbBtn.disabled = false;
+      if (!d.ok) {
+        var msgs = { no_lootbox: 'Aucune lootbox disponible.' };
+        alert(msgs[d.error] || ('Erreur : ' + d.error));
+        return;
+      }
+      setLbCount(_lbCount - 1);
+      if (d.newBalance !== undefined) updateCoins(d.newBalance);
+      showResult(d);
+      // Mark card as owned in grid
+      if (!d.isDuplicate && d.banner) {
+        var card = document.querySelector('.bout-banner-card[data-banner-id="' + d.banner.id + '"]');
+        if (card) {
+          card.dataset.owned = '1';
+          var foot = card.querySelector('.bout-banner-foot');
+          if (foot) {
+            var buyBtn = foot.querySelector('.bout-banner-buy-btn');
+            if (buyBtn) {
+              var owned = document.createElement('span');
+              owned.className = 'bout-banner-have';
+              owned.textContent = 'Possédée';
+              buyBtn.replaceWith(owned);
+            }
+          }
+          var imgWrap = card.querySelector('.bout-banner-img');
+          if (imgWrap && !imgWrap.querySelector('.bout-owned-overlay')) {
+            var ov = document.createElement('div');
+            ov.className = 'bout-owned-overlay';
+            ov.textContent = 'Déjà possédée';
+            imgWrap.appendChild(ov);
+          }
+        }
+      }
+    })
+    .catch(function() { openLbBtn.disabled = false; alert('Erreur réseau.'); });
+  });
+
+  if (resultCloseBtn) resultCloseBtn.addEventListener('click', function() {
+    if (resultEl) resultEl.hidden = true;
+  });
+
+  // ── Buy individual banner ─────────────────────────────────────────────────
+  document.querySelectorAll('.bout-banner-buy-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var bannerId = parseInt(btn.dataset.bannerId, 10);
+      var price    = parseInt(btn.dataset.price, 10);
+      if (!bannerId) return;
+      btn.disabled = true;
+      fetch('/jeu/boutique/buy-banner', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bannerId: bannerId })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        btn.disabled = false;
+        if (!d.ok) {
+          var msgs = {
+            not_enough_coins: 'Pas assez de pièces (' + price + ' requis).',
+            already_owned: 'Vous possédez déjà cette bannière.',
+            not_found: 'Bannière introuvable.'
+          };
+          alert(msgs[d.error] || ('Erreur : ' + d.error));
+          return;
+        }
+        updateCoins(d.newBalance);
+        // Replace buy button with owned indicator
+        var owned = document.createElement('span');
+        owned.className = 'bout-banner-have';
+        owned.textContent = 'Possédée';
+        btn.replaceWith(owned);
+        // Add overlay on image
+        var card = document.querySelector('.bout-banner-card[data-banner-id="' + bannerId + '"]');
+        if (card) {
+          card.dataset.owned = '1';
+          var imgWrap = card.querySelector('.bout-banner-img');
+          if (imgWrap && !imgWrap.querySelector('.bout-owned-overlay')) {
+            var ov = document.createElement('div');
+            ov.className = 'bout-owned-overlay';
+            ov.textContent = 'Déjà possédée';
+            imgWrap.appendChild(ov);
+          }
+        }
+      })
+      .catch(function() { btn.disabled = false; alert('Erreur réseau.'); });
+    });
+  });
+
 })();
 </script>
