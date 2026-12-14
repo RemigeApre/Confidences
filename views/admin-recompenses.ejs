@@ -2501,7 +2501,9 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
     <span style="font-size:.8rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">Banner Picker</span>
-    <span id="bpCounter" style="font-size:.8rem;color:#64748b">1 / 0</span>
+    <span id="bpCounter" style="font-size:.8rem;color:#64748b;white-space:nowrap">1 / 0</span>
+    <input id="bpJumpInput" type="number" min="1" placeholder="N°" title="Aller à l'image N"
+      style="width:52px;background:#1e293b;border:1px solid rgba(255,255,255,.18);color:#f1f5f9;border-radius:5px;padding:.22rem .35rem;font-size:.78rem;outline:none;text-align:center;-moz-appearance:textfield">
     <span id="bpFilename" style="font-size:.75rem;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1"></span>
     <span id="bpApprovedCount" style="font-size:.8rem;font-weight:700;color:#fbbf24">★ 0</span>
     <button id="bpSummaryBtn" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#94a3b8;border-radius:6px;padding:.3rem .7rem;font-size:.78rem;cursor:pointer">Bilan ↵</button>
@@ -2571,8 +2573,10 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   var summaryTitle = document.getElementById('bpSummaryTitle');
   var summaryList  = document.getElementById('bpSummaryList');
   var addAllBtn    = document.getElementById('bpAddAllBtn');
+  var jumpInput    = document.getElementById('bpJumpInput');
   var openBtn      = document.getElementById('banner-picker-open-btn');
   var openBtn2     = document.getElementById('banner-picker-open-btn-2');
+  var BP_LS_KEY    = 'bpPickerIndex';
   var imageZone    = document.getElementById('bpImageZone');
   var bannerWrap   = document.getElementById('bpBannerWrap');
 
@@ -2580,7 +2584,9 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   function openPicker() {
     overlay.hidden = false;
     document.body.style.overflow = 'hidden';
-    loadImage(index);
+    var saved = 0;
+    try { saved = parseInt(localStorage.getItem(BP_LS_KEY), 10) || 0; } catch(_) {}
+    loadImage(saved);
   }
   openBtn  && openBtn.addEventListener('click', openPicker);
   openBtn2 && openBtn2.addEventListener('click', openPicker);
@@ -2600,9 +2606,9 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     if (!cW || !cH || !imgW || !imgH) return;
     var ir = imgW / imgH;
     var cr = cW / cH;
-    // Base cover
-    var baseW = ir > cr ? cH * ir : cW;
-    var baseH = ir > cr ? cH : cW / ir;
+    // Base contain : image entière visible à zoom=1
+    var baseW = ir > cr ? cW : cH * ir;
+    var baseH = ir > cr ? cW / ir : cH;
     var sW = baseW * _zoom;
     var sH = baseH * _zoom;
     // Overflow disponible pour le pan
@@ -2630,6 +2636,8 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
 
     counter.textContent  = (index + 1) + ' / ' + images.length;
     filename.textContent = im.title || ('Image #' + im.id);
+    if (jumpInput) jumpInput.value = '';
+    try { localStorage.setItem(BP_LS_KEY, index); } catch(_) {}
 
     var pan = approved[im.id] || { panX: 0.5, panY: 0.5 };
     _zoom = 1.0;
@@ -2673,6 +2681,21 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   // ── Navigation ──
   prevBtn && prevBtn.addEventListener('click', function() { loadImage(index - 1); });
   nextBtn && nextBtn.addEventListener('click', function() { loadImage(index + 1); });
+
+  // ── Saut direct par numéro ──
+  jumpInput && jumpInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var n = parseInt(jumpInput.value, 10);
+      if (!isNaN(n) && n >= 1) loadImage(n - 1);
+      jumpInput.blur();
+    } else if (e.key === 'Escape') {
+      jumpInput.value = '';
+      jumpInput.blur();
+    }
+    e.stopPropagation(); // ne pas déclencher les raccourcis du picker
+  });
+  jumpInput && jumpInput.addEventListener('click', function(e) { e.stopPropagation(); });
 
   // ── Approve / reject (collecte locale uniquement, sauvegarde à l'ajout) ──
   function toggleApprove() {
@@ -2723,8 +2746,8 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     var cH = bannerWrap.clientHeight;
     var ir = imgW / imgH;
     var cr = cW / cH;
-    var baseW = ir > cr ? cH * ir : cW;
-    var baseH = ir > cr ? cH : cW / ir;
+    var baseW = ir > cr ? cW : cH * ir;
+    var baseH = ir > cr ? cW / ir : cH;
     var prevOverX = baseW * prevZoom - cW;
     var newOverX  = baseW * _zoom - cW;
     var prevOverY = baseH * prevZoom - cH;
@@ -2758,8 +2781,8 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     var cH = bannerWrap.clientHeight;
     var ir = imgW / imgH;
     var cr = cW / cH;
-    var baseW = ir > cr ? cH * ir : cW;
-    var baseH = ir > cr ? cH : cW / ir;
+    var baseW = ir > cr ? cW : cH * ir;
+    var baseH = ir > cr ? cW / ir : cH;
     var overX = baseW * _zoom - cW;
     var overY = baseH * _zoom - cH;
     if (overX > 0) _panX = Math.max(0, Math.min(1, _startPanX - (e.clientX - _dragStartX) / overX));
