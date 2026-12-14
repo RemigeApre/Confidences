@@ -787,7 +787,7 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
               <span style="font-size:.65rem;color:#475569;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Bandeau profil &mdash; <span style="font-weight:400;text-transform:none;letter-spacing:0">glisser pour recadrer</span></span>
               <div class="js-banner-preview-strip" data-banner-id="<%= bn.id %>"
                 data-pan-x="<%= bn.panX != null ? bn.panX : 0.5 %>" data-pan-y="<%= bn.panY != null ? bn.panY : 0.5 %>"
-                style="width:100%;border-radius:8px;overflow:hidden;background:#0f172a;position:relative;height:160px;cursor:grab;user-select:none">
+                style="width:100%;border-radius:8px;overflow:hidden;background:#0f172a;position:relative;height:240px;cursor:grab;user-select:none">
                 <% if (bn.imagePath) { %>
                   <img src="<%= bn.imagePath %>" alt="" aria-hidden="true"
                     style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;object-position:<%= ((bn.panX != null ? bn.panX : 0.5)*100) %>% <%= ((bn.panY != null ? bn.panY : 0.5)*100) %>%">
@@ -2509,7 +2509,7 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
 
   <!-- Image zone -->
   <div id="bpImageZone" style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:grab">
-    <div id="bpBannerWrap" style="position:relative;width:100%;max-width:calc(100vh * 4);height:calc(100vw / 4);max-height:50vh;overflow:hidden;border-radius:4px">
+    <div id="bpBannerWrap" style="position:relative;width:100%;max-width:calc(100vh * 4);height:calc(100vw / 4);max-height:75vh;overflow:hidden;border-radius:4px">
       <img id="bpImg" src="" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;pointer-events:none;user-select:none">
       <div id="bpApprovedBadge" hidden style="position:absolute;inset:0;border:3px solid #fbbf24;border-radius:4px;pointer-events:none"></div>
     </div>
@@ -2532,9 +2532,10 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   <div id="bpSummaryPanel" hidden style="position:absolute;inset:0;background:#0a0f1a;display:flex;flex-direction:column;z-index:10">
     <div style="display:flex;align-items:center;gap:.75rem;padding:.55rem 1rem;background:#111827;border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0">
       <button id="bpSummaryBack" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:.85rem;padding:.2rem .4rem">&larr; Retour</button>
-      <span id="bpSummaryTitle" style="font-size:.88rem;font-weight:700;color:#fbbf24">★ 0 image(s) approuvée(s)</span>
+      <span id="bpSummaryTitle" style="font-size:.88rem;font-weight:700;color:#fbbf24;flex:1">★ 0 image(s) approuvée(s)</span>
+      <button id="bpAddAllBtn" style="background:#a78bfa;border:none;color:#0f172a;border-radius:7px;padding:.38rem 1rem;font-size:.85rem;font-weight:700;cursor:pointer;transition:opacity .15s" disabled>Ajouter 0</button>
     </div>
-    <div id="bpSummaryList" style="flex:1;overflow-y:auto;padding:1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.6rem"></div>
+    <div id="bpSummaryList" style="flex:1;overflow-y:auto;padding:1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.75rem"></div>
   </div>
 </div>
 
@@ -2543,19 +2544,14 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
 (function() {
   var BANNER_RATIO = 4.0;
 
-  // Données images injectées côté serveur
+  // Données images injectées côté serveur — on exclut celles déjà bannières
   var _imagesRaw = <%- JSON.stringify(images.map(function(i){ return { id: i.id, src: i.src, title: i.title, isBanner: i.isBanner, panX: i.bannerPanX, panY: i.bannerPanY }; })) %>;
 
-  // État
-  var images   = _imagesRaw.slice();  // copie de travail (même ordre)
+  // État : seules les images pas encore en bannière sont proposées
+  var images   = _imagesRaw.filter(function(i) { return !i.isBanner; });
   var index    = 0;
-  var approved = {};  // id -> { panX, panY }
+  var approved = {};  // id -> { panX, panY } — collectés localement, sauvés à l'ajout
   var imgW = 1, imgH = 1;
-
-  // Init approved depuis données serveur
-  images.forEach(function(im) {
-    if (im.isBanner) approved[im.id] = { panX: im.panX, panY: im.panY };
-  });
 
   // Éléments DOM
   var overlay      = document.getElementById('bpOverlay');
@@ -2574,6 +2570,7 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   var summaryBack  = document.getElementById('bpSummaryBack');
   var summaryTitle = document.getElementById('bpSummaryTitle');
   var summaryList  = document.getElementById('bpSummaryList');
+  var addAllBtn    = document.getElementById('bpAddAllBtn');
   var openBtn      = document.getElementById('banner-picker-open-btn');
   var openBtn2     = document.getElementById('banner-picker-open-btn-2');
   var imageZone    = document.getElementById('bpImageZone');
@@ -2634,23 +2631,25 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   function updateApprovedCount() {
     var n = Object.keys(approved).length;
     approvedCnt.textContent = '\u2605 ' + n;
+    if (addAllBtn) {
+      addAllBtn.disabled = n === 0;
+      addAllBtn.textContent = 'Ajouter ' + (n || '');
+    }
   }
 
   // ── Navigation ──
   prevBtn && prevBtn.addEventListener('click', function() { loadImage(index - 1); });
   nextBtn && nextBtn.addEventListener('click', function() { loadImage(index + 1); });
 
-  // ── Approve / reject ──
+  // ── Approve / reject (collecte locale uniquement, sauvegarde à l'ajout) ──
   function toggleApprove() {
     var im = images[index];
     if (!im) return;
     var pan = currentPan();
     if (approved[im.id]) {
       delete approved[im.id];
-      saveBanner(im.id, false, 0.5, 0.5);
     } else {
       approved[im.id] = pan;
-      saveBanner(im.id, true, pan.panX, pan.panY);
     }
     updateApproveBtn();
     updateApprovedCount();
@@ -2729,12 +2728,10 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     if (!_dragging) return;
     _dragging = false;
     imageZone.style.cursor = 'grab';
-    // Si l'image est approuvée, mettre à jour le pan sauvegardé
+    // Mettre à jour le pan local si l'image est approuvée
     var im = images[index];
     if (im && approved[im.id]) {
-      var pan = currentPan();
-      approved[im.id] = pan;
-      saveBanner(im.id, true, pan.panX, pan.panY);
+      approved[im.id] = currentPan();
     }
   });
 
@@ -2757,36 +2754,52 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
 
   function showSummary() {
     var approvedIds = Object.keys(approved).map(Number);
-    summaryTitle.textContent = '\u2605 ' + approvedIds.length + ' image(s) approuv\u00e9e(s) comme banni\u00e8re';
+    var n = approvedIds.length;
+    summaryTitle.textContent = '\u2605 ' + n + ' image' + (n > 1 ? 's' : '') + ' s\u00e9lectionn\u00e9e' + (n > 1 ? 's' : '');
+    if (addAllBtn) { addAllBtn.disabled = n === 0; addAllBtn.textContent = 'Ajouter ' + (n || ''); }
     summaryList.innerHTML = '';
-    if (!approvedIds.length) {
-      summaryList.innerHTML = '<p style="color:#475569;grid-column:1/-1">Aucune image approuv\u00e9e.</p>';
+    if (!n) {
+      summaryList.innerHTML = '<p style="color:#475569;grid-column:1/-1">Aucune image s\u00e9lectionn\u00e9e.</p>';
     } else {
-      var approvedImages = images.filter(function(im) { return approved[im.id]; });
-      approvedImages.forEach(function(im) {
+      images.filter(function(im) { return approved[im.id]; }).forEach(function(im) {
         var pan = approved[im.id];
         var card = document.createElement('div');
-        card.style.cssText = 'border-radius:7px;overflow:hidden;cursor:pointer;border:2px solid #fbbf24;position:relative';
+        card.style.cssText = 'border-radius:7px;overflow:hidden;cursor:pointer;border:2px solid #fbbf24;position:relative;aspect-ratio:4/1';
         var img = document.createElement('img');
         img.src = im.src || '';
-        img.style.cssText = 'width:100%;height:60px;object-fit:cover;object-position:' + (pan.panX*100) + '% ' + (pan.panY*100) + '%;display:block';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:' + (pan.panX*100) + '% ' + (pan.panY*100) + '%;display:block';
         var lbl = document.createElement('div');
         lbl.textContent = im.title || ('#' + im.id);
-        lbl.style.cssText = 'font-size:.65rem;color:#f1f5f9;padding:.2rem .4rem;background:rgba(0,0,0,.7);position:absolute;bottom:0;left:0;right:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        lbl.style.cssText = 'font-size:.65rem;color:#f1f5f9;padding:.18rem .4rem;background:rgba(0,0,0,.72);position:absolute;bottom:0;left:0;right:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
         card.appendChild(img);
         card.appendChild(lbl);
         card.addEventListener('click', function() {
           var idx = images.findIndex(function(x) { return x.id === im.id; });
-          if (idx !== -1) {
-            summaryPanel.hidden = true;
-            loadImage(idx);
-          }
+          if (idx !== -1) { summaryPanel.hidden = true; loadImage(idx); }
         });
         summaryList.appendChild(card);
       });
     }
     summaryPanel.hidden = false;
   }
+
+  // ── Ajouter toutes les sélectionnées → crée les bannières, reload ──
+  addAllBtn && addAllBtn.addEventListener('click', async function() {
+    var ids = Object.keys(approved).map(Number);
+    if (!ids.length) return;
+    addAllBtn.disabled = true;
+    addAllBtn.textContent = 'Ajout\u2026';
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i];
+      var pan = approved[id] || { panX: 0.5, panY: 0.5 };
+      await fetch('/ponhgup/recompenses/images-profil/' + id + '/banner', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isBanner: true, panX: pan.panX, panY: pan.panY }),
+      }).catch(function() {});
+    }
+    location.reload();
+  });
 
   // Ouvrir à l'index d'une image déjà approuvée (optionnel)
   window._bpOpenAt = function(idx) {
