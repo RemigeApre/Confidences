@@ -2510,7 +2510,7 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   <!-- Image zone -->
   <div id="bpImageZone" style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:grab">
     <div id="bpBannerWrap" style="position:relative;width:100%;max-width:calc(100vh * 4);height:calc(100vw / 4);max-height:75vh;overflow:hidden;border-radius:4px">
-      <img id="bpImg" src="" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;pointer-events:none;user-select:none">
+      <img id="bpImg" src="" alt="" style="position:absolute;display:block;pointer-events:none;user-select:none">
       <div id="bpApprovedBadge" hidden style="position:absolute;inset:0;border:3px solid #fbbf24;border-radius:4px;pointer-events:none"></div>
     </div>
     <div id="bpSpinner" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0f1a">
@@ -2525,7 +2525,7 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
       &#9734; Mettre en bannière
     </button>
     <button id="bpNextBtn" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#f1f5f9;border-radius:6px;padding:.35rem .8rem;font-size:.88rem;cursor:pointer">&#9654;</button>
-    <span style="font-size:.72rem;color:#334155;margin-left:.5rem">&#8592;&#8594; naviguer &nbsp;|&nbsp; glisser pour recadrer &nbsp;|&nbsp; Espace / + pour approuver</span>
+    <span style="font-size:.72rem;color:#334155;margin-left:.5rem">&#8592;&#8594; naviguer &nbsp;|&nbsp; glisser pour recadrer &nbsp;|&nbsp; molette pour zoomer &nbsp;|&nbsp; Espace pour s&eacute;lectionner</span>
   </div>
 
   <!-- Summary overlay -->
@@ -2590,6 +2590,36 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     summaryPanel.hidden = true;
   });
 
+  // ── Vue : zoom + pan via positionnement absolu ──
+  var _zoom = 1.0;
+  var _panX = 0.5, _panY = 0.5;
+
+  function applyView() {
+    var cW = bannerWrap.clientWidth;
+    var cH = bannerWrap.clientHeight;
+    if (!cW || !cH || !imgW || !imgH) return;
+    var ir = imgW / imgH;
+    var cr = cW / cH;
+    // Base cover
+    var baseW = ir > cr ? cH * ir : cW;
+    var baseH = ir > cr ? cH : cW / ir;
+    var sW = baseW * _zoom;
+    var sH = baseH * _zoom;
+    // Overflow disponible pour le pan
+    var overX = sW - cW;
+    var overY = sH - cH;
+    if (overX <= 0) _panX = 0.5;
+    else _panX = Math.max(0, Math.min(1, _panX));
+    if (overY <= 0) _panY = 0.5;
+    else _panY = Math.max(0, Math.min(1, _panY));
+    var left = overX <= 0 ? (cW - sW) / 2 : -_panX * overX;
+    var top  = overY <= 0 ? (cH - sH) / 2 : -_panY * overY;
+    imgEl.style.width  = sW + 'px';
+    imgEl.style.height = sH + 'px';
+    imgEl.style.left   = left + 'px';
+    imgEl.style.top    = top  + 'px';
+  }
+
   // ── Chargement image ──
   function loadImage(idx) {
     if (!images.length) return;
@@ -2601,12 +2631,15 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     counter.textContent  = (index + 1) + ' / ' + images.length;
     filename.textContent = im.title || ('Image #' + im.id);
 
-    var pan = approved[im.id] || { panX: im.panX || 0.5, panY: im.panY || 0.5 };
-    imgEl.style.objectPosition = (pan.panX * 100) + '% ' + (pan.panY * 100) + '%';
+    var pan = approved[im.id] || { panX: 0.5, panY: 0.5 };
+    _zoom = 1.0;
+    _panX = pan.panX;
+    _panY = pan.panY;
 
     imgEl.onload = function() {
       imgW = imgEl.naturalWidth  || 1;
       imgH = imgEl.naturalHeight || 1;
+      applyView();
       spinner.style.display = 'none';
       imgEl.style.opacity   = '1';
     };
@@ -2666,73 +2699,80 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
     }
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); loadImage(index + 1); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); loadImage(index - 1); }
-    else if (e.key === ' ' || e.key === '+') { e.preventDefault(); toggleApprove(); }
+    else if (e.key === ' ') { e.preventDefault(); toggleApprove(); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); _zoom = Math.min(5, _zoom * 1.2); applyView(); }
+    else if (e.key === '-') { e.preventDefault(); _zoom = Math.max(1, _zoom / 1.2); applyView(); }
+    else if (e.key === '0') { e.preventDefault(); _zoom = 1; _panX = 0.5; _panY = 0.5; applyView(); }
     else if (e.key === 'Enter') { showSummary(); }
     else if (e.key === 'Escape') { closeBtn.click(); }
   });
 
-  // ── Molette = navigation ──
+  // ── Molette = zoom centré sur le curseur ──
   imageZone && imageZone.addEventListener('wheel', function(e) {
     e.preventDefault();
-    if (e.deltaY > 5) loadImage(index + 1);
-    else if (e.deltaY < -5) loadImage(index - 1);
+    var rect = bannerWrap.getBoundingClientRect();
+    // Position du curseur en proportion du conteneur [0,1]
+    var cx = (e.clientX - rect.left) / rect.width;
+    var cy = (e.clientY - rect.top)  / rect.height;
+    var prevZoom = _zoom;
+    var factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    _zoom = Math.max(1, Math.min(5, _zoom * factor));
+    if (_zoom === prevZoom) return;
+    // Ajuster le pan pour zoomer vers le curseur
+    var cW = bannerWrap.clientWidth;
+    var cH = bannerWrap.clientHeight;
+    var ir = imgW / imgH;
+    var cr = cW / cH;
+    var baseW = ir > cr ? cH * ir : cW;
+    var baseH = ir > cr ? cH : cW / ir;
+    var prevOverX = baseW * prevZoom - cW;
+    var newOverX  = baseW * _zoom - cW;
+    var prevOverY = baseH * prevZoom - cH;
+    var newOverY  = baseH * _zoom - cH;
+    if (prevOverX > 0 && newOverX > 0)
+      _panX = (_panX * prevOverX + cx * (newOverX - prevOverX)) / newOverX;
+    if (prevOverY > 0 && newOverY > 0)
+      _panY = (_panY * prevOverY + cy * (newOverY - prevOverY)) / newOverY;
+    applyView();
   }, { passive: false });
 
   // ── Drag pour recadrer ──
   var _dragging = false, _dragStartX = 0, _dragStartY = 0;
   var _startPanX = 0.5, _startPanY = 0.5;
 
-  function currentPan() {
-    var pos = imgEl.style.objectPosition || '50% 50%';
-    var parts = pos.split(' ');
-    return {
-      panX: parseFloat(parts[0]) / 100,
-      panY: parseFloat(parts[1]) / 100,
-    };
-  }
+  function currentPan() { return { panX: _panX, panY: _panY }; }
 
   imageZone && imageZone.addEventListener('mousedown', function(e) {
     _dragging = true;
     _dragStartX = e.clientX;
     _dragStartY = e.clientY;
-    var pan = currentPan();
-    _startPanX = pan.panX;
-    _startPanY = pan.panY;
+    _startPanX = _panX;
+    _startPanY = _panY;
     imageZone.style.cursor = 'grabbing';
     e.preventDefault();
   });
 
   document.addEventListener('mousemove', function(e) {
     if (!_dragging || overlay.hidden) return;
-    var rect  = bannerWrap.getBoundingClientRect();
-    var ir    = imgW / imgH;
-    var dx    = (e.clientX - _dragStartX) / rect.width;
-    var dy    = (e.clientY - _dragStartY) / rect.height;
-    var panX  = _startPanX;
-    var panY  = _startPanY;
-
-    if (ir > BANNER_RATIO) {
-      // image plus large → pan horizontal
-      var showW = BANNER_RATIO / ir;
-      panX = Math.max(showW / 2, Math.min(1 - showW / 2, _startPanX - dx));
-    } else {
-      // image plus haute → pan vertical
-      var showH = ir / BANNER_RATIO;
-      panY = Math.max(showH / 2, Math.min(1 - showH / 2, _startPanY - dy));
-    }
-
-    imgEl.style.objectPosition = (panX * 100) + '% ' + (panY * 100) + '%';
+    var cW = bannerWrap.clientWidth;
+    var cH = bannerWrap.clientHeight;
+    var ir = imgW / imgH;
+    var cr = cW / cH;
+    var baseW = ir > cr ? cH * ir : cW;
+    var baseH = ir > cr ? cH : cW / ir;
+    var overX = baseW * _zoom - cW;
+    var overY = baseH * _zoom - cH;
+    if (overX > 0) _panX = Math.max(0, Math.min(1, _startPanX - (e.clientX - _dragStartX) / overX));
+    if (overY > 0) _panY = Math.max(0, Math.min(1, _startPanY - (e.clientY - _dragStartY) / overY));
+    applyView();
   });
 
   document.addEventListener('mouseup', function() {
     if (!_dragging) return;
     _dragging = false;
     imageZone.style.cursor = 'grab';
-    // Mettre à jour le pan local si l'image est approuvée
     var im = images[index];
-    if (im && approved[im.id]) {
-      approved[im.id] = currentPan();
-    }
+    if (im && approved[im.id]) approved[im.id] = currentPan();
   });
 
   // ── Sauvegarde API ──
