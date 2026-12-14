@@ -8316,6 +8316,8 @@ function revokeMcpToken(userId) {
   db.prepare("UPDATE users SET mcp_token=NULL WHERE id=?").run(userId);
 }
 
+const BANNER_LOOTBOX_PRICE = 60;
+
 module.exports = {
   db,
   setUserAccountStatus,
@@ -9242,8 +9244,6 @@ function deleteProfileBannerById(id) {
 }
 
 // ── Boutique bannières ─────────────────────────────────────────────────────
-
-const BANNER_LOOTBOX_PRICE = 60; // coins par lootbox bannière
 
 function getBannerShopItems(userId) {
   const owned = new Set(
