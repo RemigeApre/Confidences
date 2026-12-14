@@ -8829,6 +8829,12 @@ module.exports = {
   deleteProfileBannerByGalleryImageId,
   setProfileBannerLootboxExcluded,
   deleteProfileBannerById,
+  getBannerShopItems,
+  buyBanner,
+  buyBannerLootboxes,
+  countUserBannerLootboxes,
+  openBannerLootbox,
+  BANNER_LOOTBOX_PRICE,
 };
 
 // ── Nouvelles ──────────────────────────────────────────────────────────────
@@ -9233,4 +9239,79 @@ function deleteProfileBannerById(id) {
   if (!row) return false;
   db.prepare('DELETE FROM profile_banners WHERE id = ?').run(id);
   return { imagePath: row.image_path };
+}
+
+// ── Boutique bannières ─────────────────────────────────────────────────────
+
+const BANNER_LOOTBOX_PRICE = 60; // coins par lootbox bannière
+
+function getBannerShopItems(userId) {
+  const owned = new Set(
+    db.prepare("SELECT ref_id FROM user_unlocks WHERE user_id = ? AND item_type = 'profile_banner'").all(userId).map(r => r.ref_id)
+  );
+  const cfgBuy = getLootboxConfig().buyPrices;
+  return listProfileBanners()
+    .filter(b => !b.lootboxExcluded)
+    .map(b => ({
+      ...b,
+      owned: owned.has(b.id),
+      price: cfgBuy[b.rarity] || RARITY_BUY_PRICE[b.rarity] || RARITY_BUY_PRICE.common,
+    }));
+}
+
+function buyBanner(userId, bannerId) {
+  const banner = getProfileBanner(bannerId);
+  if (!banner) return { ok: false, error: 'not_found' };
+  const cfgBuy = getLootboxConfig().buyPrices;
+  const price = cfgBuy[banner.rarity] || RARITY_BUY_PRICE[banner.rarity] || RARITY_BUY_PRICE.common;
+  const user = db.prepare("SELECT coins FROM users WHERE id = ?").get(userId);
+  if (!user) return { ok: false, error: 'user_not_found' };
+  if (user.coins < price) return { ok: false, error: 'not_enough_coins', need: price, have: user.coins };
+  const already = db.prepare("SELECT id FROM user_unlocks WHERE user_id = ? AND item_type = 'profile_banner' AND ref_id = ?").get(userId, bannerId);
+  if (already) return { ok: false, error: 'already_owned' };
+  db.prepare("INSERT INTO user_unlocks (user_id, item_type, ref_id, rarity, obtained_at) VALUES (?, 'profile_banner', ?, ?, ?)").run(userId, bannerId, banner.rarity, new Date().toISOString());
+  db.prepare("UPDATE users SET coins = coins - ? WHERE id = ?").run(price, userId);
+  return { ok: true, banner, coinsSpent: price, newBalance: user.coins - price };
+}
+
+function buyBannerLootboxes(userId, count) {
+  const n = Math.max(1, Math.min(10, parseInt(count, 10) || 1));
+  const price = BANNER_LOOTBOX_PRICE * n;
+  const user = db.prepare("SELECT coins FROM users WHERE id = ?").get(userId);
+  if (!user) return { ok: false, error: 'user_not_found' };
+  if (user.coins < price) return { ok: false, error: 'not_enough_coins', need: price, have: user.coins };
+  const now = new Date().toISOString();
+  for (let i = 0; i < n; i++) {
+    db.prepare("INSERT INTO user_lootboxes (user_id, loot_type, opened, created_at) VALUES (?, 'banner', 0, ?)").run(userId, now);
+  }
+  db.prepare("UPDATE users SET coins = coins - ? WHERE id = ?").run(price, userId);
+  return { ok: true, count: n, coinsSpent: price, newBalance: user.coins - price };
+}
+
+function countUserBannerLootboxes(userId) {
+  const r = db.prepare("SELECT COUNT(*) as n FROM user_lootboxes WHERE user_id = ? AND loot_type = 'banner' AND opened = 0").get(userId);
+  return r ? r.n : 0;
+}
+
+function openBannerLootbox(userId) {
+  const box = db.prepare("SELECT id FROM user_lootboxes WHERE user_id = ? AND loot_type = 'banner' AND opened = 0 ORDER BY id ASC LIMIT 1").get(userId);
+  if (!box) return { ok: false, error: 'no_lootbox' };
+  const owned = new Set(
+    db.prepare("SELECT ref_id FROM user_unlocks WHERE user_id = ? AND item_type = 'profile_banner'").all(userId).map(r => r.ref_id)
+  );
+  const available = listProfileBanners().filter(b => !owned.has(b.id));
+  const now = new Date().toISOString();
+  db.prepare("UPDATE user_lootboxes SET opened = 1, opened_at = ? WHERE id = ?").run(now, box.id);
+  if (!available.length) {
+    const coins = BANNER_LOOTBOX_PRICE;
+    db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(coins, userId);
+    return { ok: true, isDuplicate: true, coins };
+  }
+  const weights = { common: 50, rare: 30, epic: 15, legendary: 4, mythic: 1 };
+  const pool = [];
+  available.forEach(b => { for (let i = 0; i < (weights[b.rarity] || 10); i++) pool.push(b); });
+  const banner = pool[Math.floor(Math.random() * pool.length)];
+  db.prepare("INSERT INTO user_unlocks (user_id, item_type, ref_id, rarity, obtained_at) VALUES (?, 'profile_banner', ?, ?, ?)").run(userId, banner.id, banner.rarity, now);
+  db.prepare("UPDATE user_lootboxes SET reward_ref_id = ?, reward_rarity = ? WHERE id = ?").run(banner.id, banner.rarity, box.id);
+  return { ok: true, banner, isDuplicate: false };
 }

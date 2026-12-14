@@ -94,6 +94,13 @@
         <span class="jeu-cat-name">Aventure</span>
       </button>
 
+      <button class="jeu-cat-btn jeu-cat-btn--boutique" id="jeu-boutique-btn" aria-label="Boutique">
+        <span class="jeu-cat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </span>
+        <span class="jeu-cat-name">Boutique</span>
+      </button>
+
     </div>
 
   </div><%# /jeu-home-view %>
@@ -502,6 +509,117 @@
 
     </div>
   </div>
+
+  <%# ── Boutique ── %>
+  <div id="boutique-modal" class="arcade-inpage" hidden>
+    <div class="arcade-modal">
+      <div class="arcade-page-header">
+        <button class="arcade-page-back" id="boutique-back-btn" aria-label="Retour">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        </button>
+        <h1 class="arcade-page-title">Boutique</h1>
+        <span class="bout-coins-bal" id="bout-coins-bal">&#129689; <%= userCoins %></span>
+      </div>
+
+      <%# Onglets %>
+      <div class="bout-tabs">
+        <button class="bout-tab active" data-tab="bannieres">Banni&egrave;res</button>
+      </div>
+
+      <%# ── Onglet Bannières ── %>
+      <div class="bout-panel" data-tab="bannieres">
+
+        <%# Lootbox bannière %>
+        <div class="bout-lootbox-row">
+          <div class="bout-lootbox-box">
+            <div class="bout-lootbox-art">
+              <svg viewBox="0 0 80 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="1" y="1" width="78" height="22" rx="4" fill="url(#blbg)" stroke="url(#blborder)" stroke-width="1.5"/>
+                <defs>
+                  <linearGradient id="blbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>
+                  <linearGradient id="blborder" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient>
+                </defs>
+                <circle cx="12" cy="12" r="6" fill="none" stroke="#a78bfa" stroke-width="1.2" stroke-dasharray="2 1.5"/>
+                <circle cx="40" cy="12" r="6" fill="none" stroke="#a78bfa" stroke-width="1.2" stroke-dasharray="2 1.5"/>
+                <circle cx="68" cy="12" r="6" fill="none" stroke="#a78bfa" stroke-width="1.2" stroke-dasharray="2 1.5"/>
+                <text x="40" y="16" text-anchor="middle" font-size="8" fill="#c4b5fd" font-family="monospace">BANNER</text>
+              </svg>
+            </div>
+            <div class="bout-lootbox-info">
+              <div class="bout-lootbox-title">Lootbox Banni&egrave;re</div>
+              <div class="bout-lootbox-desc">Contient une banni&egrave;re al&eacute;atoire.</div>
+              <div class="bout-lootbox-price">&#129689; <%= bannerLootboxPrice %> par lootbox</div>
+            </div>
+            <div class="bout-lootbox-actions">
+              <div class="bout-lootbox-qty-row">
+                <button class="bout-qty-btn" id="bout-lb-minus">&#8722;</button>
+                <span class="bout-qty-val" id="bout-lb-qty">1</span>
+                <button class="bout-qty-btn" id="bout-lb-plus">+</button>
+              </div>
+              <button class="bout-buy-lb-btn" id="bout-buy-lb-btn">
+                Acheter &mdash; <span id="bout-lb-total">&#129689; <%= bannerLootboxPrice %></span>
+              </button>
+            </div>
+          </div>
+
+          <% if (bannerLootboxCount > 0) { %>
+          <div class="bout-open-row">
+            <span class="bout-owned-lb">Vous avez <strong><%= bannerLootboxCount %></strong> lootbox<%= bannerLootboxCount > 1 ? 'es' : '' %> banni&egrave;re</span>
+            <button class="bout-open-btn" id="bout-open-lb-btn">Ouvrir une lootbox</button>
+          </div>
+          <% } else { %>
+          <div class="bout-open-row" id="bout-open-row" style="display:none">
+            <span class="bout-owned-lb" id="bout-owned-lb-label">Vous avez <strong id="bout-lb-count">0</strong> lootbox banni&egrave;re</span>
+            <button class="bout-open-btn" id="bout-open-lb-btn">Ouvrir une lootbox</button>
+          </div>
+          <% } %>
+        </div>
+
+        <%# Résultat ouverture %>
+        <div class="bout-result" id="bout-result" hidden>
+          <div class="bout-result-inner" id="bout-result-inner"></div>
+          <button class="bout-result-close" id="bout-result-close">Continuer</button>
+        </div>
+
+        <%# Catalogue bannières %>
+        <div class="bout-section-title">Acheter une banni&egrave;re</div>
+        <% if (!(bannerShopItems || []).length) { %>
+          <p style="color:#475569;font-size:.88rem;padding:.5rem 0">Aucune banni&egrave;re disponible.</p>
+        <% } else { %>
+        <div class="bout-banner-grid" id="bout-banner-grid">
+          <% (bannerShopItems || []).forEach(function(bn) { %>
+          <%
+            var rc = bn.rarity === 'mythic' ? '#f87171' : bn.rarity === 'legendary' ? '#fbbf24' : bn.rarity === 'epic' ? '#a78bfa' : bn.rarity === 'rare' ? '#60a5fa' : '#94a3b8';
+          %>
+          <div class="bout-banner-card" data-banner-id="<%= bn.id %>" data-owned="<%= bn.owned ? '1' : '0' %>">
+            <div class="bout-banner-img" style="aspect-ratio:4/1;overflow:hidden;border-radius:6px 6px 0 0;background:#0f172a;position:relative">
+              <% if (bn.imagePath) { %>
+                <img src="<%= bn.imagePath %>" alt="" loading="lazy"
+                  style="width:100%;height:100%;object-fit:cover;object-position:<%= ((bn.panX||.5)*100) %>% <%= ((bn.panY||.5)*100) %>%;display:block">
+              <% } %>
+              <span class="bout-rarity-badge" style="border-color:<%= rc %>;color:<%= rc %>"><%= bn.rarity %></span>
+              <% if (bn.owned) { %>
+                <div class="bout-owned-overlay">D&eacute;j&agrave; poss&eacute;d&eacute;e</div>
+              <% } %>
+            </div>
+            <div class="bout-banner-foot">
+              <span class="bout-banner-name"><%= bn.title || ('Banni\u00e8re #' + bn.id) %></span>
+              <% if (!bn.owned) { %>
+                <button class="bout-banner-buy-btn" data-banner-id="<%= bn.id %>" data-price="<%= bn.price %>">
+                  &#129689; <%= bn.price %>
+                </button>
+              <% } else { %>
+                <span class="bout-banner-have">Poss&eacute;d&eacute;e</span>
+              <% } %>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+        <% } %>
+      </div><%# /bout-panel bannieres %>
+
+    </div>
+  </div><%# /boutique-modal %>
 
 </div><%# /jeu-viewport %>
 

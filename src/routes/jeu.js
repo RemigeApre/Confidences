@@ -2,7 +2,10 @@ const express = require("express");
 const path    = require("path");
 const fs      = require("fs");
 const { requireUser } = require("../auth");
-const { getUserById, getLootboxConfig, listAiProfiles, createAiProfile, updateAiProfile, deleteAiProfile } = require("../db");
+const {
+  getUserById, getLootboxConfig, listAiProfiles, createAiProfile, updateAiProfile, deleteAiProfile,
+  getBannerShopItems, buyBanner, buyBannerLootboxes, countUserBannerLootboxes, openBannerLootbox, BANNER_LOOTBOX_PRICE,
+} = require("../db");
 
 const GAMES_JSON = path.join(__dirname, "..", "..", "games", "games.json");
 function readGames() {
@@ -16,7 +19,30 @@ function buildJeuRouter(config) {
   router.get("/", (req, res) => {
     const partner = req.user.partnerId ? getUserById(req.user.partnerId) : null;
     const isAdmin = !!(req.user && req.user.isAdmin);
-    res.render("jeu", { config, partner, games: readGames(), lootboxConfig: getLootboxConfig(), aiProfiles: listAiProfiles({ adminView: isAdmin }) });
+    const user = getUserById(req.user.id);
+    res.render("jeu", {
+      config, partner, games: readGames(), lootboxConfig: getLootboxConfig(),
+      aiProfiles: listAiProfiles({ adminView: isAdmin }),
+      bannerShopItems: getBannerShopItems(req.user.id),
+      bannerLootboxCount: countUserBannerLootboxes(req.user.id),
+      bannerLootboxPrice: BANNER_LOOTBOX_PRICE,
+      userCoins: user ? (user.coins || 0) : 0,
+    });
+  });
+
+  router.post("/boutique/buy-banner", express.json(), (req, res) => {
+    const result = buyBanner(req.user.id, parseInt(req.body.bannerId, 10));
+    res.json(result);
+  });
+
+  router.post("/boutique/buy-banner-lootbox", express.json(), (req, res) => {
+    const result = buyBannerLootboxes(req.user.id, req.body.count || 1);
+    res.json(result);
+  });
+
+  router.post("/boutique/open-banner-lootbox", express.json(), (req, res) => {
+    const result = openBannerLootbox(req.user.id);
+    res.json(result);
   });
 
   // ── Personnalités IA — lecture ─────────────────────────────────────────────
