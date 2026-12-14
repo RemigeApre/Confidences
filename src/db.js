@@ -8825,6 +8825,8 @@ module.exports = {
   setProfileBannerTitle,
   setProfileBannerHeight,
   setProfileBannerPan,
+  getProfileBannerByGalleryImageId,
+  deleteProfileBannerByGalleryImageId,
   setProfileBannerLootboxExcluded,
   deleteProfileBannerById,
 };
@@ -9153,11 +9155,12 @@ db.exec(`
 
 try { db.exec("ALTER TABLE profile_banners ADD COLUMN pan_x REAL NOT NULL DEFAULT 0.5"); } catch (_) {}
 try { db.exec("ALTER TABLE profile_banners ADD COLUMN pan_y REAL NOT NULL DEFAULT 0.5"); } catch (_) {}
+try { db.exec("ALTER TABLE profile_banners ADD COLUMN gallery_image_id INTEGER"); } catch (_) {}
 
-function insertProfileBanner({ title, rarity, imagePath, displayHeight }) {
+function insertProfileBanner({ title, rarity, imagePath, displayHeight, galleryImageId }) {
   const info = db.prepare(
-    `INSERT INTO profile_banners (title, rarity, image_path, display_height) VALUES (?, ?, ?, ?)`
-  ).run(title || '', rarity || 'common', imagePath || '', displayHeight || 160);
+    `INSERT INTO profile_banners (title, rarity, image_path, display_height, gallery_image_id) VALUES (?, ?, ?, ?, ?)`
+  ).run(title || '', rarity || 'common', imagePath || '', displayHeight || 160, galleryImageId || null);
   return info.lastInsertRowid;
 }
 
@@ -9170,9 +9173,19 @@ function rowToProfileBanner(r) {
     displayHeight: r.display_height,
     panX: typeof r.pan_x === 'number' ? r.pan_x : 0.5,
     panY: typeof r.pan_y === 'number' ? r.pan_y : 0.5,
+    galleryImageId: r.gallery_image_id || null,
     lootboxExcluded: r.lootbox_excluded !== 0,
     createdAt: r.created_at,
   };
+}
+
+function getProfileBannerByGalleryImageId(galleryImageId) {
+  const r = db.prepare('SELECT * FROM profile_banners WHERE gallery_image_id = ?').get(galleryImageId);
+  return r ? rowToProfileBanner(r) : null;
+}
+
+function deleteProfileBannerByGalleryImageId(galleryImageId) {
+  db.prepare('DELETE FROM profile_banners WHERE gallery_image_id = ?').run(galleryImageId);
 }
 
 function listProfileBanners() {

@@ -173,6 +173,8 @@ const {
   setProfileBannerTitle,
   setProfileBannerHeight,
   setProfileBannerPan,
+  getProfileBannerByGalleryImageId,
+  deleteProfileBannerByGalleryImageId,
   setProfileBannerLootboxExcluded,
   deleteProfileBannerById,
   db: _db,
@@ -1496,9 +1498,24 @@ function buildAdminRouter(config) {
     const id = parseInt(req.params.id, 10);
     if (!id) return res.json({ ok: false });
     const isBanner = !!req.body.isBanner;
-    const panX = parseFloat(req.body.panX) || 0.5;
-    const panY = parseFloat(req.body.panY) || 0.5;
+    const panX = typeof req.body.panX === 'number' ? req.body.panX : 0.5;
+    const panY = typeof req.body.panY === 'number' ? req.body.panY : 0.5;
     setGalleryImageBanner(id, { isBanner, panX, panY });
+    if (isBanner) {
+      // Créer la bannière dans profile_banners si elle n'existe pas encore
+      if (!getProfileBannerByGalleryImageId(id)) {
+        const img = getGalleryImage(id);
+        const imagePath = img && img.imagePaths && img.imagePaths[0] ? img.imagePaths[0] : '';
+        const bannerId = insertProfileBanner({ title: img ? (img.title || '') : '', rarity: 'common', imagePath, galleryImageId: id });
+        setProfileBannerPan(bannerId, panX, panY);
+      } else {
+        // Mettre à jour le pan si la bannière existe déjà
+        const existing = getProfileBannerByGalleryImageId(id);
+        if (existing) setProfileBannerPan(existing.id, panX, panY);
+      }
+    } else {
+      deleteProfileBannerByGalleryImageId(id);
+    }
     res.json({ ok: true });
   });
 
