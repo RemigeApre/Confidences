@@ -2908,23 +2908,20 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
       var card = strip.closest('.banner-admin-card');
       var statusEl = card && card.querySelector('.js-banner-save-status');
 
-      // Lire le pan initial depuis les data-attrs (déjà appliqué via style inline)
-      var panX = parseFloat(strip.dataset.panX) || 0.5;
-      var panY = parseFloat(strip.dataset.panY) || 0.5;
-
       img.addEventListener('load', function() {
         img._natW = img.naturalWidth || 1;
         img._natH = img.naturalHeight || 1;
       });
-      // Si déjà chargé
       if (img.naturalWidth) { img._natW = img.naturalWidth; img._natH = img.naturalHeight; }
 
       strip.addEventListener('mousedown', function(e) {
         e.preventDefault();
+        // Lire le pan courant depuis le dataset (mis à jour après chaque drag)
         _drag = {
           strip: strip, img: img, id: id,
           startX: e.clientX, startY: e.clientY,
-          startPanX: panX, startPanY: panY,
+          startPanX: parseFloat(strip.dataset.panX) || 0.5,
+          startPanY: parseFloat(strip.dataset.panY) || 0.5,
           imgW: img._natW || 1, imgH: img._natH || 1,
           statusEl: statusEl,
         };
@@ -2942,11 +2939,9 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
       var newY = _drag.startPanY;
 
       if (ir > BANNER_RATIO) {
-        var showW = BANNER_RATIO / ir;
-        newX = Math.max(showW / 2, Math.min(1 - showW / 2, _drag.startPanX - dx));
+        newX = Math.max(0, Math.min(1, _drag.startPanX - dx));
       } else {
-        var showH = ir / BANNER_RATIO;
-        newY = Math.max(showH / 2, Math.min(1 - showH / 2, _drag.startPanY - dy));
+        newY = Math.max(0, Math.min(1, _drag.startPanY - dy));
       }
 
       _drag.img.style.objectPosition = (newX * 100) + '% ' + (newY * 100) + '%';
@@ -2988,7 +2983,6 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
   // ── Suppression ──
   document.querySelectorAll('.js-banner-delete').forEach(function(btn) {
     btn.addEventListener('click', async function() {
-      if (!confirm('Supprimer cette bannière ? L\'action est irréversible.')) return;
       var id = btn.dataset.bannerId;
       try {
         var r = await fetch('/ponhgup/recompenses/banners/' + id, { method: 'DELETE' });
