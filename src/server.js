@@ -47,7 +47,6 @@ const {
   getPendingFriendRequestsCount,
   getUnreadCount,
   countNewGiftedItems,
-  getFriends,
   cleanupOldMessages,
   getUserByRecapUnsubToken,
   updateUserSettings,
@@ -591,7 +590,6 @@ app.use((req, res, next) => {
   res.locals.pendingFriendRequestsCount = 0;
   res.locals.unreadMessagesCount = 0;
   res.locals.newGiftCount = 0;
-  res.locals.friendsForNav = [];
   res.locals.friendCode = null;
   if (req.user && req.method === 'GET') {
     try {
@@ -601,12 +599,6 @@ app.use((req, res, next) => {
       res.locals.unreadMessagesCount = getUnreadCount(req.user.id);
       res.locals.newGiftCount = countNewGiftedItems(req.user.id);
       res.locals.friendCode = req.user.friendCode || null;
-      res.locals.friendsForNav = getFriends(req.user.id).map(f => ({
-        id: f.id,
-        displayName: f.display_name,
-        profileColor: f.profile_color || '#6b7280',
-        thumb: null,
-      }));
     } catch (_) {}
   }
   next();
