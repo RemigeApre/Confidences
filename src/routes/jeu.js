@@ -30,6 +30,17 @@ function buildJeuRouter(config) {
     });
   });
 
+  router.get("/boutique", (req, res) => {
+    const user = getUserById(req.user.id);
+    res.render("boutique", {
+      config,
+      bannerShopItems: getBannerShopItems(req.user.id),
+      bannerLootboxCount: countUserBannerLootboxes(req.user.id),
+      bannerLootboxPrice: BANNER_LOOTBOX_PRICE,
+      userCoins: user ? (user.coins || 0) : 0,
+    });
+  });
+
   router.post("/boutique/buy-banner", express.json(), (req, res) => {
     const result = buyBanner(req.user.id, parseInt(req.body.bannerId, 10));
     res.json(result);
