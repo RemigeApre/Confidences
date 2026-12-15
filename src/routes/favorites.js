@@ -327,7 +327,6 @@ function buildFavoritesRouter(config) {
     res.render("profil-coffre", {
       config,
       roleHue: roleHue(req.user),
-      notesCounts: notesCounts(req.user),
       unlocks,
       userJokers: getUserJokers(req.user.id),
       charms,
