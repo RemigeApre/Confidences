@@ -8862,6 +8862,7 @@ module.exports = {
   countUserBannerLootboxes,
   openBannerLootbox,
   BANNER_LOOTBOX_PRICE,
+  getLootboxCountByType,
 };
 
 // ── Nouvelles ──────────────────────────────────────────────────────────────
