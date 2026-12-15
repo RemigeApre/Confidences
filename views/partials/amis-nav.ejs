@@ -1,0 +1,62 @@
+<%# Volet de navigation amis :
+    Mes amis · Demandes reçues · En attente · Invitations · Couple
+    Bas : retour profil %>
+<%
+  var _anFriends  = (locals.friends        || []).length;
+  var _anReceived = (locals.received       || []).length;
+  var _anSent     = (locals.sent           || []).length;
+  var _anInvites  = (locals.pendingInvites || []).length;
+  var _anAlerts   = _anReceived + _anInvites;
+  var _anPartner  = !!locals.currentPartner;
+  var _anCplReq   = (locals.coupleRequestsReceived || []).length;
+%>
+<aside class="wiki-cat-sidebar amis-nav-sidebar" style="--ch-hue: <%= roleHue %>">
+  <div class="wiki-sidebar-body">
+
+    <a href="/favoris/amis" class="profil-nav-big-title active">Amis</a>
+
+    <nav class="profil-nav-links">
+
+      <a href="#amis-friends" class="profil-nav-link profil-nav-link--anchor">
+        <svg class="profil-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Mes amis</span>
+        <% if (_anFriends) { %><span class="profil-nav-count"><%= _anFriends %></span><% } %>
+      </a>
+
+      <% if (_anReceived || _anInvites) { %>
+      <a href="#amis-requests" class="profil-nav-link profil-nav-link--anchor">
+        <svg class="profil-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8Z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        <span>Demandes</span>
+        <span class="profil-nav-count profil-nav-count--alert"><%= _anAlerts %></span>
+      </a>
+      <% } %>
+
+      <% if (_anSent) { %>
+      <a href="#amis-sent" class="profil-nav-link profil-nav-link--anchor">
+        <svg class="profil-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        <span>En attente</span>
+        <span class="profil-nav-count"><%= _anSent %></span>
+      </a>
+      <% } %>
+
+      <a href="#amis-couple" class="profil-nav-link profil-nav-link--anchor">
+        <svg class="profil-nav-icon" viewBox="0 0 24 24" fill="<%= _anPartner ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Couple</span>
+        <% if (_anCplReq) { %><span class="profil-nav-count profil-nav-count--alert"><%= _anCplReq %></span><% } %>
+      </a>
+
+      <a href="#amis-add" class="profil-nav-link profil-nav-link--anchor">
+        <svg class="profil-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        <span>Ajouter</span>
+      </a>
+
+    </nav>
+
+    <div class="profil-nav-icon-row">
+      <a href="/favoris" class="profil-nav-icon-btn" title="Profil" aria-label="Retour au profil">
+        <svg class="profil-nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+      </a>
+    </div>
+
+  </div>
+</aside>
