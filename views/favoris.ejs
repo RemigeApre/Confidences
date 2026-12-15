@@ -30,67 +30,6 @@
       <svg class="ph-profil-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 4 13 10 7 16"/></svg>
     </a>
 
-    <%# ── 1. Coffre ── %>
-    <div class="ph-coffre-section" id="ph-coffre-section">
-
-      <%# Coffre + previews sur la même ligne %>
-      <%
-        var _unlockTotal = (unlocks || []).length;
-        var _unlockMax = _unlockTotal > 9 ? 8 : (_unlockTotal > 6 ? _unlockTotal : _unlockTotal);
-        var unlockPrev = (unlocks || []).slice(0, _unlockMax);
-      %>
-      <div class="ph-coffre-top">
-        <div class="ph-lootbox-wrap">
-          <button type="button" class="ph-lootbox-btn<%= lootboxCount === 0 ? ' ph-lootbox-btn--empty' : '' %>" id="ph-lootbox-btn" aria-label="Ouvrir une lootbox" <%= lootboxCount === 0 ? 'disabled' : '' %>>
-            <svg class="ph-lootbox-svg" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <rect x="5" y="38" width="90" height="37" rx="6" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,30%)' : 'hsl(240,8%,18%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="2"/>
-              <rect x="5" y="38" width="90" height="12" rx="3" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,40%)' : 'hsl(240,8%,22%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="2"/>
-              <path d="M50 38 Q50 20 35 20 Q20 20 20 34 Q20 44 50 38Z" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,35%)' : 'hsl(240,8%,20%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="1.5"/>
-              <path d="M50 38 Q50 20 65 20 Q80 20 80 34 Q80 44 50 38Z" fill="<%= lootboxCount > 0 ? 'hsl(36,80%,35%)' : 'hsl(240,8%,20%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(36,70%,50%)' : 'hsl(240,8%,30%)' %>" stroke-width="1.5"/>
-              <rect x="44" y="38" width="12" height="12" rx="2" fill="<%= lootboxCount > 0 ? 'hsl(44,95%,55%)' : 'hsl(240,8%,26%)' %>" stroke="<%= lootboxCount > 0 ? 'hsl(44,70%,40%)' : 'hsl(240,8%,32%)' %>" stroke-width="1.5"/>
-            </svg>
-            <span class="ph-lootbox-count" id="ph-lootbox-count"><%= lootboxCount %></span>
-            <span class="ph-lootbox-label">
-              <% if (lootboxCount === 0) { %>aucun coffre<% } else if (lootboxCount === 1) { %>1 à ouvrir<% } else { %><%= lootboxCount %> à ouvrir<% } %>
-            </span>
-          </button>
-        </div>
-        <% if (unlockPrev.length) { %>
-          <div class="ph-items-grid">
-            <% unlockPrev.forEach(function(u) { %>
-              <div class="ph-item-thumb">
-                <% if (u.thumb) { %><img src="<%= u.thumb %>" alt="" loading="lazy" /><% } else { %><span>&#127873;</span><% } %>
-              </div>
-            <% }) %>
-            <% if (_unlockTotal > 8) { %>
-              <div class="ph-item-thumb ph-item-thumb--more">+<%= _unlockTotal - _unlockMax %></div>
-            <% } %>
-          </div>
-        <% } %>
-      </div>
-
-      <a href="/favoris/coffre" class="ph-coffre-link">Mon coffre</a>
-    </div>
-
-    <%# ── Partenaire (si concerné) — avant gestion ── %>
-    <% if (locals.partner && partner) { %>
-    <%
-      var _partnerSexe = partner.sexe || '';
-      var _partnerRowMod = _partnerSexe === 'femme' ? ' ph-partner-row--f' : (_partnerSexe === 'homme' ? ' ph-partner-row--m' : '');
-    %>
-    <a href="/couple" class="ph-partner-row<%= _partnerRowMod %>">
-      <% if (locals.partnerAvatarThumb) { %>
-        <img src="<%= partnerAvatarThumb %>" alt="" class="ph-partner-row-avatar" />
-      <% } else { %>
-        <div class="ph-partner-row-avatar ph-partner-row-avatar--placeholder">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-        </div>
-      <% } %>
-      <span class="ph-partner-row-name"><%= partner.displayName %></span>
-      <svg class="ph-partner-row-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 4 13 10 7 16"/></svg>
-    </a>
-    <% } %>
-
     <%# ── Gestion ── %>
     <div class="ph-gest-section">
       <h3 class="ph-gest-title">Gestion</h3>
@@ -156,14 +95,6 @@
 
 <script nonce="<%= nonce %>">
 (function () {
-  // Bouton lootbox
-  var phBtn = document.getElementById("ph-lootbox-btn");
-  if (phBtn) {
-    phBtn.addEventListener("click", function () {
-      if (typeof window._lbTrigger === "function") window._lbTrigger();
-    });
-  }
-
   // Retirer des favoris (BD)
   document.querySelectorAll("[data-fav-item] .wiki-pl-remove").forEach(function (btn) {
     btn.addEventListener("click", function (e) {
