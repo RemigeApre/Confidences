@@ -126,11 +126,10 @@
     ════════════════════════════════════════════════════════════════════ %>
     <div class="amis-invite-bar">
       <% if (received && received.length || pendingInvites && pendingInvites.length) { %>
-        <span class="amis-invite-bar-alert">
+        <a href="#amis-requests" class="amis-invite-bar-alert">
           <span class="amis-invite-alert-dot"></span>
           <%= (received ? received.length : 0) + (pendingInvites ? pendingInvites.length : 0) %> demande<%= ((received ? received.length : 0) + (pendingInvites ? pendingInvites.length : 0)) > 1 ? 's' : '' %> en attente
-          <a href="#amis-requests" class="amis-invite-alert-link">Voir</a>
-        </span>
+        </a>
       <% } %>
       <button type="button" class="amis-invite-open-btn" id="amis-invite-btn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
@@ -210,6 +209,22 @@
             </div>
             <span class="amis-card-name"><%= f.display_name %></span>
           </a>
+          <div class="amis-card-actions">
+            <a href="/messages/<%= f.id %>" class="amis-card-action-btn" title="Message" aria-label="Message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </a>
+            <div class="amis-card-menu-wrap">
+              <button type="button" class="amis-card-action-btn amis-card-menu-btn" aria-label="Options" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+              <div class="amis-card-menu" hidden>
+                <form method="POST" action="/favoris/amis/<%= f.id %>/supprimer"
+                      onsubmit="return confirm('Retirer <%= f.display_name %> de vos amis ?')">
+                  <button type="submit" class="amis-card-menu-item amis-card-menu-item--danger">Supprimer</button>
+                </form>
+              </div>
+            </div>
+          </div>
         </li>
         <% }) %>
       </ul>
@@ -367,6 +382,23 @@
   var codeInput = document.getElementById('amis-my-code');
   var codeCopy  = document.getElementById('amis-code-copy');
   if (codeCopy && codeInput) codeCopy.addEventListener('click', function() { copyText(codeInput.value, codeCopy); });
+
+  // ── Menus roue sur les cartes amis ────────────────────────────────────────
+  document.querySelectorAll('.amis-card-menu-btn').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var menu = btn.nextElementSibling;
+      var open = !menu.hidden;
+      // Fermer tous les autres
+      document.querySelectorAll('.amis-card-menu:not([hidden])').forEach(function(m) { m.hidden = true; });
+      document.querySelectorAll('.amis-card-menu-btn').forEach(function(b) { b.setAttribute('aria-expanded', 'false'); });
+      if (!open) { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+    });
+  });
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.amis-card-menu:not([hidden])').forEach(function(m) { m.hidden = true; });
+    document.querySelectorAll('.amis-card-menu-btn').forEach(function(b) { b.setAttribute('aria-expanded', 'false'); });
+  });
 
 })();
 </script>
