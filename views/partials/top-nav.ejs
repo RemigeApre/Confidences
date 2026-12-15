@@ -76,8 +76,74 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <% if (_notifCount > 0) { %><span class="pc-nav-action-badge pc-nav-action-badge--notif"><%= _notifCount %></span><% } else if ((locals.unreadMessagesCount||0) > 0) { %><span class="pc-nav-action-badge pc-nav-action-badge--msg"></span><% } %>
         </a>
+        <%# ── Icône Amis (volet) ── %>
+        <%
+          var _friendAlertsBadge = (Number(locals.pendingInvitesCount)||0) + (Number(locals.pendingFriendRequestsCount)||0);
+        %>
+        <div class="pc-nav-item pc-nav-amis-wrap" id="pc-nav-amis-wrap">
+          <button type="button" class="pc-icon-btn pc-nav-amis-btn" id="pc-nav-amis-btn" title="Amis" aria-label="Amis" aria-expanded="false" style="position:relative">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <% if (_friendAlertsBadge > 0) { %><span class="pc-nav-action-badge" id="pc-nav-amis-badge"><%= _friendAlertsBadge %></span><% } else { %><span class="pc-nav-action-badge" id="pc-nav-amis-badge" hidden></span><% } %>
+          </button>
+          <div class="pc-amis-panel" id="pc-amis-panel" hidden>
+            <div class="pc-amis-panel-head">
+              <span class="pc-amis-panel-title">Amis</span>
+              <a href="/favoris/amis" class="pc-amis-panel-all">Voir tout</a>
+            </div>
+            <%# Demandes en attente %>
+            <% if (_friendAlertsBadge > 0) { %>
+            <a href="/favoris/amis" class="pc-amis-alert-row">
+              <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16A8 8 0 0 0 10 2zm0 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm0 4a1 1 0 0 1 1 1v3a1 1 0 1 1-2 0v-3a1 1 0 0 1 1-1z"/></svg>
+              <span><%= _friendAlertsBadge %> demande<%= _friendAlertsBadge > 1 ? 's' : '' %> en attente</span>
+            </a>
+            <% } %>
+            <%# Liste amis %>
+            <div class="pc-amis-list">
+              <% if (locals.friendsForNav && locals.friendsForNav.length) { %>
+                <% locals.friendsForNav.forEach(function(f) { %>
+                <div class="pc-amis-friend-row">
+                  <% if (f.thumb) { %>
+                    <span class="pc-amis-av pc-amis-av--img" style="background-image:url('<%= f.thumb %>')"></span>
+                  <% } else { %>
+                    <span class="pc-amis-av" style="background:<%= f.profileColor || '#6b7280' %>"><%= (f.displayName||'?').charAt(0).toUpperCase() %></span>
+                  <% } %>
+                  <a href="/profil/<%= f.displayName %>" class="pc-amis-friend-name"><%= f.displayName %></a>
+                  <a href="/messages/<%= f.id %>" class="pc-amis-friend-msg" title="Message" aria-label="Message">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </a>
+                </div>
+                <% }) %>
+              <% } else { %>
+                <p class="pc-amis-empty">Aucun ami pour l&rsquo;instant.</p>
+              <% } %>
+            </div>
+            <hr class="pc-amis-sep">
+            <%# Lien d'invitation %>
+            <div class="pc-amis-invite-row">
+              <span class="pc-amis-invite-label">Lien d&rsquo;invitation</span>
+              <div class="pc-amis-invite-copy">
+                <input class="pc-amis-invite-input" id="pc-amis-inv-input" type="text" readonly />
+                <button type="button" class="pc-amis-copy-btn" id="pc-amis-inv-copy">Copier</button>
+              </div>
+            </div>
+            <%# Mon code %>
+            <div class="pc-amis-invite-row">
+              <span class="pc-amis-invite-label">Mon code</span>
+              <div class="pc-amis-invite-copy">
+                <input class="pc-amis-invite-input" id="pc-amis-code-input" type="text" readonly value="<%= currentUser.displayName %>#<%= locals.friendCode || '' %>" />
+                <button type="button" class="pc-amis-copy-btn" id="pc-amis-code-copy">Copier</button>
+              </div>
+            </div>
+            <%# Ajouter un ami %>
+            <form class="pc-amis-add-form" id="pc-amis-add-form" autocomplete="off">
+              <input class="pc-amis-add-input" id="pc-amis-add-input" type="text" placeholder="pseudo#1234" maxlength="80" />
+              <button type="submit" class="pc-amis-add-btn">Ajouter</button>
+            </form>
+            <p class="pc-amis-add-status" id="pc-amis-add-status" hidden></p>
+          </div>
+        </div>
         <%# ── Icône Coffre ── %>
-        <a href="/favoris#ph-coffre-section" class="pc-icon-btn pc-nav-coffre-btn" title="Coffre" aria-label="Coffre" style="position:relative">
+        <a href="/coffre" class="pc-icon-btn pc-nav-coffre-btn" title="Coffre" aria-label="Coffre" style="position:relative">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" aria-hidden="true"><rect x="2" y="12" width="20" height="10" rx="2"/><path d="M2 12 Q2 6 12 6 Q22 6 22 12"/><rect x="9" y="9" width="6" height="5" rx="1.5"/><circle cx="12" cy="17" r="1.5"/></svg>
           <% if ((locals.pendingLootboxes||0) > 0) { %><span class="pc-nav-action-badge"><%= locals.pendingLootboxes %></span><% } %>
         </a>
@@ -94,14 +160,6 @@
               <a href="/favoris/profil-public" class="pc-drop-link" data-fr="Profil" data-en="Profile">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15" aria-hidden="true"><circle cx="10" cy="7" r="3.5"/><path d="M3 17c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg>
                 Profil
-              </a>
-              <%
-                var _friendAlerts = (Number(locals.pendingInvitesCount)||0) + (Number(locals.pendingFriendRequestsCount)||0);
-              %>
-              <a href="/favoris/amis" class="pc-drop-link pc-drop-link--amis" data-fr="Amis" data-en="Friends">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                Amis
-                <% if (_friendAlerts > 0) { %><span class="pc-drop-badge"><%= _friendAlerts %></span><% } %>
               </a>
               <% if (locals.partnerUser) { %>
                 <a href="/couple" class="pc-drop-link pc-drop-link--partner" data-fr="Partenaire" data-en="Partner">

@@ -1084,6 +1084,10 @@ function buildFavoritesRouter(config) {
         }
       }
     }
+    if (req.headers.accept && req.headers.accept.includes('application/json')) {
+      if (searchError) return res.json({ ok: false, message: searchError });
+      return res.json({ ok: true, message: searchResult && searchResult.autoAccepted ? 'Vous êtes maintenant amis !' : 'Demande envoyée.' });
+    }
     renderAmis(req, res, { searchResult, searchQuery: query, searchError });
   });
 

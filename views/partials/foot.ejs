@@ -947,5 +947,89 @@ document.addEventListener('click', function (e) {
   document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
 })();
 </script>
+<% if (currentUser) { %>
+<script nonce="<%= nonce %>">
+(function(){
+  var wrap    = document.getElementById('pc-nav-amis-wrap');
+  var toggleBtn = document.getElementById('pc-nav-amis-btn');
+  var panel   = document.getElementById('pc-amis-panel');
+  if (!wrap || !panel || !toggleBtn) return;
+
+  function openPanel()  { panel.hidden = false; toggleBtn.setAttribute('aria-expanded','true'); }
+  function closePanel() { panel.hidden = true;  toggleBtn.setAttribute('aria-expanded','false'); }
+  function isOpen()     { return !panel.hidden; }
+
+  toggleBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    isOpen() ? closePanel() : openPanel();
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!wrap.contains(e.target)) closePanel();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && isOpen()) closePanel();
+  });
+
+  // Remplir le champ lien d'invitation
+  var invInput = document.getElementById('pc-amis-inv-input');
+  <% if (locals.inviteToken) { %>
+  if (invInput) invInput.value = location.origin + '/invitation/<%= locals.inviteToken %>';
+  <% } %>
+
+  // Copier lien invitation
+  var invCopy = document.getElementById('pc-amis-inv-copy');
+  if (invCopy && invInput) {
+    invCopy.addEventListener('click', function() {
+      navigator.clipboard.writeText(invInput.value).then(function() {
+        var orig = invCopy.textContent; invCopy.textContent = 'Copié !';
+        setTimeout(function(){ invCopy.textContent = orig; }, 1500);
+      }).catch(function(){ invInput.select(); document.execCommand('copy'); });
+    });
+  }
+
+  // Copier code ami
+  var codeCopy = document.getElementById('pc-amis-code-copy');
+  var codeInput = document.getElementById('pc-amis-code-input');
+  if (codeCopy && codeInput) {
+    codeCopy.addEventListener('click', function() {
+      navigator.clipboard.writeText(codeInput.value).then(function() {
+        var orig = codeCopy.textContent; codeCopy.textContent = 'Copié !';
+        setTimeout(function(){ codeCopy.textContent = orig; }, 1500);
+      }).catch(function(){ codeInput.select(); document.execCommand('copy'); });
+    });
+  }
+
+  // Formulaire ajouter un ami
+  var addForm   = document.getElementById('pc-amis-add-form');
+  var addInput  = document.getElementById('pc-amis-add-input');
+  var addStatus = document.getElementById('pc-amis-add-status');
+  if (addForm) {
+    addForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      var val = addInput ? addInput.value.trim() : '';
+      if (!val) return;
+      fetch('/favoris/amis/demande', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ code: val })
+      })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!addStatus) return;
+        addStatus.hidden = false;
+        addStatus.className = 'pc-amis-add-status ' + (d.ok ? 'pc-amis-add-status--ok' : 'pc-amis-add-status--err');
+        addStatus.textContent = d.message || (d.ok ? 'Demande envoyée.' : 'Erreur.');
+        if (d.ok && addInput) addInput.value = '';
+      })
+      .catch(function(){
+        if (addStatus) { addStatus.hidden = false; addStatus.className = 'pc-amis-add-status pc-amis-add-status--err'; addStatus.textContent = 'Erreur réseau.'; }
+      });
+    });
+  }
+})();
+</script>
+<% } %>
 </body>
 </html>
