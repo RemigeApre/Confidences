@@ -885,5 +885,67 @@ document.addEventListener('click', function (e) {
 </script>
 <% } %>
 
+<%# ── Footer minimal ────────────────────────────────────────────────────── %>
+<footer class="site-footer">
+  <span class="site-footer-brand"><%= config.title %></span>
+  <span class="site-footer-sep" aria-hidden="true"></span>
+  <button type="button" class="site-footer-link" id="footer-consent-btn" data-fr="Consentement" data-en="Consent">Consentement</button>
+</footer>
+
+<%# ── Modal consentement ─────────────────────────────────────────────────── %>
+<div class="consent-modal-backdrop" id="consent-modal-backdrop" hidden aria-hidden="true"></div>
+<div class="consent-modal" id="consent-modal" role="dialog" aria-modal="true" aria-label="Consentement" hidden>
+  <button class="consent-modal-close" id="consent-modal-close" aria-label="Fermer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+  <h2 class="consent-modal-title" data-fr="Consentement" data-en="Consent">Consentement</h2>
+  <p data-fr="Un fantasme n'est pas un accord. Une discussion n'est pas un accord. Le consentement se donne librement, clairement, et il est révocable à tout moment par chacun des partenaires." data-en="A fantasy is not consent. A discussion is not consent. Consent is given freely, clearly, and can be revoked at any time by either partner.">Un fantasme n&rsquo;est pas un accord. Une discussion n&rsquo;est pas un accord. Le consentement se donne librement, clairement, et il est r&eacute;vocable &agrave; tout moment par chacun des partenaires.</p>
+  <p class="consent-modal-legal" data-fr="Certains fantasmes abordés sont illégaux dans leur pratique. Nous le rappelons sur les fiches individuelles. Nous soutenons le droit au fantasme, mais condamnons et décourageons toute pratique illégale ou dangereuse." data-en="Some fantasies discussed are illegal in practice. We note this on individual pages. We support the right to fantasy, but condemn and discourage any illegal or dangerous practice.">Certains fantasmes abord&eacute;s sont ill&eacute;gaux dans leur pratique. Nous le rappelons sur les fiches individuelles. Nous soutenons le droit au fantasme, mais condamnons et d&eacute;courageons toute pratique ill&eacute;gale ou dangereuse.</p>
+  <p class="consent-modal-legal" data-fr="Aucune photo de personne réelle n'est publiée ici, par respect pour le consentement." data-en="No real person photos are published here, out of respect for consent.">Aucune photo de personne r&eacute;elle n&rsquo;est publi&eacute;e ici, par respect pour le consentement.</p>
+</div>
+<style>
+/* ── Footer ───────────────────────────────────────────────────────────────── */
+.site-footer{display:none}
+@media(min-width:641px){
+  .site-footer{
+    display:flex;align-items:center;justify-content:center;gap:1rem;
+    padding:.85rem 2rem;
+    border-top:1px solid rgba(255,255,255,.06);
+    background:transparent;
+  }
+  .site-footer-brand{font-size:.72rem;font-weight:700;color:rgba(255,255,255,.18);letter-spacing:.04em;text-transform:uppercase}
+  .site-footer-sep{width:1px;height:.85rem;background:rgba(255,255,255,.1)}
+  .site-footer-link{background:none;border:none;padding:0;font-size:.72rem;color:rgba(255,255,255,.32);cursor:pointer;transition:color .15s;letter-spacing:.01em}
+  .site-footer-link:hover{color:rgba(255,255,255,.65)}
+}
+/* ── Modal consentement ───────────────────────────────────────────────────── */
+.consent-modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:800}
+.consent-modal{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:801;width:min(480px,90vw);
+  background:hsl(222,20%,10%);border:1px solid rgba(255,255,255,.1);
+  border-radius:16px;padding:2rem 1.75rem 1.75rem;
+  display:flex;flex-direction:column;gap:.85rem;
+}
+.consent-modal-close{position:absolute;top:.8rem;right:.8rem;background:none;border:none;color:#f87171;cursor:pointer;padding:.25rem;line-height:1}
+.consent-modal-title{margin:0;font-size:1rem;font-weight:700;color:#f1f5f9}
+.consent-modal p{margin:0;font-size:.82rem;line-height:1.65;color:rgba(255,255,255,.6)}
+.consent-modal-legal{font-size:.75rem;color:rgba(255,255,255,.35)}
+</style>
+<script>
+(function(){
+  var btn      = document.getElementById('footer-consent-btn');
+  var modal    = document.getElementById('consent-modal');
+  var backdrop = document.getElementById('consent-modal-backdrop');
+  var closeBtn = document.getElementById('consent-modal-close');
+  if (!btn || !modal) return;
+  function open()  { modal.hidden = false; backdrop.hidden = false; }
+  function close() { modal.hidden = true;  backdrop.hidden = true;  }
+  btn.addEventListener('click', open);
+  closeBtn.addEventListener('click', close);
+  backdrop.addEventListener('click', close);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+})();
+</script>
 </body>
 </html>
