@@ -1,0 +1,59 @@
+<%
+  /* type: 'banner' | 'standard' | 'rare' | 'epic' | 'legendary' */
+  var _gemCfg = {
+    banner:    { id:'gem-bn', top:'#c084fc', topL:'#e9d5ff', left:'#5b21b6', right:'#7c3aed', glow:'rgba(168,85,247,.45)', stroke:'#a855f7' },
+    standard:  { id:'gem-st', top:'#60a5fa', topL:'#bfdbfe', left:'#1e40af', right:'#2563eb', glow:'rgba(96,165,250,.35)', stroke:'#3b82f6' },
+    rare:      { id:'gem-rr', top:'#34d399', topL:'#a7f3d0', left:'#065f46', right:'#059669', glow:'rgba(52,211,153,.35)', stroke:'#10b981' },
+    epic:      { id:'gem-ep', top:'#f472b6', topL:'#fbcfe8', left:'#9d174d', right:'#be185d', glow:'rgba(244,114,182,.4)', stroke:'#ec4899' },
+    legendary: { id:'gem-lg', top:'#fbbf24', topL:'#fef3c7', left:'#78350f', right:'#b45309', glow:'rgba(251,191,36,.45)', stroke:'#f59e0b' },
+  };
+  var _g = _gemCfg[type] || _gemCfg.standard;
+  var _w = (type === 'banner') ? 72 : 48;
+  var _h = (type === 'banner') ? 72 : 48;
+  /* Coordonnées de la boîte isométrique :
+     top face    : (cx,top) (cx+w,cy-h/4) (cx,cy) (cx-w,cy-h/4)
+     left face   : (cx-w,cy-h/4) (cx,cy) (cx,bottom) (cx-w,cy+h/4)
+     right face  : (cx+w,cy-h/4) (cx+w,cy+h/4) (cx,bottom) (cx,cy)
+  */
+  var cx = _w/2, hf = _w * 0.42, vf = _h * 0.26;
+%>
+<svg class="bout-gem-svg bout-gem-svg--<%= type %>" viewBox="0 0 <%= _w %> <%= _h %>" xmlns="http://www.w3.org/2000/svg"
+     width="<%= _w %>" height="<%= _h %>" aria-hidden="true" style="filter:drop-shadow(0 0 <%= type==='banner'?10:6 %>px <%= _g.glow %>)">
+  <defs>
+    <linearGradient id="<%= _g.id %>-top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="<%= _g.topL %>"/>
+      <stop offset="100%" stop-color="<%= _g.top %>"/>
+    </linearGradient>
+    <linearGradient id="<%= _g.id %>-left" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="<%= _g.left %>"/>
+      <stop offset="100%" stop-color="<%= _g.top %>"/>
+    </linearGradient>
+    <linearGradient id="<%= _g.id %>-right" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="<%= _g.top %>"/>
+      <stop offset="100%" stop-color="<%= _g.right %>"/>
+    </linearGradient>
+  </defs>
+  <%
+    var top    = _h * 0.12;
+    var mid    = _h * 0.42;
+    var bot    = _h * 0.86;
+    var cyL    = mid - vf;
+    var cyR    = mid - vf;
+    var cyBL   = mid + vf;
+    var cyBR   = mid + vf;
+    var left   = cx - hf;
+    var right  = cx + hf;
+    // top face
+    var pTop = cx+','+top+' '+right+','+cyL+' '+cx+','+mid+' '+left+','+cyR;
+    // left face
+    var pLeft = left+','+cyL+' '+cx+','+mid+' '+cx+','+bot+' '+left+','+cyBL;
+    // right face
+    var pRight = right+','+cyR+' '+right+','+cyBR+' '+cx+','+bot+' '+cx+','+mid;
+    // shine on top face
+    var sTop = cx+','+(top+_h*.05)+' '+(cx+hf*.45)+','+(cyL+vf*.3)+' '+(cx+hf*.1)+','+(mid-vf*.4);
+  %>
+  <polygon points="<%= pTop %>"   fill="url(#<%= _g.id %>-top)"  stroke="<%= _g.stroke %>" stroke-width=".6" stroke-linejoin="round"/>
+  <polygon points="<%= pLeft %>"  fill="url(#<%= _g.id %>-left)" stroke="<%= _g.stroke %>" stroke-width=".6" stroke-linejoin="round"/>
+  <polygon points="<%= pRight %>" fill="url(#<%= _g.id %>-right)"stroke="<%= _g.stroke %>" stroke-width=".6" stroke-linejoin="round"/>
+  <polygon points="<%= sTop %>" fill="rgba(255,255,255,0.28)" stroke="none"/>
+</svg>
