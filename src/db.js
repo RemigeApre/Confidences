@@ -5440,15 +5440,16 @@ function getLootboxCount(userId) {
   return row ? row.cnt : 0;
 }
 
-const LOOT_TYPES = ['standard', 'image', 'charm', 'choice', 'rare', 'epic', 'legendary', 'banner'];
+const LOOT_TYPES = ['standard', 'image', 'charm', 'choice', 'rare', 'epic', 'legendary', 'mythic', 'banner'];
 
 // Poids de rareté par niveau de lootbox
 const TIER_RARITY_WEIGHTS = {
-  standard:  { common: 50, rare: 28, epic: 15, legendary: 5,  mythic: 2  },
-  image:     { common: 50, rare: 28, epic: 15, legendary: 5,  mythic: 2  },
-  rare:      { common: 0,  rare: 50, epic: 30, legendary: 15, mythic: 5  },
-  epic:      { common: 0,  rare: 0,  epic: 50, legendary: 35, mythic: 15 },
-  legendary: { common: 0,  rare: 0,  epic: 0,  legendary: 65, mythic: 35 },
+  standard:  { common: 50, rare: 28, epic: 15, legendary: 5,  mythic: 2   },
+  image:     { common: 50, rare: 28, epic: 15, legendary: 5,  mythic: 2   },
+  rare:      { common: 0,  rare: 50, epic: 30, legendary: 15, mythic: 5   },
+  epic:      { common: 0,  rare: 0,  epic: 50, legendary: 35, mythic: 15  },
+  legendary: { common: 0,  rare: 0,  epic: 0,  legendary: 65, mythic: 35  },
+  mythic:    { common: 0,  rare: 0,  epic: 0,  legendary: 0,  mythic: 100 },
 };
 
 function _pickRarityForTier(tier) {
@@ -5498,7 +5499,7 @@ function grantLootbox(userId, count, lootType) {
 
 function getLootboxCountByType(userId) {
   const rows = db.prepare("SELECT loot_type, COUNT(*) as cnt FROM user_lootboxes WHERE user_id = ? AND opened = 0 GROUP BY loot_type").all(userId);
-  const result = { standard: 0, image: 0, charm: 0, choice: 0, rare: 0, epic: 0, legendary: 0, banner: 0, total: 0 };
+  const result = { standard: 0, image: 0, charm: 0, choice: 0, rare: 0, epic: 0, legendary: 0, mythic: 0, banner: 0, total: 0 };
   for (const r of rows) {
     const k = LOOT_TYPES.includes(r.loot_type) ? r.loot_type : 'standard';
     result[k] += r.cnt;
@@ -5507,7 +5508,7 @@ function getLootboxCountByType(userId) {
   return result;
 }
 
-const TIER_LOOTBOX_TIERS = ['standard', 'rare', 'epic', 'legendary'];
+const TIER_LOOTBOX_TIERS = ['standard', 'rare', 'epic', 'legendary', 'mythic'];
 
 function buyTierLootbox(userId, tier) {
   if (!TIER_LOOTBOX_TIERS.includes(tier)) return { ok: false, error: 'invalid_tier' };

@@ -47,70 +47,51 @@
         standard:  _bp.common    || 10,
         rare:      _bp.rare      || 20,
         epic:      _bp.epic      || 50,
-        legendary: _bp.legendary || 100
+        legendary: _bp.legendary || 100,
+        mythic:    _bp.mythic    || 200
       };
-      var _stdCount  = (lootboxCounts && lootboxCounts.standard)  || 0;
-      var _rareCount = (lootboxCounts && lootboxCounts.rare)      || 0;
-      var _epicCount = (lootboxCounts && lootboxCounts.epic)      || 0;
-      var _legCount  = (lootboxCounts && lootboxCounts.legendary) || 0;
+      var _tierCounts = {
+        standard:  (lootboxCounts && lootboxCounts.standard)  || 0,
+        rare:      (lootboxCounts && lootboxCounts.rare)      || 0,
+        epic:      (lootboxCounts && lootboxCounts.epic)      || 0,
+        legendary: (lootboxCounts && lootboxCounts.legendary) || 0,
+        mythic:    (lootboxCounts && lootboxCounts.mythic)    || 0
+      };
+      var _tierLabels = { standard:'Commun', rare:'Rare', epic:'&Eacute;pique', legendary:'L&eacute;gendaire', mythic:'Mythique' };
     %>
-    <div class="bout-tier-section">
-      <span class="bout-tier-label">Acheter une lootbox</span>
-      <div class="bout-tier-grid">
+    <div class="bout-tier-layout">
 
-        <div class="bout-tier-tile">
-          <%- include('partials/boutique-gem', { type: 'standard' }) %>
-          <div class="bout-tier-body">
-            <span class="bout-tier-name">Standard</span>
-            <span class="bout-tier-desc">Toutes raretés</span>
-            <span class="bout-tier-price">&#129689; <%= _tierPrices.standard %></span>
-          </div>
-          <div class="bout-tier-right">
-            <% if (_stdCount) { %><span class="bout-tier-count">x<%= _stdCount %></span><% } %>
-            <button class="bout-tier-buy" data-tier="standard" data-price="<%= _tierPrices.standard %>">Acheter</button>
-          </div>
+      <%# Colonne gauche : Rare + Épique %>
+      <div class="bout-tier-col">
+        <% ['rare','epic'].forEach(function(t) { %>
+        <div class="bout-tier-card bout-tier-card--sm">
+          <%- include('partials/boutique-gem', { type: t, size: 48, gemId: 'bt'+t }) %>
+          <span class="bout-tier-rarity"><%- _tierLabels[t] %></span>
+          <button class="bout-tier-buy" data-tier="<%= t %>" data-price="<%= _tierPrices[t] %>">&#129689;&nbsp;<%= _tierPrices[t] %></button>
         </div>
-
-        <div class="bout-tier-tile">
-          <%- include('partials/boutique-gem', { type: 'rare' }) %>
-          <div class="bout-tier-body">
-            <span class="bout-tier-name">Rare</span>
-            <span class="bout-tier-desc">Raret&eacute; rare garantie</span>
-            <span class="bout-tier-price">&#129689; <%= _tierPrices.rare %></span>
-          </div>
-          <div class="bout-tier-right">
-            <% if (_rareCount) { %><span class="bout-tier-count">x<%= _rareCount %></span><% } %>
-            <button class="bout-tier-buy" data-tier="rare" data-price="<%= _tierPrices.rare %>">Acheter</button>
-          </div>
-        </div>
-
-        <div class="bout-tier-tile">
-          <%- include('partials/boutique-gem', { type: 'epic' }) %>
-          <div class="bout-tier-body">
-            <span class="bout-tier-name">&Eacute;pique</span>
-            <span class="bout-tier-desc">Raret&eacute; &eacute;pique garantie</span>
-            <span class="bout-tier-price">&#129689; <%= _tierPrices.epic %></span>
-          </div>
-          <div class="bout-tier-right">
-            <% if (_epicCount) { %><span class="bout-tier-count">x<%= _epicCount %></span><% } %>
-            <button class="bout-tier-buy" data-tier="epic" data-price="<%= _tierPrices.epic %>">Acheter</button>
-          </div>
-        </div>
-
-        <div class="bout-tier-tile">
-          <%- include('partials/boutique-gem', { type: 'legendary' }) %>
-          <div class="bout-tier-body">
-            <span class="bout-tier-name">L&eacute;gendaire</span>
-            <span class="bout-tier-desc">Raret&eacute; l&eacute;gendaire garantie</span>
-            <span class="bout-tier-price">&#129689; <%= _tierPrices.legendary %></span>
-          </div>
-          <div class="bout-tier-right">
-            <% if (_legCount) { %><span class="bout-tier-count">x<%= _legCount %></span><% } %>
-            <button class="bout-tier-buy" data-tier="legendary" data-price="<%= _tierPrices.legendary %>">Acheter</button>
-          </div>
-        </div>
-
+        <% }) %>
       </div>
+
+      <%# Centre : Standard — grand %>
+      <div class="bout-tier-center">
+        <div class="bout-tier-card bout-tier-card--lg">
+          <%- include('partials/boutique-gem', { type: 'standard', size: 90, gemId: 'btstd' }) %>
+          <span class="bout-tier-rarity">Commun</span>
+          <button class="bout-tier-buy" data-tier="standard" data-price="<%= _tierPrices.standard %>">&#129689;&nbsp;<%= _tierPrices.standard %></button>
+        </div>
+      </div>
+
+      <%# Colonne droite : Légendaire + Mythique %>
+      <div class="bout-tier-col">
+        <% ['legendary','mythic'].forEach(function(t) { %>
+        <div class="bout-tier-card bout-tier-card--sm">
+          <%- include('partials/boutique-gem', { type: t, size: 48, gemId: 'bt'+t }) %>
+          <span class="bout-tier-rarity"><%- _tierLabels[t] %></span>
+          <button class="bout-tier-buy" data-tier="<%= t %>" data-price="<%= _tierPrices[t] %>">&#129689;&nbsp;<%= _tierPrices[t] %></button>
+        </div>
+        <% }) %>
+      </div>
+
     </div>
 
     <%# ── Catalogue (bannières disponibles à acheter) ── %>
@@ -420,15 +401,6 @@
         btn.disabled = false;
         if (!d.ok) { alert({ not_enough_coins: 'Pas assez de pi\u00e8ces (' + price + ' requis).' }[d.error] || 'Erreur'); return; }
         updateCoins(d.newBalance);
-        var tile = btn.closest('.bout-tier-tile');
-        var countEl = tile ? tile.querySelector('.bout-tier-count') : null;
-        if (countEl) {
-          var cur = parseInt(countEl.textContent.replace('x',''), 10) || 0;
-          countEl.textContent = 'x' + (cur + 1);
-        } else if (tile) {
-          var right = tile.querySelector('.bout-tier-right');
-          if (right) { var s = document.createElement('span'); s.className = 'bout-tier-count'; s.textContent = 'x1'; right.insertBefore(s, btn); }
-        }
       })
       .catch(function() { btn.disabled = false; });
     });
