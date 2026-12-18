@@ -5440,7 +5440,10 @@ function getLootboxCount(userId) {
   return row ? row.cnt : 0;
 }
 
-const LOOT_TYPES = ['standard', 'image', 'charm', 'choice', 'rare', 'epic', 'legendary', 'mythic', 'banner'];
+const LOOT_TYPES = ['standard', 'image', 'charm', 'theme', 'choice', 'rare', 'epic', 'legendary', 'mythic', 'banner'];
+
+// Prix d'achat des lootboxes spéciales (image, charme, thème)
+const SPECIAL_LOOTBOX_PRICES = { image: 25, charm: 150, theme: 80 };
 
 // Poids de rareté par niveau de lootbox
 const TIER_RARITY_WEIGHTS = {
@@ -5499,7 +5502,7 @@ function grantLootbox(userId, count, lootType) {
 
 function getLootboxCountByType(userId) {
   const rows = db.prepare("SELECT loot_type, COUNT(*) as cnt FROM user_lootboxes WHERE user_id = ? AND opened = 0 GROUP BY loot_type").all(userId);
-  const result = { standard: 0, image: 0, charm: 0, choice: 0, rare: 0, epic: 0, legendary: 0, mythic: 0, banner: 0, total: 0 };
+  const result = { standard: 0, image: 0, charm: 0, theme: 0, choice: 0, rare: 0, epic: 0, legendary: 0, mythic: 0, banner: 0, total: 0 };
   for (const r of rows) {
     const k = LOOT_TYPES.includes(r.loot_type) ? r.loot_type : 'standard';
     result[k] += r.cnt;
@@ -5522,6 +5525,19 @@ function buyTierLootbox(userId, tier) {
   grantLootbox(userId, 1, tier);
   const updated = db.prepare("SELECT coins FROM users WHERE id = ?").get(userId);
   return { ok: true, newBalance: updated ? updated.coins : 0, tier, price };
+}
+
+/** Achète une lootbox spéciale (image, charm, theme). */
+function buySpecialLootbox(userId, type) {
+  if (!['image', 'charm', 'theme'].includes(type)) return { ok: false, error: 'invalid_type' };
+  const price = SPECIAL_LOOTBOX_PRICES[type];
+  const user = db.prepare("SELECT coins FROM users WHERE id = ?").get(userId);
+  if (!user) return { ok: false, error: 'user_not_found' };
+  if (user.coins < price) return { ok: false, error: 'not_enough_coins' };
+  db.prepare("UPDATE users SET coins = coins - ? WHERE id = ?").run(price, userId);
+  grantLootbox(userId, 1, type);
+  const updated = db.prepare("SELECT coins FROM users WHERE id = ?").get(userId);
+  return { ok: true, newBalance: updated ? updated.coins : 0, type, price };
 }
 
 /** Pour chaque tier, indique si le pool contient au moins un item ouvrable. */
@@ -5890,8 +5906,10 @@ function _grantJoker(userId, boxId, jokerType, rarity) {
 }
 
 // ── Ouverture lootbox (dispatching par type) ──────────────────────────────
-function openLootbox(userId) {
-  const box = db.prepare("SELECT id, loot_type, gift_data FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type != 'banner' ORDER BY CASE WHEN loot_type='gift' THEN 0 ELSE 1 END, created_at ASC LIMIT 1").get(userId);
+function openLootbox(userId, typeFilter = null) {
+  const box = typeFilter
+    ? db.prepare("SELECT id, loot_type, gift_data FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type = ? ORDER BY created_at ASC LIMIT 1").get(userId, typeFilter)
+    : db.prepare("SELECT id, loot_type, gift_data FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type != 'banner' ORDER BY CASE WHEN loot_type='gift' THEN 0 ELSE 1 END, created_at ASC LIMIT 1").get(userId);
   if (!box) return null;
   const type = box.loot_type || 'standard';
 
@@ -8901,7 +8919,10 @@ module.exports = {
   BANNER_LOOTBOX_PRICE,
   getLootboxCountByType,
   buyTierLootbox,
+  buySpecialLootbox,
   getTierAvailability,
+  openLootbox,
+  SPECIAL_LOOTBOX_PRICES,
 };
 
 // ── Nouvelles ──────────────────────────────────────────────────────────────

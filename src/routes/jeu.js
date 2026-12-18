@@ -6,6 +6,7 @@ const {
   getUserById, getLootboxConfig, listAiProfiles, createAiProfile, updateAiProfile, deleteAiProfile,
   getBannerShopItems, buyBanner, buyBannerLootboxes, countUserBannerLootboxes, openBannerLootbox, BANNER_LOOTBOX_PRICE,
   getLootboxCountByType, buyTierLootbox, getTierAvailability,
+  buySpecialLootbox, openLootbox, SPECIAL_LOOTBOX_PRICES,
 } = require("../db");
 
 const GAMES_JSON = path.join(__dirname, "..", "..", "games", "games.json");
@@ -41,6 +42,7 @@ function buildJeuRouter(config) {
       lootboxCounts: getLootboxCountByType(req.user.id),
       lootboxConfig: getLootboxConfig(),
       tierAvailability: getTierAvailability(),
+      specialPrices: SPECIAL_LOOTBOX_PRICES,
       userCoins: user ? (user.coins || 0) : 0,
     });
   });
@@ -63,6 +65,20 @@ function buildJeuRouter(config) {
   router.post("/boutique/open-banner-lootbox", express.json(), (req, res) => {
     const result = openBannerLootbox(req.user.id);
     res.json(result);
+  });
+
+  router.post("/boutique/buy-special-lootbox", express.json(), (req, res) => {
+    const result = buySpecialLootbox(req.user.id, req.body.type);
+    res.json(result);
+  });
+
+  router.post("/boutique/open-special-lootbox", express.json(), (req, res) => {
+    const type = req.body.type;
+    if (!['image', 'charm', 'theme'].includes(type)) return res.json({ ok: false, error: 'invalid_type' });
+    const result = openLootbox(req.user.id, type);
+    if (!result) return res.json({ ok: false, error: 'no_lootbox' });
+    const user = getUserById(req.user.id);
+    res.json({ ok: true, ...result, newBalance: user ? user.coins : 0 });
   });
 
   // ── Personnalités IA — lecture ─────────────────────────────────────────────

@@ -58,10 +58,10 @@
     <%# Lootboxes spéciales %>
     <%
       var _specials = [
-        { key:'image',  label:'Images',           color:'#f97316', gemType:'image',  price: null,               count: (lootboxCounts && lootboxCounts.image)  || 0 },
-        { key:'banner', label:'Banni&egrave;res', color:'#2dd4bf', gemType:'banner', price: bannerLootboxPrice,  count: bannerLootboxCount || 0 },
-        { key:'theme',  label:'Th&egrave;mes',    color:'#10b981', gemType:'theme',  price: null,               count: (lootboxCounts && lootboxCounts.charm)  || 0 },
-        { key:'charm',  label:'Charmes',          color:'#d946ef', gemType:'charm',  price: null,               count: (lootboxCounts && lootboxCounts.charm)  || 0 }
+        { key:'image',  label:'Images',           color:'#f97316', gemType:'image',  price: specialPrices && specialPrices.image,  count: (lootboxCounts && lootboxCounts.image)  || 0 },
+        { key:'banner', label:'Banni&egrave;res', color:'#2dd4bf', gemType:'banner', price: bannerLootboxPrice,                    count: bannerLootboxCount || 0 },
+        { key:'theme',  label:'Th&egrave;mes',    color:'#10b981', gemType:'theme',  price: specialPrices && specialPrices.theme,  count: (lootboxCounts && lootboxCounts.theme) || 0 },
+        { key:'charm',  label:'Charmes',          color:'#d946ef', gemType:'charm',  price: specialPrices && specialPrices.charm,  count: (lootboxCounts && lootboxCounts.charm)  || 0 }
       ];
     %>
     <div class="bout-special-grid">
@@ -84,6 +84,11 @@
         <button class="bout-special-buy" id="bout-buy-lb-btn">Acheter</button>
         <div id="bout-banner-owned-row"<%= sp.count > 0 ? '' : ' hidden' %>>
           <button class="bout-special-open" id="bout-open-banner-btn">Ouvrir (<strong id="bout-banner-lb-count"><%= sp.count %></strong>)</button>
+        </div>
+        <% } else { %>
+        <button class="bout-special-buy" data-special-buy="<%= sp.key %>" data-price="<%= sp.price %>">Acheter</button>
+        <div class="bout-special-owned-row"<%= sp.count > 0 ? '' : ' hidden' %> data-special-owned="<%= sp.key %>">
+          <button class="bout-special-open" data-special-open="<%= sp.key %>">Ouvrir (<strong class="bout-special-count"><%= sp.count %></strong>)</button>
         </div>
         <% } %>
         <% } else { %>
@@ -334,22 +339,119 @@
   var resultInner   = document.getElementById('bout-result-inner');
   var resultClose   = document.getElementById('bout-result-close');
 
+  // showResult : gère bannières ET rewards[] (image, charme, thème, pièces, joker, carte)
   function showResult(d) {
     if (!resultOverlay || !resultInner) return;
     var html = '';
-    if (d.isDuplicate) {
-      html = '<p class="bout-result-dup">Tous les bandeaux sont d\u00e9j\u00e0 d\u00e9bloqu\u00e9s.</p>'
-           + '<div class="bout-result-coins">\uD83E\uDE99 +' + d.coins + ' pi\u00e8ces</div>';
-    } else {
-      var b = d.banner, color = RARITY_COLORS[b.rarity] || '#94a3b8';
-      if (b.imagePath) html += '<div class="bout-result-banner"><img src="' + b.imagePath + '" alt="" style="object-position:' + ((b.panX||.5)*100) + '% ' + ((b.panY||.5)*100) + '%"></div>';
-      html += '<span class="bout-result-rarity" style="color:' + color + ';border-color:' + color + '">' + b.rarity + '</span>';
-      html += '<div class="bout-result-name">' + (b.title || 'Bandeau #' + b.id) + '</div>';
+
+    // Résultat bannière (openBannerLootbox)
+    if (d.banner || d.isDuplicate) {
+      if (d.isDuplicate) {
+        html = '<p class="bout-result-dup">Tous les bandeaux sont d\u00e9j\u00e0 d\u00e9bloqu\u00e9s.</p>'
+             + '<div class="bout-result-coins">\uD83E\uDE99 +' + d.coins + ' pi\u00e8ces</div>';
+      } else {
+        var b = d.banner, color = RARITY_COLORS[b.rarity] || '#94a3b8';
+        if (b.imagePath) html += '<div class="bout-result-banner"><img src="' + b.imagePath + '" alt="" style="object-position:' + ((b.panX||.5)*100) + '% ' + ((b.panY||.5)*100) + '%"></div>';
+        html += '<span class="bout-result-rarity" style="color:' + color + ';border-color:' + color + '">' + b.rarity + '</span>';
+        html += '<div class="bout-result-name">' + (b.title || 'Bandeau #' + b.id) + '</div>';
+      }
     }
-    resultInner.innerHTML = html;
+
+    // Résultats rewards[] (image/charme/thème/pièces/joker)
+    if (d.rewards && d.rewards.length) {
+      d.rewards.forEach(function(r) {
+        var color = RARITY_COLORS[r.rarity] || '#94a3b8';
+        if (r.isCoins) {
+          html += '<div class="bout-result-coins">\uD83E\uDE99 +' + r.coins + ' pi\u00e8ces</div>';
+        } else if (r.isCharm) {
+          html += '<span class="bout-result-rarity" style="color:' + color + ';border-color:' + color + '">' + r.rarity + '</span>';
+          html += '<div class="bout-result-charm">' + r.symbol + '</div>';
+          html += '<div class="bout-result-name">' + r.label + '</div>';
+        } else if (r.isTheme) {
+          html += '<span class="bout-result-rarity" style="color:' + color + ';border-color:' + color + '">' + r.rarity + '</span>';
+          html += '<div class="bout-result-name">' + r.label + '</div>';
+        } else if (r.isJoker) {
+          html += '<span class="bout-result-rarity" style="color:' + color + ';border-color:' + color + '">' + r.rarity + '</span>';
+          html += '<div class="bout-result-name">Joker ' + (r.jokerType === 'charm' ? 'charme' : 'image') + '</div>';
+        } else if (r.isCard) {
+          html += '<span class="bout-result-rarity" style="color:' + color + ';border-color:' + color + '">' + r.rarity + '</span>';
+          html += '<div class="bout-result-name">' + (r.title || 'Carte') + '</div>';
+        } else if (r.imageId) {
+          if (r.thumb) html += '<div class="bout-result-banner"><img src="' + r.thumb + '" alt=""></div>';
+          html += '<span class="bout-result-rarity" style="color:' + color + ';border-color:' + color + '">' + r.rarity + '</span>';
+          html += '<div class="bout-result-name">' + (r.title || 'Image') + '</div>';
+          if (r.isFusionCopy) html += '<div class="bout-result-fusion">Copie de fusion \xd7' + r.fusionCopies + '</div>';
+        }
+      });
+    }
+
+    resultInner.innerHTML = html || '<p class="bout-result-dup">R\u00e9sultat inconnu.</p>';
     resultOverlay.hidden = false;
   }
   if (resultClose) resultClose.addEventListener('click', function() { resultOverlay.hidden = true; });
+
+  // ── Acheter + Ouvrir lootboxes spéciales (image / theme / charm) ───────────
+  document.querySelectorAll('[data-special-buy]').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var type = btn.dataset.specialBuy;
+      btn.disabled = true;
+      fetch('/jeu/boutique/buy-special-lootbox', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: type })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        btn.disabled = false;
+        if (!d.ok) { alert({ not_enough_coins: 'Pas assez de pi\u00e8ces.' }[d.error] || 'Erreur'); return; }
+        updateCoins(d.newBalance);
+        // Mettre à jour le badge + bouton ouvrir
+        var card = btn.closest('.bout-tier-card');
+        if (card) {
+          var badge = card.querySelector('.bout-tier-badge');
+          var ownedRow = card.querySelector('[data-special-owned="' + type + '"]');
+          var countEl = ownedRow ? ownedRow.querySelector('.bout-special-count') : null;
+          var currentCount = countEl ? (parseInt(countEl.textContent, 10) || 0) : 0;
+          if (countEl) countEl.textContent = currentCount + 1;
+          if (badge) { badge.textContent = currentCount + 1; badge.hidden = false; }
+          if (ownedRow) ownedRow.hidden = false;
+        }
+      })
+      .catch(function() { btn.disabled = false; });
+    });
+  });
+
+  document.querySelectorAll('[data-special-open]').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var type = btn.dataset.specialOpen;
+      btn.disabled = true;
+      fetch('/jeu/boutique/open-special-lootbox', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: type })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        btn.disabled = false;
+        if (!d.ok) { alert('Aucune lootbox disponible.'); return; }
+        if (d.newBalance !== undefined) updateCoins(d.newBalance);
+        // Décrémenter le compteur
+        var card = btn.closest('.bout-tier-card');
+        if (card) {
+          var ownedRow = card.querySelector('[data-special-owned="' + type + '"]');
+          var countEl = ownedRow ? ownedRow.querySelector('.bout-special-count') : null;
+          var badge = card.querySelector('.bout-tier-badge');
+          var currentCount = countEl ? (parseInt(countEl.textContent, 10) || 1) : 1;
+          var newCount = currentCount - 1;
+          if (countEl) countEl.textContent = newCount;
+          if (badge) { badge.textContent = newCount; badge.hidden = newCount <= 0; }
+          if (ownedRow && newCount <= 0) ownedRow.hidden = true;
+        }
+        showResult(d);
+      })
+      .catch(function() { btn.disabled = false; });
+    });
+  });
 
   // ── Ouvrir bannière lootbox ────────────────────────────────────────────────
   var openBannerBtn = document.getElementById('bout-open-banner-btn');
