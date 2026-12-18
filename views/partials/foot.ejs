@@ -316,6 +316,20 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
     });
   }
 
+  // Sync badge coffre (top-nav) quand lootbox.js met à jour nav-jeu-badge
+  var jeuBadge    = document.getElementById('nav-jeu-badge');
+  var coffreBadge = document.getElementById('nav-coffre-badge');
+  if (jeuBadge && coffreBadge) {
+    new MutationObserver(function () {
+      if (jeuBadge.hasAttribute('hidden')) {
+        coffreBadge.setAttribute('hidden', '');
+      } else {
+        coffreBadge.textContent = jeuBadge.textContent;
+        coffreBadge.removeAttribute('hidden');
+      }
+    }).observe(jeuBadge, { attributes: true, characterData: true, childList: true });
+  }
+
   // Chargement paresseux : lootbox.js n'est chargé que si
   //   - des lootboxes sont en attente (l'utilisateur voudra les ouvrir), OU
   //   - on est sur une page qui a un déclencheur (jeu.ejs, favoris.ejs).

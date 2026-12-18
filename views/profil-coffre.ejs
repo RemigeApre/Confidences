@@ -7,6 +7,39 @@
 
     <span id="coffre-coins-value" hidden><%= currentUser.coins %></span>
 
+    <%# ── Section lootboxes (toujours visible) ── %>
+    <%
+      var _lbC = locals.lootboxCounts || {};
+      var _lbTotal = (_lbC.standard||0)+(_lbC.rare||0)+(_lbC.epic||0)+(_lbC.legendary||0)+(_lbC.mythic||0)+(_lbC.image||0)+(_lbC.charm||0)+(_lbC.theme||0)+(_lbC.banner||0);
+      var _lbTop = 'standard';
+      if (_lbC.mythic > 0)      _lbTop = 'mythic';
+      else if (_lbC.legendary > 0) _lbTop = 'legendary';
+      else if (_lbC.epic > 0)      _lbTop = 'epic';
+      else if (_lbC.rare > 0)      _lbTop = 'rare';
+      else if (_lbC.charm > 0)     _lbTop = 'charm';
+      else if (_lbC.theme > 0)     _lbTop = 'theme';
+      else if (_lbC.banner > 0)    _lbTop = 'banner';
+      else if (_lbC.image > 0)     _lbTop = 'image';
+    %>
+    <section class="coffre-lootbox-section">
+      <div class="coffre-lootbox-gem">
+        <%- include('partials/boutique-gem', { type: _lbTop, size: 90, gemId: 'coffre' }) %>
+      </div>
+      <div class="coffre-lootbox-info">
+        <% if (_lbTotal > 0) { %>
+          <p class="coffre-lootbox-count"><strong id="pmd-lootbox-count"><%= _lbTotal %></strong> <span id="pmd-lootbox-label"><%= _lbTotal === 1 ? '1 lootbox' : _lbTotal + ' lootboxes' %></span> à ouvrir</p>
+          <button class="coffre-lootbox-open-btn" id="pmd-lootbox-btn">Ouvrir</button>
+          <div id="pmd-lootbox-empty" hidden></div>
+        <% } else { %>
+          <div id="pmd-lootbox-empty" class="coffre-lootbox-empty">Aucune lootbox pour l&rsquo;instant.</div>
+          <button id="pmd-lootbox-btn" hidden></button>
+          <span id="pmd-lootbox-count" hidden>0</span>
+          <span id="pmd-lootbox-label" hidden></span>
+        <% } %>
+        <a href="/jeu/boutique" class="coffre-lootbox-shop-link">Aller à la boutique</a>
+      </div>
+    </section>
+
     <% if (!view) { %>
     <%# ════════════════════════════════════════════════════════════════ %>
     <%# ── VUE D'ENSEMBLE ── %>
@@ -16,7 +49,7 @@
     <section class="coffre-section">
       <div class="coffre-section-header">
         <h2 class="coffre-section-title">Images de profil <span class="coffre-section-count">(<%= unlocks.length %>)</span></h2>
-        <a href="/favoris/coffre?view=images" class="coffre-voir-plus">Voir tout &rarr;</a>
+        <a href="/coffre?view=images" class="coffre-voir-plus">Voir tout &rarr;</a>
       </div>
       <% if (!unlocks.length) { %>
         <p class="coffre-empty">Ouvrez des lootboxes depuis la <a href="/jeu">page Jeu</a> pour débloquer des images.</p>
@@ -36,7 +69,7 @@
             </div>
           <% }) %>
           <% if (unlocks.length > 8) { %>
-            <a href="/favoris/coffre?view=images" class="coffre-preview-more">+<%= unlocks.length - 8 %></a>
+            <a href="/coffre?view=images" class="coffre-preview-more">+<%= unlocks.length - 8 %></a>
           <% } %>
         </div>
       <% } %>
@@ -46,7 +79,7 @@
     <section class="coffre-section">
       <div class="coffre-section-header">
         <h2 class="coffre-section-title">Charmes</h2>
-        <a href="/favoris/coffre?view=charms" class="coffre-voir-plus">Voir tout &rarr;</a>
+        <a href="/coffre?view=charms" class="coffre-voir-plus">Voir tout &rarr;</a>
       </div>
       <% var ownedCharms = charms.filter(function(c) { return c.owned; }); %>
       <% if (!ownedCharms.length) { %>
@@ -77,7 +110,7 @@
     <section class="coffre-section">
       <div class="coffre-section-header">
         <h2 class="coffre-section-title">Cartes Codex <span class="coffre-section-count">(<%= _overviewCards.length %>)</span></h2>
-        <% if (_overviewCards.length) { %><a href="/favoris/coffre?view=cartes" class="coffre-voir-plus">Voir tout &rarr;</a><% } %>
+        <% if (_overviewCards.length) { %><a href="/coffre?view=cartes" class="coffre-voir-plus">Voir tout &rarr;</a><% } %>
       </div>
       <% if (!_overviewCards.length) { %>
         <p class="coffre-empty">Ouvrez des lootboxes pour obtenir des cartes Codex.</p>
@@ -95,7 +128,7 @@
             </a>
           <% }) %>
           <% if (_overviewCards.length > 6) { %>
-            <a href="/favoris/coffre?view=cartes" class="coffre-preview-more">+<%= _overviewCards.length - 6 %></a>
+            <a href="/coffre?view=cartes" class="coffre-preview-more">+<%= _overviewCards.length - 6 %></a>
           <% } %>
         </div>
       <% } %>
@@ -106,7 +139,7 @@
     <section class="coffre-section">
       <div class="coffre-section-header">
         <h2 class="coffre-section-title">Personnages <span class="coffre-section-count">(<%= _overviewPc.length %>)</span></h2>
-        <% if (_overviewPc.length) { %><a href="/favoris/coffre?view=personnages" class="coffre-voir-plus">Voir tout &rarr;</a><% } %>
+        <% if (_overviewPc.length) { %><a href="/coffre?view=personnages" class="coffre-voir-plus">Voir tout &rarr;</a><% } %>
       </div>
       <% if (!_overviewPc.length) { %>
         <p class="coffre-empty">Ouvrez des lootboxes pour obtenir des cartes Personnage.</p>
@@ -124,7 +157,7 @@
             </a>
           <% }) %>
           <% if (_overviewPc.length > 6) { %>
-            <a href="/favoris/coffre?view=personnages" class="coffre-preview-more">+<%= _overviewPc.length - 6 %></a>
+            <a href="/coffre?view=personnages" class="coffre-preview-more">+<%= _overviewPc.length - 6 %></a>
           <% } %>
         </div>
       <% } %>
@@ -387,11 +420,11 @@
       <button class="coffre-sell-mode-btn" id="coffre-img-sell-toggle">Vendre</button>
       <div class="coffre-gutter-divider"></div>
       <nav class="coffre-gutter-nav">
-        <a href="/favoris/coffre?view=images"      class="coffre-gutter-nav-link active">Images</a>
-        <a href="/favoris/coffre?view=charms"      class="coffre-gutter-nav-link">Charmes</a>
-        <a href="/favoris/coffre?view=themes"      class="coffre-gutter-nav-link">Th&egrave;mes</a>
-        <a href="/favoris/coffre?view=cartes"      class="coffre-gutter-nav-link">Cartes</a>
-        <a href="/favoris/coffre?view=personnages" class="coffre-gutter-nav-link">Personnages</a>
+        <a href="/coffre?view=images"      class="coffre-gutter-nav-link active">Images</a>
+        <a href="/coffre?view=charms"      class="coffre-gutter-nav-link">Charmes</a>
+        <a href="/coffre?view=themes"      class="coffre-gutter-nav-link">Th&egrave;mes</a>
+        <a href="/coffre?view=cartes"      class="coffre-gutter-nav-link">Cartes</a>
+        <a href="/coffre?view=personnages" class="coffre-gutter-nav-link">Personnages</a>
       </nav>
     </div></div><%# /coffre-gutter-slot %>
     </div><%# /coffre-view-wrap %>
@@ -512,11 +545,11 @@
       <button class="coffre-sell-mode-btn" id="coffre-charm-sell-toggle">Vendre</button>
       <div class="coffre-gutter-divider"></div>
       <nav class="coffre-gutter-nav">
-        <a href="/favoris/coffre?view=images"      class="coffre-gutter-nav-link">Images</a>
-        <a href="/favoris/coffre?view=charms"      class="coffre-gutter-nav-link active">Charmes</a>
-        <a href="/favoris/coffre?view=themes"      class="coffre-gutter-nav-link">Th&egrave;mes</a>
-        <a href="/favoris/coffre?view=cartes"      class="coffre-gutter-nav-link">Cartes</a>
-        <a href="/favoris/coffre?view=personnages" class="coffre-gutter-nav-link">Personnages</a>
+        <a href="/coffre?view=images"      class="coffre-gutter-nav-link">Images</a>
+        <a href="/coffre?view=charms"      class="coffre-gutter-nav-link active">Charmes</a>
+        <a href="/coffre?view=themes"      class="coffre-gutter-nav-link">Th&egrave;mes</a>
+        <a href="/coffre?view=cartes"      class="coffre-gutter-nav-link">Cartes</a>
+        <a href="/coffre?view=personnages" class="coffre-gutter-nav-link">Personnages</a>
       </nav>
     </div></div><%# /coffre-gutter-slot %>
     </div><%# /coffre-view-wrap %>
@@ -621,11 +654,11 @@
       <button class="coffre-sell-mode-btn" id="coffre-theme-sell-toggle">Vendre</button>
       <div class="coffre-gutter-divider"></div>
       <nav class="coffre-gutter-nav">
-        <a href="/favoris/coffre?view=images"      class="coffre-gutter-nav-link">Images</a>
-        <a href="/favoris/coffre?view=charms"      class="coffre-gutter-nav-link">Charmes</a>
-        <a href="/favoris/coffre?view=themes"      class="coffre-gutter-nav-link active">Th&egrave;mes</a>
-        <a href="/favoris/coffre?view=cartes"      class="coffre-gutter-nav-link">Cartes</a>
-        <a href="/favoris/coffre?view=personnages" class="coffre-gutter-nav-link">Personnages</a>
+        <a href="/coffre?view=images"      class="coffre-gutter-nav-link">Images</a>
+        <a href="/coffre?view=charms"      class="coffre-gutter-nav-link">Charmes</a>
+        <a href="/coffre?view=themes"      class="coffre-gutter-nav-link active">Th&egrave;mes</a>
+        <a href="/coffre?view=cartes"      class="coffre-gutter-nav-link">Cartes</a>
+        <a href="/coffre?view=personnages" class="coffre-gutter-nav-link">Personnages</a>
       </nav>
     </div></div><%# /coffre-gutter-slot %>
     </div><%# /coffre-view-wrap %>
@@ -743,11 +776,11 @@
       <% } %>
       <div class="coffre-gutter-divider"></div>
       <nav class="coffre-gutter-nav">
-        <a href="/favoris/coffre?view=images"      class="coffre-gutter-nav-link">Images</a>
-        <a href="/favoris/coffre?view=charms"      class="coffre-gutter-nav-link">Charmes</a>
-        <a href="/favoris/coffre?view=themes"      class="coffre-gutter-nav-link">Th&egrave;mes</a>
-        <a href="/favoris/coffre?view=cartes"      class="coffre-gutter-nav-link">Cartes</a>
-        <a href="/favoris/coffre?view=personnages" class="coffre-gutter-nav-link active">Personnages</a>
+        <a href="/coffre?view=images"      class="coffre-gutter-nav-link">Images</a>
+        <a href="/coffre?view=charms"      class="coffre-gutter-nav-link">Charmes</a>
+        <a href="/coffre?view=themes"      class="coffre-gutter-nav-link">Th&egrave;mes</a>
+        <a href="/coffre?view=cartes"      class="coffre-gutter-nav-link">Cartes</a>
+        <a href="/coffre?view=personnages" class="coffre-gutter-nav-link active">Personnages</a>
       </nav>
     </div></div><%# /coffre-gutter-slot %>
     </div><%# /coffre-view-wrap %>
@@ -829,11 +862,11 @@
       <% } %>
       <div class="coffre-gutter-divider"></div>
       <nav class="coffre-gutter-nav">
-        <a href="/favoris/coffre?view=images"      class="coffre-gutter-nav-link">Images</a>
-        <a href="/favoris/coffre?view=charms"      class="coffre-gutter-nav-link">Charmes</a>
-        <a href="/favoris/coffre?view=themes"      class="coffre-gutter-nav-link">Th&egrave;mes</a>
-        <a href="/favoris/coffre?view=cartes"      class="coffre-gutter-nav-link active">Cartes</a>
-        <a href="/favoris/coffre?view=personnages" class="coffre-gutter-nav-link">Personnages</a>
+        <a href="/coffre?view=images"      class="coffre-gutter-nav-link">Images</a>
+        <a href="/coffre?view=charms"      class="coffre-gutter-nav-link">Charmes</a>
+        <a href="/coffre?view=themes"      class="coffre-gutter-nav-link">Th&egrave;mes</a>
+        <a href="/coffre?view=cartes"      class="coffre-gutter-nav-link active">Cartes</a>
+        <a href="/coffre?view=personnages" class="coffre-gutter-nav-link">Personnages</a>
       </nav>
     </div></div><%# /coffre-gutter-slot %>
     </div><%# /coffre-view-wrap %>

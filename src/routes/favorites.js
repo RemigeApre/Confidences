@@ -310,45 +310,10 @@ function buildFavoritesRouter(config) {
     renderFavoris(res, req);
   });
 
-  // ── Coffre ────────────────────────────────────────────────────────────────
+  // ── Coffre — redirige vers /coffre ────────────────────────────────────────
   router.get("/coffre", requireUser, (req, res) => {
-    const view = ['images', 'charms', 'themes', 'cartes', 'personnages'].includes(req.query.view) ? req.query.view : null;
-    const unlocks   = getUserUnlocks(req.user.id);
-    const charms    = getUserUnlockedCharms(req.user.id);
-    const userThemes = getUserThemes(req.user.id);
-    const shopItems = view === 'images' ? getShopItems(req.user.id) : [];
-    const cfg       = getLootboxConfig();
-    const cfgBuy    = cfg.buyPrices;
-    const userCards = getUserCards(req.user.id);
-    const userPersonnageCards = getUserPersonnageCards(req.user.id);
-    const coffreUnlocks = unlocks.length;
-    const coffreCharms  = charms.filter(c => c.owned).length;
-    const coffreThemes  = userThemes.filter(t => t.owned).length;
-    res.render("profil-coffre", {
-      config,
-      roleHue: roleHue(req.user),
-      unlocks,
-      userJokers: getUserJokers(req.user.id),
-      charms,
-      shopItems,
-      view,
-      RARITY_BUY_PRICE,
-      RARITY_SELL_PRICE: cfg.sellPrices,
-      CHARM_BUY_PRICE: cfgBuy,
-      THEME_BUY_PRICE: cfgBuy,
-      userThemes,
-      userCards,
-      userPersonnageCards,
-      coffreUnlocks,
-      coffreCharms,
-      coffreThemes,
-      coffreTotal: coffreUnlocks + coffreCharms + coffreThemes,
-      friends: getFriends(req.user.id),
-      exchangesReceived: getExchangesReceived(req.user.id),
-      exchangesSent: getExchangesSent(req.user.id),
-      myListings: getMyMarketplaceListings(req.user.id),
-      newGiftCount: countNewGiftedItems(req.user.id),
-    });
+    const qs = req.query.view ? '?view=' + req.query.view : '';
+    res.redirect(301, '/coffre' + qs);
   });
 
   // ── Classeurs ────────────────────────────────────────────────────────────

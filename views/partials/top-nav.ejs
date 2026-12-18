@@ -34,7 +34,7 @@
     var _onJeu     = _path.indexOf("/jeu") === 0;
     var _onGalerieOnly = _path.indexOf("/galerie") === 0;
     var _onBd     = _path.indexOf("/bd") === 0;
-    var _onProfil = _path.indexOf("/favoris") === 0;
+    var _onProfil = _path.indexOf("/favoris") === 0 || _path.indexOf("/coffre") === 0;
     var _onDecouvrir = _path.indexOf("/decouvrir") === 0;
     var _notifCount = currentUser ? ((Number(locals.pendingFriendRequestsCount)||0)+(Number(locals.pendingInvitesCount)||0)+(Number(locals.newGiftCount)||0)) : 0;
   %>
@@ -92,7 +92,7 @@
         <%# ── Icône Coffre ── %>
         <a href="/coffre" class="pc-icon-btn pc-nav-coffre-btn" title="Coffre" aria-label="Coffre" style="position:relative">
           <%- include('boutique-gem', { type: locals.topLootboxType || 'standard', size: 22, gemId: 'nav' }) %>
-          <% if ((locals.pendingLootboxes||0) > 0) { %><span class="pc-nav-action-badge"><%= locals.pendingLootboxes %></span><% } %>
+          <% if ((locals.pendingLootboxes||0) > 0) { %><span class="pc-nav-action-badge" id="nav-coffre-badge"><%= locals.pendingLootboxes %></span><% } %>
         </a>
         <%# ── Pièces ── %>
         <%
@@ -180,7 +180,7 @@
     </button>
   </div>
   <%# Centre : bouton "Inviter" si token dispo (non-messages), sinon titre masqué %>
-  <% if (currentUser && !currentUser.hideInviteCta && locals.inviteToken && !_onMessages && !_onQuizz) { %>
+  <% if (currentUser && !currentUser.hideInviteCta && locals.inviteToken && !_onMessages && !_onQuizz && !_onJeu) { %>
   <button type="button" class="mobile-topbar-invite-btn" id="mobile-topbar-invite-btn" aria-label="Inviter des amis">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
     Inviter
@@ -362,7 +362,7 @@ document.addEventListener('click', function(e) {
   <% } %>
 
   <%# 4. Messages %>
-  <% if (currentUser) { %>
+  <% if (currentUser && !_onJeu) { %>
   <a href="/messages" class="mobile-tabbar-link mobile-tabbar-link--messages<%= _onMessages ? ' active' : '' %>" aria-label="Messages" title="Messages" style="position:relative">
     <% if (_onMessages) { %>
       <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7l-5 4V5Z"/></svg>
