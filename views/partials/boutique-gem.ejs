@@ -1,59 +1,113 @@
 <%
-  /* type: 'banner' | 'standard' | 'rare' | 'epic' | 'legendary' */
-  var _gemCfg = {
-    banner:    { id:'gem-bn', top:'#c084fc', topL:'#e9d5ff', left:'#5b21b6', right:'#7c3aed', glow:'rgba(168,85,247,.45)', stroke:'#a855f7' },
-    standard:  { id:'gem-st', top:'#60a5fa', topL:'#bfdbfe', left:'#1e40af', right:'#2563eb', glow:'rgba(96,165,250,.35)', stroke:'#3b82f6' },
-    rare:      { id:'gem-rr', top:'#34d399', topL:'#a7f3d0', left:'#065f46', right:'#059669', glow:'rgba(52,211,153,.35)', stroke:'#10b981' },
-    epic:      { id:'gem-ep', top:'#f472b6', topL:'#fbcfe8', left:'#9d174d', right:'#be185d', glow:'rgba(244,114,182,.4)', stroke:'#ec4899' },
-    legendary: { id:'gem-lg', top:'#fbbf24', topL:'#fef3c7', left:'#78350f', right:'#b45309', glow:'rgba(251,191,36,.45)', stroke:'#f59e0b' },
-  };
-  var _g = _gemCfg[type] || _gemCfg.standard;
-  var _w = (type === 'banner') ? 72 : 48;
-  var _h = (type === 'banner') ? 72 : 48;
-  /* Coordonnées de la boîte isométrique :
-     top face    : (cx,top) (cx+w,cy-h/4) (cx,cy) (cx-w,cy-h/4)
-     left face   : (cx-w,cy-h/4) (cx,cy) (cx,bottom) (cx-w,cy+h/4)
-     right face  : (cx+w,cy-h/4) (cx+w,cy+h/4) (cx,bottom) (cx,cy)
-  */
-  var cx = _w/2, hf = _w * 0.42, vf = _h * 0.26;
+/*
+  type: 'banner' | 'standard' | 'rare' | 'epic' | 'legendary'
+
+  Isometric cube — 7 sommets, 3 faces visibles :
+    face haut    : TT → TR → TC → TL
+    face gauche  : TL → TC → BC → BL
+    face droite  : TR → BR → BC → TC
+  Centre de la face du dessus CF = centroïde des 4 sommets du haut
+  → 4 triangles cristallins sur la face du dessus
+*/
+var _d = {
+  banner: {
+    s:80,
+    TT:[40,11], TR:[69,26], TC:[40,42], TL:[11,26],
+    BL:[11,54], BC:[40,69], BR:[69,54], CF:[40,26],
+    topA:'#f0e6ff', topB:'#c084fc',
+    left:'#4c1d95', right:'#6d28d9',
+    edge:'#a855f7', glow:'rgba(168,85,247,.7)'
+  },
+  standard: {
+    s:56,
+    TT:[28,8], TR:[48,18], TC:[28,29], TL:[8,18],
+    BL:[8,38], BC:[28,48], BR:[48,38], CF:[28,18],
+    topA:'#dbeafe', topB:'#60a5fa',
+    left:'#1e3a8a', right:'#1d4ed8',
+    edge:'#3b82f6', glow:'rgba(96,165,250,.55)'
+  },
+  rare: {
+    s:56,
+    TT:[28,8], TR:[48,18], TC:[28,29], TL:[8,18],
+    BL:[8,38], BC:[28,48], BR:[48,38], CF:[28,18],
+    topA:'#d1fae5', topB:'#34d399',
+    left:'#064e3b', right:'#065f46',
+    edge:'#10b981', glow:'rgba(52,211,153,.55)'
+  },
+  epic: {
+    s:56,
+    TT:[28,8], TR:[48,18], TC:[28,29], TL:[8,18],
+    BL:[8,38], BC:[28,48], BR:[48,38], CF:[28,18],
+    topA:'#fce7f3', topB:'#f472b6',
+    left:'#831843', right:'#9d174d',
+    edge:'#ec4899', glow:'rgba(244,114,182,.55)'
+  },
+  legendary: {
+    s:56,
+    TT:[28,8], TR:[48,18], TC:[28,29], TL:[8,18],
+    BL:[8,38], BC:[28,48], BR:[48,38], CF:[28,18],
+    topA:'#fef9c3', topB:'#fbbf24',
+    left:'#78350f', right:'#92400e',
+    edge:'#f59e0b', glow:'rgba(251,191,36,.6)'
+  }
+};
+var g = _d[type] || _d.standard;
+var s = g.w || g.s;
+var id = 'gem' + type;
+function p(v){ return v[0]+','+v[1]; }
+function poly(arr){ return arr.map(p).join(' '); }
 %>
-<svg class="bout-gem-svg bout-gem-svg--<%= type %>" viewBox="0 0 <%= _w %> <%= _h %>" xmlns="http://www.w3.org/2000/svg"
-     width="<%= _w %>" height="<%= _h %>" aria-hidden="true" style="filter:drop-shadow(0 0 <%= type==='banner'?10:6 %>px <%= _g.glow %>)">
+<svg class="bout-gem-svg" viewBox="0 0 <%=s%> <%=s%>"
+     xmlns="http://www.w3.org/2000/svg"
+     width="<%=s%>" height="<%=s%>" aria-hidden="true"
+     style="overflow:visible;filter:drop-shadow(0 0 <%=type==='banner'?10:7%>px <%=g.glow%>)">
   <defs>
-    <linearGradient id="<%= _g.id %>-top" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="<%= _g.topL %>"/>
-      <stop offset="100%" stop-color="<%= _g.top %>"/>
+    <linearGradient id="<%=id%>t" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="<%=g.topA%>"/>
+      <stop offset="100%" stop-color="<%=g.topB%>"/>
     </linearGradient>
-    <linearGradient id="<%= _g.id %>-left" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="<%= _g.left %>"/>
-      <stop offset="100%" stop-color="<%= _g.top %>"/>
+    <linearGradient id="<%=id%>l" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="<%=g.topB%>" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="<%=g.left%>"/>
     </linearGradient>
-    <linearGradient id="<%= _g.id %>-right" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="<%= _g.top %>"/>
-      <stop offset="100%" stop-color="<%= _g.right %>"/>
+    <linearGradient id="<%=id%>r" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="<%=g.topB%>" stop-opacity=".85"/>
+      <stop offset="100%" stop-color="<%=g.right%>"/>
     </linearGradient>
   </defs>
-  <%
-    var top    = _h * 0.12;
-    var mid    = _h * 0.42;
-    var bot    = _h * 0.86;
-    var cyL    = mid - vf;
-    var cyR    = mid - vf;
-    var cyBL   = mid + vf;
-    var cyBR   = mid + vf;
-    var left   = cx - hf;
-    var right  = cx + hf;
-    // top face
-    var pTop = cx+','+top+' '+right+','+cyL+' '+cx+','+mid+' '+left+','+cyR;
-    // left face
-    var pLeft = left+','+cyL+' '+cx+','+mid+' '+cx+','+bot+' '+left+','+cyBL;
-    // right face
-    var pRight = right+','+cyR+' '+right+','+cyBR+' '+cx+','+bot+' '+cx+','+mid;
-    // shine on top face
-    var sTop = cx+','+(top+_h*.05)+' '+(cx+hf*.45)+','+(cyL+vf*.3)+' '+(cx+hf*.1)+','+(mid-vf*.4);
-  %>
-  <polygon points="<%= pTop %>"   fill="url(#<%= _g.id %>-top)"  stroke="<%= _g.stroke %>" stroke-width=".6" stroke-linejoin="round"/>
-  <polygon points="<%= pLeft %>"  fill="url(#<%= _g.id %>-left)" stroke="<%= _g.stroke %>" stroke-width=".6" stroke-linejoin="round"/>
-  <polygon points="<%= pRight %>" fill="url(#<%= _g.id %>-right)"stroke="<%= _g.stroke %>" stroke-width=".6" stroke-linejoin="round"/>
-  <polygon points="<%= sTop %>" fill="rgba(255,255,255,0.28)" stroke="none"/>
+
+  <%/* Halo au sol */%>
+  <ellipse cx="<%=g.BC[0]%>" cy="<%=g.s*(type==='banner'?.91:.9)%>"
+           rx="<%=g.s*.24%>" ry="<%=g.s*.055%>"
+           fill="<%=g.edge%>" opacity=".45"/>
+
+  <%/* Face droite (plus sombre) */%>
+  <polygon points="<%=poly([g.TR,g.BR,g.BC,g.TC])%>"
+    fill="url(#<%=id%>r)" stroke="<%=g.edge%>" stroke-width="<%=type==='banner'?.9:.7%>" stroke-linejoin="round"/>
+
+  <%/* Face gauche (mi-ombre) */%>
+  <polygon points="<%=poly([g.TL,g.TC,g.BC,g.BL])%>"
+    fill="url(#<%=id%>l)" stroke="<%=g.edge%>" stroke-width="<%=type==='banner'?.9:.7%>" stroke-linejoin="round"/>
+
+  <%/* Face du dessus */%>
+  <polygon points="<%=poly([g.TT,g.TR,g.TC,g.TL])%>"
+    fill="url(#<%=id%>t)" stroke="<%=g.edge%>" stroke-width="<%=type==='banner'?.9:.7%>" stroke-linejoin="round"/>
+
+  <%/* 4 triangles cristallins sur la face du dessus */%>
+  <polygon points="<%=poly([g.TL,g.TT,g.CF])%>" fill="rgba(255,255,255,.10)" stroke="none"/>
+  <polygon points="<%=poly([g.TT,g.TR,g.CF])%>" fill="rgba(255,255,255,.18)" stroke="none"/>
+  <polygon points="<%=poly([g.TR,g.TC,g.CF])%>" fill="rgba(0,0,0,.10)"       stroke="none"/>
+  <polygon points="<%=poly([g.TC,g.TL,g.CF])%>" fill="rgba(0,0,0,.07)"       stroke="none"/>
+
+  <%/* Lignes de facette internes */%>
+  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TT[0]%>" y2="<%=g.TT[1]%>" stroke="<%=g.edge%>" stroke-width=".4" opacity=".45"/>
+  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TR[0]%>" y2="<%=g.TR[1]%>" stroke="<%=g.edge%>" stroke-width=".4" opacity=".45"/>
+  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TC[0]%>" y2="<%=g.TC[1]%>" stroke="<%=g.edge%>" stroke-width=".4" opacity=".45"/>
+  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TL[0]%>" y2="<%=g.TL[1]%>" stroke="<%=g.edge%>" stroke-width=".4" opacity=".45"/>
+
+  <%/* Reflet spéculaire (triangle avant-droit de la face du dessus) */%>
+  <polygon points="<%=poly([g.TT,
+    [Math.round((g.TT[0]+g.TR[0])*.6),Math.round((g.TT[1]+g.TR[1])*.6+g.CF[1]*.4)],
+    g.CF])%>"
+    fill="rgba(255,255,255,.24)" stroke="none"/>
 </svg>

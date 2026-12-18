@@ -52,46 +52,48 @@
 
         <div class="bout-prog-tile">
           <%- include('partials/boutique-gem', { type: 'standard' }) %>
-          <span class="bout-prog-name">Standard</span>
-          <span class="bout-prog-hint">Gagn&eacute;e en jouant</span>
+          <div class="bout-prog-text">
+            <span class="bout-prog-name">Standard</span>
+            <span class="bout-prog-hint">Gagn&eacute;e en jouant</span>
+          </div>
           <% if (_stdCount) { %><span class="bout-prog-count"><%= _stdCount %></span><% } %>
         </div>
 
         <div class="bout-prog-tile">
           <%- include('partials/boutique-gem', { type: 'rare' }) %>
-          <span class="bout-prog-name">Rare</span>
-          <span class="bout-prog-hint">Score mensuel</span>
+          <div class="bout-prog-text">
+            <span class="bout-prog-name">Rare</span>
+            <span class="bout-prog-hint">Score mensuel</span>
+          </div>
           <% if (_rareCount) { %><span class="bout-prog-count"><%= _rareCount %></span><% } %>
         </div>
 
         <div class="bout-prog-tile">
           <%- include('partials/boutique-gem', { type: 'epic' }) %>
-          <span class="bout-prog-name">&Eacute;pique</span>
-          <span class="bout-prog-hint">Score mensuel</span>
+          <div class="bout-prog-text">
+            <span class="bout-prog-name">&Eacute;pique</span>
+            <span class="bout-prog-hint">Score mensuel</span>
+          </div>
           <% if (_epicCount) { %><span class="bout-prog-count"><%= _epicCount %></span><% } %>
         </div>
 
         <div class="bout-prog-tile">
           <%- include('partials/boutique-gem', { type: 'legendary' }) %>
-          <span class="bout-prog-name">L&eacute;gendaire</span>
-          <span class="bout-prog-hint">R&eacute;compense de prestige</span>
+          <div class="bout-prog-text">
+            <span class="bout-prog-name">L&eacute;gendaire</span>
+            <span class="bout-prog-hint">R&eacute;compense de prestige</span>
+          </div>
           <% if (_legCount) { %><span class="bout-prog-count"><%= _legCount %></span><% } %>
         </div>
 
       </div>
     </div>
 
-  </div><%# /tab-lootboxes %>
-
-  <%# ══════════════════════════════════════════════════════════
-      ONGLET : BANNIÈRES
-  ══════════════════════════════════════════════════════════ %>
-  <div class="boutique-body boutique-body--hidden" id="tab-bannieres" role="tabpanel">
+    <%# ── Catalogue (bannières disponibles à acheter) ── %>
     <%
       var _bnUnowned = (bannerShopItems || []).filter(function(b){ return !b.owned; });
       var _bnOwned   = (bannerShopItems || []).filter(function(b){ return  b.owned; });
     %>
-
     <% if (_bnUnowned.length) { %>
     <section class="boutique-catalog-section">
       <div class="boutique-catalog-title-row">
@@ -160,6 +162,37 @@
       <p class="boutique-empty">Aucune banni&egrave;re disponible.</p>
     <% } %>
 
+  </div><%# /tab-lootboxes %>
+
+  <%# ══════════════════════════════════════════════════════════
+      ONGLET : BANNIÈRES — bannières possédées
+  ══════════════════════════════════════════════════════════ %>
+  <div class="boutique-body boutique-body--hidden" id="tab-bannieres" role="tabpanel">
+    <% if (_bnOwned && _bnOwned.length) { %>
+    <section class="boutique-catalog-section">
+      <h2 class="boutique-catalog-title">Mes banni&egrave;res</h2>
+      <div class="boutique-catalog-grid">
+        <% _bnOwned.forEach(function(bn) {
+          var rc = bn.rarity === 'mythic' ? '#f87171' : bn.rarity === 'legendary' ? '#fbbf24' : bn.rarity === 'epic' ? '#a78bfa' : bn.rarity === 'rare' ? '#60a5fa' : '#94a3b8';
+        %>
+        <div class="boutique-banner-card boutique-banner-card--owned" data-banner-id="<%= bn.id %>">
+          <div class="boutique-banner-preview">
+            <% if (bn.imagePath) { %>
+              <img src="<%= bn.imagePath %>" alt="" loading="lazy"
+                style="object-position:<%= ((bn.panX||.5)*100) %>% <%= ((bn.panY||.5)*100) %>%">
+            <% } %>
+            <span class="boutique-rarity-pill" style="--rc:<%= rc %>"><%= bn.rarity %></span>
+          </div>
+          <div class="boutique-banner-foot">
+            <span class="boutique-banner-name"><%= bn.title || ('Bandeau #' + bn.id) %></span>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+    </section>
+    <% } else { %>
+      <p class="boutique-empty">Aucune banni&egrave;re poss&eacute;d&eacute;e pour l&rsquo;instant.</p>
+    <% } %>
   </div><%# /tab-bannieres %>
 
   <%# ══════════════════════════════════════════════════════════
