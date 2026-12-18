@@ -137,6 +137,7 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
 <%# ── Overlay d'ouverture ─────────────────────────────────────────── %>
 <div id="lootbox-overlay" class="lootbox-overlay" hidden aria-modal="true" role="dialog" aria-label="Ouverture de lootbox">
   <div class="lootbox-overlay-backdrop"></div>
+  <div class="lb-stain" id="lb-stain" aria-hidden="true"></div>
   <div class="lootbox-reveal" id="lootbox-reveal-wrap">
 
     <%# Écran de choix simplifié (affiché quand count ≥ 2) %>
@@ -365,7 +366,16 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
   var chest   = document.getElementById('lootbox-reveal-chest');
   if (!overlay) return;
 
-  // Flash générique à l'ouverture du coffre
+  // Quand l'overlay s'ouvre — mémorise le tier courant pour le flash coloré
+  new MutationObserver(function (muts) {
+    muts.forEach(function (m) {
+      if (m.attributeName === 'hidden' && !overlay.hasAttribute('hidden')) {
+        overlay.dataset.openTier = window.TOP_LB_TYPE || 'standard';
+      }
+    });
+  }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
+
+  // Flash coloré à l'ouverture du coffre
   if (chest) {
     new MutationObserver(function (muts) {
       muts.forEach(function (m) {
@@ -377,13 +387,18 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
     }).observe(chest, { attributes: true, attributeFilter: ['class'] });
   }
 
-  // Atmosphère par rareté quand la carte est révélée
+  // Tache atmosphérique par rareté quand la carte est révélée
   if (card) {
     new MutationObserver(function (muts) {
       muts.forEach(function (m) {
         if (m.attributeName !== 'class') return;
         if (card.classList.contains('lootbox-card--in')) {
-          overlay.setAttribute('data-reveal-rarity', card.dataset.rarity || 'common');
+          var rarity = card.dataset.rarity || 'common';
+          overlay.setAttribute('data-reveal-rarity', rarity);
+          // Affine aussi le tier flash si la rareté révélée est supérieure
+          if (['rare','epic','legendary','mythic'].includes(rarity)) {
+            overlay.dataset.openTier = rarity;
+          }
         } else {
           overlay.removeAttribute('data-reveal-rarity');
         }
