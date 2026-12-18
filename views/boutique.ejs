@@ -55,37 +55,42 @@
     </div>
     </div><%# /bout-tier-wrap %>
 
-    <%# Lootboxes spéciales (bannière, etc.) %>
-    <div class="bout-hero-card">
-      <div class="bout-hero-gem">
-        <%- include('partials/boutique-gem', { type: 'banner' }) %>
-      </div>
-      <div class="bout-hero-info">
-        <span class="bout-hero-name">Lootbox Banni&egrave;re</span>
-        <span class="bout-hero-desc">Une banni&egrave;re de profil al&eacute;atoire</span>
-        <span class="bout-hero-price">&#129689; <%= bannerLootboxPrice %> pi&egrave;ces</span>
-      </div>
-      <div class="bout-hero-actions">
-        <div class="bout-qty-row">
-          <button class="bout-qty-btn" id="bout-lb-minus" aria-label="Moins">&#8722;</button>
-          <span class="bout-qty-val" id="bout-lb-qty">1</span>
-          <button class="bout-qty-btn" id="bout-lb-plus" aria-label="Plus">+</button>
+    <%# Lootboxes spéciales %>
+    <%
+      var _specials = [
+        { key:'image',  label:'Images',           color:'#f97316', gemType:'image',  price: null,               count: (lootboxCounts && lootboxCounts.image)  || 0 },
+        { key:'banner', label:'Banni&egrave;res', color:'#2dd4bf', gemType:'banner', price: bannerLootboxPrice,  count: bannerLootboxCount || 0 },
+        { key:'theme',  label:'Th&egrave;mes',    color:'#10b981', gemType:'theme',  price: null,               count: (lootboxCounts && lootboxCounts.charm)  || 0 },
+        { key:'charm',  label:'Charmes',          color:'#d946ef', gemType:'charm',  price: null,               count: (lootboxCounts && lootboxCounts.charm)  || 0 }
+      ];
+    %>
+    <div class="bout-special-grid">
+      <% _specials.forEach(function(sp) { %>
+      <div class="bout-tier-card bout-special-card<%= sp.price ? '' : ' bout-tier-card--locked' %>" style="--tc:<%=sp.color%>"
+           data-special="<%= sp.key %>"<%= sp.price ? ' data-price="'+sp.price+'"' : '' %>>
+        <span class="bout-tier-label"><%- sp.label %></span>
+        <% if (sp.count > 0) { %><span class="bout-tier-badge"><%= sp.count %></span><% } %>
+        <% if (!sp.price) { %>
+        <span class="bout-tier-lock" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>
+        </span>
+        <% } %>
+        <div class="bout-tier-gem">
+          <%- include('partials/boutique-gem', { type: sp.gemType, size: 72, gemId: 'sp'+sp.key }) %>
         </div>
-        <button class="bout-hero-buy" id="bout-buy-lb-btn">
-          Acheter &mdash; <span id="bout-lb-total">&#129689;&nbsp;<%= bannerLootboxPrice %></span>
-        </button>
+        <% if (sp.price) { %>
+        <span class="bout-tier-price">&#129689;&nbsp;<%= sp.price %></span>
+        <% if (sp.key === 'banner') { %>
+        <button class="bout-special-buy" id="bout-buy-lb-btn">Acheter</button>
+        <div id="bout-banner-owned-row"<%= sp.count > 0 ? '' : ' hidden' %>>
+          <button class="bout-special-open" id="bout-open-banner-btn">Ouvrir (<strong id="bout-banner-lb-count"><%= sp.count %></strong>)</button>
+        </div>
+        <% } %>
+        <% } else { %>
+        <span class="bout-tier-price">Bient&ocirc;t</span>
+        <% } %>
       </div>
-      <% if (bannerLootboxCount) { %>
-      <div class="bout-hero-owned" id="bout-banner-owned-row">
-        <span>Vous avez <strong id="bout-banner-lb-count"><%= bannerLootboxCount %></strong> lootbox<%= bannerLootboxCount > 1 ? 'es' : '' %></span>
-        <button class="bout-hero-open" id="bout-open-banner-btn">Ouvrir</button>
-      </div>
-      <% } else { %>
-      <div class="bout-hero-owned" id="bout-banner-owned-row" hidden>
-        <span>Vous avez <strong id="bout-banner-lb-count">0</strong> lootbox</span>
-        <button class="bout-hero-open" id="bout-open-banner-btn">Ouvrir</button>
-      </div>
-      <% } %>
+      <% }) %>
     </div>
 
     <%# ── Catalogue (bannières disponibles à acheter) ── %>
@@ -220,23 +225,23 @@
 
   <%# ── Barre de navigation fixe en bas ── %>
   <nav class="boutique-bottomnav" role="tablist" aria-label="Navigation boutique">
-    <button class="boutique-botnav-btn boutique-botnav-btn--active" role="tab" aria-selected="true" aria-controls="tab-accueil" data-tab="accueil">
+    <button class="boutique-botnav-btn boutique-botnav-btn--active" role="tab" aria-selected="true" aria-controls="tab-accueil" data-tab="accueil" style="--tc:#6366f1">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" width="20" height="20" aria-hidden="true"><path d="M3 9.5L10 3l7 6.5V17a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><path d="M7 18v-6h6v6"/></svg>
       Accueil
     </button>
-    <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-images" data-tab="images">
+    <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-images" data-tab="images" style="--tc:#f97316">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" width="20" height="20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="2"/><circle cx="7" cy="7" r="1.5"/><path d="M2 14l4-4 3 3 3-3 6 6"/></svg>
       Images
     </button>
-    <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-bannieres" data-tab="bannieres">
+    <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-bannieres" data-tab="bannieres" style="--tc:#2dd4bf">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" width="20" height="20" aria-hidden="true"><rect x="1" y="4" width="18" height="12" rx="1.5"/><line x1="1" y1="9" x2="19" y2="9"/><circle cx="10" cy="13.5" r="2"/></svg>
       Banni&egrave;res
     </button>
-    <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-themes" data-tab="themes">
+    <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-themes" data-tab="themes" style="--tc:#10b981">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="3"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42"/></svg>
       Th&egrave;mes
     </button>
-    <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-charmes" data-tab="charmes">
+    <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-charmes" data-tab="charmes" style="--tc:#d946ef">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" width="20" height="20" aria-hidden="true"><path d="M10 2l2 5h5l-4 3 1.5 5L10 12l-4.5 3L7 10 3 7h5z"/></svg>
       Charmes
     </button>
@@ -295,27 +300,11 @@
     }
   }
 
-  // ── Lootbox bannière qty ───────────────────────────────────────────────────
-  var lbQtyEl   = document.getElementById('bout-lb-qty');
-  var lbTotalEl = document.getElementById('bout-lb-total');
-  var lbBuyBtn  = document.getElementById('bout-buy-lb-btn');
-  var LBPRICE   = <%= bannerLootboxPrice %>;
-  var _lbQty    = 1;
-
-  function setLbQty(n) {
-    _lbQty = Math.max(1, Math.min(10, n));
-    if (lbQtyEl) lbQtyEl.textContent = _lbQty;
-    if (lbTotalEl) lbTotalEl.innerHTML = '\uD83E\uDE99\u00a0' + (LBPRICE * _lbQty);
-  }
-  var minus = document.getElementById('bout-lb-minus');
-  var plus  = document.getElementById('bout-lb-plus');
-  if (minus) minus.addEventListener('click', function() { setLbQty(_lbQty - 1); });
-  if (plus)  plus.addEventListener('click',  function() { setLbQty(_lbQty + 1); });
-
-  // ── Banner lootbox count ───────────────────────────────────────────────────
-  var bannerOwnedRow  = document.getElementById('bout-banner-owned-row');
-  var bannerLbCountEl = document.getElementById('bout-banner-lb-count');
-  var _bannerLbCount  = <%= bannerLootboxCount %>;
+  // ── Lootbox bannière ───────────────────────────────────────────────────────
+  var lbBuyBtn       = document.getElementById('bout-buy-lb-btn');
+  var bannerOwnedRow = document.getElementById('bout-banner-owned-row');
+  var bannerLbCountEl= document.getElementById('bout-banner-lb-count');
+  var _bannerLbCount = <%= bannerLootboxCount %>;
 
   function setBannerLbCount(n) {
     _bannerLbCount = n;
@@ -323,20 +312,19 @@
     if (bannerLbCountEl) bannerLbCountEl.textContent = n;
   }
 
-  // ── Acheter lootboxes bannière ─────────────────────────────────────────────
+  // ── Acheter lootbox bannière (1 à la fois) ─────────────────────────────────
   if (lbBuyBtn) lbBuyBtn.addEventListener('click', function() {
     lbBuyBtn.disabled = true;
     fetch('/jeu/boutique/buy-banner-lootbox', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ count: _lbQty })
+      body: JSON.stringify({ count: 1 })
     })
     .then(function(r) { return r.json(); })
     .then(function(d) {
       lbBuyBtn.disabled = false;
       if (!d.ok) { alert({ not_enough_coins: 'Pas assez de pi\u00e8ces.' }[d.error] || 'Erreur'); return; }
       updateCoins(d.newBalance);
-      setBannerLbCount(_bannerLbCount + _lbQty);
-      setLbQty(1);
+      setBannerLbCount(_bannerLbCount + 1);
     })
     .catch(function() { lbBuyBtn.disabled = false; });
   });
