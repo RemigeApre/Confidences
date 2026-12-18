@@ -6045,6 +6045,13 @@ function openLootbox(userId, typeFilter = null) {
   if (!isEpicPlus && userPity.pity_since_epic >= 40)      rarity = 'epic';
   if (!isLegPlus  && userPity.pity_since_legendary >= 100) rarity = 'legendary';
 
+  // Garantie de rareté minimale par tier (belt-and-suspenders)
+  const TIER_MIN = { rare: 'rare', epic: 'epic', legendary: 'legendary', mythic: 'mythic' };
+  const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary', 'mythic'];
+  if (TIER_MIN[type] && RARITY_ORDER.indexOf(rarity) < RARITY_ORDER.indexOf(TIER_MIN[type])) {
+    rarity = TIER_MIN[type];
+  }
+
   // Mise à jour des compteurs pity
   const newEpicPlus = rarity === 'epic' || rarity === 'legendary' || rarity === 'mythic';
   const newLegPlus  = rarity === 'legendary' || rarity === 'mythic';
