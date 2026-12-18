@@ -340,6 +340,45 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
   }
 })();
 </script>
+
+<script nonce="<%= nonce %>">
+/* ── Lootbox — animations par rareté ───────────────────────────────────────
+   Propage data-rarity de la carte vers l'overlay pour les effets CSS.
+   Ne modifie pas lootbox.js (minifié). */
+(function () {
+  var overlay = document.getElementById('lootbox-overlay');
+  var card    = document.getElementById('lootbox-reveal-card');
+  var chest   = document.getElementById('lootbox-reveal-chest');
+  if (!overlay) return;
+
+  // Flash générique à l'ouverture du coffre
+  if (chest) {
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        if (m.attributeName === 'class' && chest.classList.contains('lootbox-chest--opening')) {
+          overlay.classList.add('lb-opening-flash');
+          setTimeout(function () { overlay.classList.remove('lb-opening-flash'); }, 1000);
+        }
+      });
+    }).observe(chest, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  // Atmosphère par rareté quand la carte est révélée
+  if (card) {
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        if (m.attributeName !== 'class') return;
+        if (card.classList.contains('lootbox-card--in')) {
+          overlay.setAttribute('data-reveal-rarity', card.dataset.rarity || 'common');
+        } else {
+          overlay.removeAttribute('data-reveal-rarity');
+        }
+      });
+    }).observe(card, { attributes: true, attributeFilter: ['class'] });
+  }
+})();
+</script>
+
 <style>
 /* ── Carte Codex flip ──────────────────────────────────────── */
 .lootbox-ucard-codex-fill{position:absolute;inset:0;display:flex;align-items:stretch;justify-content:stretch;perspective:900px}
