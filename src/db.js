@@ -5524,6 +5524,26 @@ function buyTierLootbox(userId, tier) {
   return { ok: true, newBalance: updated ? updated.coins : 0, tier, price };
 }
 
+/** Pour chaque tier, indique si le pool contient au moins un item ouvrable. */
+function getTierAvailability() {
+  const tierRarities = {
+    standard:  ['common', 'rare', 'epic', 'legendary', 'mythic'],
+    rare:      ['rare',   'epic', 'legendary', 'mythic'],
+    epic:      ['epic',   'legendary', 'mythic'],
+    legendary: ['legendary', 'mythic'],
+    mythic:    ['mythic'],
+  };
+  const result = {};
+  for (const [tier, rarities] of Object.entries(tierRarities)) {
+    const ph = rarities.map(() => '?').join(',');
+    const row = db.prepare(
+      `SELECT COUNT(*) as cnt FROM gallery_images WHERE lootbox_excluded = 0 AND is_banner = 0 AND rarity IN (${ph})`
+    ).get(...rarities);
+    result[tier] = (row?.cnt || 0) > 0;
+  }
+  return result;
+}
+
 // ── Lootboxes gagnées par actions ─────────────────────────────────────────
 try {
   db.exec(`CREATE TABLE IF NOT EXISTS user_action_lootboxes (
@@ -8881,6 +8901,7 @@ module.exports = {
   BANNER_LOOTBOX_PRICE,
   getLootboxCountByType,
   buyTierLootbox,
+  getTierAvailability,
 };
 
 // ── Nouvelles ──────────────────────────────────────────────────────────────

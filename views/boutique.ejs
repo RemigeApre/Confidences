@@ -27,14 +27,21 @@
     %>
     <div class="bout-tier-grid">
       <% _tierDefs.forEach(function(item) { %>
-      <div class="bout-tier-card" data-tier="<%= item.t %>" data-price="<%= _tierPrices[item.t] %>" style="--tc:<%=item.color%>">
+      <% var _avail = !tierAvailability || tierAvailability[item.t] !== false; %>
+      <div class="bout-tier-card<%= _avail ? '' : ' bout-tier-card--locked' %>" data-tier="<%= item.t %>" data-price="<%= _tierPrices[item.t] %>" style="--tc:<%=item.color%>"<%= _avail ? '' : ' data-locked="1"' %>>
         <span class="bout-tier-label"><%- item.label %></span>
+        <% if (!_avail) { %>
+        <span class="bout-tier-lock" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>
+        </span>
+        <% } else { %>
         <button class="bout-tier-minus" aria-label="Retirer un" hidden>&#8722;</button>
         <span class="bout-tier-badge" hidden>0</span>
+        <% } %>
         <div class="bout-tier-gem">
           <%- include('partials/boutique-gem', { type: item.t, size: 72, gemId: 'bt'+item.t }) %>
         </div>
-        <span class="bout-tier-price">&#129689;&nbsp;<%= _tierPrices[item.t] %></span>
+        <span class="bout-tier-price"><% if (_avail) { %>&#129689;&nbsp;<%= _tierPrices[item.t] %><% } else { %>Bient&ocirc;t<% } %></span>
       </div>
       <% }) %>
     </div>
@@ -402,6 +409,7 @@
     cards.forEach(function(card) {
       card.addEventListener('click', function(e) {
         if (e.target.closest('.bout-tier-minus')) return;
+        if (card.dataset.locked) return;
         var t = card.dataset.tier;
         qty[t] = (qty[t] || 0) + 1;
         refresh();

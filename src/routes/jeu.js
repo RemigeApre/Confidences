@@ -5,7 +5,7 @@ const { requireUser } = require("../auth");
 const {
   getUserById, getLootboxConfig, listAiProfiles, createAiProfile, updateAiProfile, deleteAiProfile,
   getBannerShopItems, buyBanner, buyBannerLootboxes, countUserBannerLootboxes, openBannerLootbox, BANNER_LOOTBOX_PRICE,
-  getLootboxCountByType, buyTierLootbox,
+  getLootboxCountByType, buyTierLootbox, getTierAvailability,
 } = require("../db");
 
 const GAMES_JSON = path.join(__dirname, "..", "..", "games", "games.json");
@@ -40,6 +40,7 @@ function buildJeuRouter(config) {
       bannerLootboxPrice: BANNER_LOOTBOX_PRICE,
       lootboxCounts: getLootboxCountByType(req.user.id),
       lootboxConfig: getLootboxConfig(),
+      tierAvailability: getTierAvailability(),
       userCoins: user ? (user.coins || 0) : 0,
     });
   });
