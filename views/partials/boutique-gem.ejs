@@ -2,15 +2,14 @@
 /*
   type: 'banner' | 'standard' | 'rare' | 'epic' | 'legendary'
 
-  Structure :
-  ─ blurred glow ellipse (éclairage ambiant)
-  ─ face droite   : TR → BR → BC → TC
-  ─ face gauche   : TL → TC → BC → BL
-  ─ face haut     : TT → TR → TC → TL  (avec reflets spéculaires)
-  ─ rhombus intérieur  ITT → ITR → ITC → ITL  (cœur cristallin lumineux)
-  ─ lignes de facette (du centre CF vers chaque coin extérieur)
-  ─ reflets sur faces latérales (bande supérieure plus claire)
-  ─ highlight spéculaire (triangle avant-droit)
+  Relief :
+  ─ face haut    : TT → TR → TC → TL  (la plus lumineuse)
+  ─ face droite  : TR → BR → BC → TC  (mi-ombre, plus sombre en bas)
+  ─ face gauche  : TL → TC → BC → BL  (ombre profonde)
+  ─ arête haute  : TL → TT → TR  = biseau brillant (source de lumière)
+  ─ arête basse  : BL → BC → BR  = séparation nette avec le fond
+  ─ cœur cristallin (rhombus intérieur + radial blanc)
+  ─ pas d'ellipse au sol
 */
 var _d = {
   banner: {
@@ -20,8 +19,9 @@ var _d = {
     CF:[40,26],
     ITT:[40,19], ITR:[55,26], ITC:[40,34], ITL:[26,26],
     topA:'#f5ecff', topB:'#c084fc',
-    sideL:'#4c1d95', sideR:'#5b21b6',
-    edge:'#b57bff', edgeDim:'rgba(181,123,255,.35)',
+    sideL:'#4a1a8a', sideR:'#5a28c0',
+    dark:'#160828', dark2:'#0d051a',
+    edge:'#b57bff', edgeHL:'#f0eaff', edgeDim:'rgba(181,123,255,.35)',
     glow:'rgba(168,85,247,.8)'
   },
   standard: {
@@ -32,8 +32,9 @@ var _d = {
     ITT:[28,13], ITR:[38,18], ITC:[28,24], ITL:[18,18],
     topA:'#dbeafe', topB:'#60a5fa',
     sideL:'#1e3a8a', sideR:'#1d4ed8',
-    edge:'#60a5fa', edgeDim:'rgba(96,165,250,.3)',
-    glow:'rgba(96,165,250,.65)'
+    dark:'#060d1a', dark2:'#030810',
+    edge:'#60a5fa', edgeHL:'#eff6ff', edgeDim:'rgba(96,165,250,.3)',
+    glow:'rgba(96,165,250,.7)'
   },
   rare: {
     s:56,
@@ -43,8 +44,9 @@ var _d = {
     ITT:[28,13], ITR:[38,18], ITC:[28,24], ITL:[18,18],
     topA:'#d1fae5', topB:'#34d399',
     sideL:'#064e3b', sideR:'#065f46',
-    edge:'#34d399', edgeDim:'rgba(52,211,153,.3)',
-    glow:'rgba(52,211,153,.65)'
+    dark:'#021a10', dark2:'#010d08',
+    edge:'#34d399', edgeHL:'#f0fff9', edgeDim:'rgba(52,211,153,.3)',
+    glow:'rgba(52,211,153,.7)'
   },
   epic: {
     s:56,
@@ -54,8 +56,9 @@ var _d = {
     ITT:[28,13], ITR:[38,18], ITC:[28,24], ITL:[18,18],
     topA:'#fce7f3', topB:'#f472b6',
     sideL:'#831843', sideR:'#9d174d',
-    edge:'#f472b6', edgeDim:'rgba(244,114,182,.3)',
-    glow:'rgba(244,114,182,.65)'
+    dark:'#1a0514', dark2:'#0d020a',
+    edge:'#f472b6', edgeHL:'#fff0f8', edgeDim:'rgba(244,114,182,.3)',
+    glow:'rgba(244,114,182,.7)'
   },
   legendary: {
     s:56,
@@ -65,121 +68,126 @@ var _d = {
     ITT:[28,13], ITR:[38,18], ITC:[28,24], ITL:[18,18],
     topA:'#fef9c3', topB:'#fbbf24',
     sideL:'#78350f', sideR:'#92400e',
-    edge:'#fbbf24', edgeDim:'rgba(251,191,36,.3)',
-    glow:'rgba(251,191,36,.7)'
+    dark:'#1c0a00', dark2:'#0d0400',
+    edge:'#fbbf24', edgeHL:'#fffef0', edgeDim:'rgba(251,191,36,.3)',
+    glow:'rgba(251,191,36,.75)'
   }
 };
 var g = _d[type] || _d.standard;
 var s = g.s;
 var id = 'gem' + type;
 var isBig = type === 'banner';
-var sw = isBig ? 1 : .7;  /* stroke-width */
+var sw = isBig ? 1 : .75;
+
 function p(v){ return v[0]+','+v[1]; }
 function poly(arr){ return arr.map(p).join(' '); }
 
-/* Specular highlight : triangle avant-gauche de la face du dessus */
+/* Specular : triangle avant-gauche de la face du dessus */
 var specPt = [
   Math.round((g.TT[0]+g.TL[0])*.55 + g.CF[0]*.45),
   Math.round((g.TT[1]+g.TL[1])*.55 + g.CF[1]*.45)
 ];
 
-/* Reflet bande haute sur face droite : 30% supérieur */
-var RH1 = g.TR, RH2 = [g.TR[0], Math.round(g.TR[1]+(g.BR[1]-g.TR[1])*.32)];
-var RH3 = [g.TC[0], Math.round(g.TC[1]+(g.BC[1]-g.TC[1])*.32)], RH4 = g.TC;
-
-/* Reflet bande haute sur face gauche */
-var LH1 = g.TL, LH2 = [g.TL[0], Math.round(g.TL[1]+(g.BL[1]-g.TL[1])*.32)];
-var LH3 = [g.TC[0], Math.round(g.TC[1]+(g.BC[1]-g.TC[1])*.32)], LH4 = g.TC;
+/* Reflet bande haute sur faces latérales (top 30%) */
+var RH1=g.TR, RH2=[g.TR[0], Math.round(g.TR[1]+(g.BR[1]-g.TR[1])*.30)];
+var RH3=[g.TC[0], Math.round(g.TC[1]+(g.BC[1]-g.TC[1])*.30)], RH4=g.TC;
+var LH1=g.TL, LH2=[g.TL[0], Math.round(g.TL[1]+(g.BL[1]-g.TL[1])*.30)];
+var LH3=[g.TC[0], Math.round(g.TC[1]+(g.BC[1]-g.TC[1])*.30)], LH4=g.TC;
 %>
 <svg class="bout-gem-svg" viewBox="0 0 <%=s%> <%=s%>"
      xmlns="http://www.w3.org/2000/svg"
      width="<%=s%>" height="<%=s%>" aria-hidden="true"
-     style="overflow:visible;filter:drop-shadow(0 0 <%=isBig?12:7%>px <%=g.glow%>)">
+     style="overflow:visible;filter:drop-shadow(0 0 <%=isBig?13:8%>px <%=g.glow%>) drop-shadow(0 2px <%=isBig?6:4%>px rgba(0,0,0,.8))">
   <defs>
-    <%/* Dégradé face supérieure : du blanc au couleur */%>
+    <%/* Face supérieure */%>
     <linearGradient id="<%=id%>t" x1=".3" y1="0" x2=".7" y2="1">
       <stop offset="0%"   stop-color="<%=g.topA%>"/>
       <stop offset="100%" stop-color="<%=g.topB%>"/>
     </linearGradient>
-    <%/* Dégradé face gauche */%>
-    <linearGradient id="<%=id%>l" x1="1" y1="0" x2="0" y2="1">
-      <stop offset="0%"   stop-color="<%=g.topB%>" stop-opacity=".8"/>
-      <stop offset="100%" stop-color="<%=g.sideL%>"/>
+    <%/* Face gauche : lumière en haut, noir profond en bas */%>
+    <linearGradient id="<%=id%>l" x1=".5" y1="0" x2=".5" y2="1">
+      <stop offset="0%"   stop-color="<%=g.topB%>" stop-opacity=".6"/>
+      <stop offset="45%"  stop-color="<%=g.sideL%>"/>
+      <stop offset="100%" stop-color="<%=g.dark2%>"/>
     </linearGradient>
-    <%/* Dégradé face droite */%>
-    <linearGradient id="<%=id%>r" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%"   stop-color="<%=g.topB%>" stop-opacity=".7"/>
-      <stop offset="100%" stop-color="<%=g.sideR%>"/>
+    <%/* Face droite : légèrement plus lumineuse, aussi sombre en bas */%>
+    <linearGradient id="<%=id%>r" x1=".5" y1="0" x2=".5" y2="1">
+      <stop offset="0%"   stop-color="<%=g.topB%>" stop-opacity=".85"/>
+      <stop offset="45%"  stop-color="<%=g.sideR%>"/>
+      <stop offset="100%" stop-color="<%=g.dark%>"/>
     </linearGradient>
-    <%/* Cœur cristallin (rhombus intérieur) : radial blanc → transparent */%>
-    <radialGradient id="<%=id%>c" cx="50%" cy="50%" r="50%">
-      <stop offset="0%"   stop-color="#ffffff" stop-opacity=".95"/>
-      <stop offset="45%"  stop-color="<%=g.topA%>" stop-opacity=".6"/>
-      <stop offset="100%" stop-color="<%=g.topB%>" stop-opacity="0"/>
-    </radialGradient>
-    <%/* Halo intérieur sur les faces latérales */%>
+    <%/* Halo clair en haut des faces latérales */%>
     <linearGradient id="<%=id%>bh" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%"   stop-color="<%=g.topA%>" stop-opacity=".35"/>
+      <stop offset="0%"   stop-color="<%=g.topA%>" stop-opacity=".3"/>
       <stop offset="100%" stop-color="<%=g.topA%>" stop-opacity="0"/>
     </linearGradient>
-    <%/* Blur pour l'halo ambiant */%>
-    <filter id="<%=id%>blur" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="<%=isBig?7:4%>"/>
+    <%/* Cœur cristallin : radial blanc → transparent */%>
+    <radialGradient id="<%=id%>c" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"   stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset="40%"  stop-color="<%=g.topA%>" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="<%=g.topB%>" stop-opacity="0"/>
+    </radialGradient>
+    <%/* Halo ambiant derrière le gem */%>
+    <filter id="<%=id%>blur" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="<%=isBig?8:5%>"/>
     </filter>
   </defs>
 
-  <%/* ── Halo ambiant (shape floue derrière le gem) */%>
+  <%/* Halo ambiant */%>
   <polygon points="<%=poly([g.TT,g.TR,g.BC,g.TL])%>"
-    fill="<%=g.glow%>" filter="url(#<%=id%>blur)" opacity=".7"/>
+    fill="<%=g.glow%>" filter="url(#<%=id%>blur)" opacity=".6"/>
 
-  <%/* ── Face droite */%>
-  <polygon points="<%=poly([g.TR,g.BR,g.BC,g.TC])%>"
-    fill="url(#<%=id%>r)" stroke="<%=g.edge%>" stroke-width="<%=sw%>" stroke-linejoin="round"/>
-  <%/* Reflet haut face droite */%>
-  <polygon points="<%=poly([RH1,RH2,RH3,RH4])%>"
-    fill="url(#<%=id%>bh)" stroke="none"/>
-
-  <%/* ── Face gauche */%>
+  <%/* ── Face gauche (ombre) */%>
   <polygon points="<%=poly([g.TL,g.TC,g.BC,g.BL])%>"
     fill="url(#<%=id%>l)" stroke="<%=g.edge%>" stroke-width="<%=sw%>" stroke-linejoin="round"/>
-  <%/* Reflet haut face gauche */%>
-  <polygon points="<%=poly([LH1,LH2,LH3,LH4])%>"
-    fill="url(#<%=id%>bh)" stroke="none"/>
+  <polygon points="<%=poly([LH1,LH2,LH3,LH4])%>" fill="url(#<%=id%>bh)" stroke="none"/>
 
-  <%/* ── Face supérieure (base) */%>
+  <%/* ── Face droite (mi-ombre) */%>
+  <polygon points="<%=poly([g.TR,g.BR,g.BC,g.TC])%>"
+    fill="url(#<%=id%>r)" stroke="<%=g.edge%>" stroke-width="<%=sw%>" stroke-linejoin="round"/>
+  <polygon points="<%=poly([RH1,RH2,RH3,RH4])%>" fill="url(#<%=id%>bh)" stroke="none"/>
+
+  <%/* ── Face supérieure (lumière) */%>
   <polygon points="<%=poly([g.TT,g.TR,g.TC,g.TL])%>"
     fill="url(#<%=id%>t)" stroke="<%=g.edge%>" stroke-width="<%=sw%>" stroke-linejoin="round"/>
 
-  <%/* 4 triangles cristallins (shading des facettes) */%>
-  <polygon points="<%=poly([g.TL,g.TT,g.CF])%>" fill="rgba(255,255,255,.12)" stroke="none"/>
-  <polygon points="<%=poly([g.TT,g.TR,g.CF])%>" fill="rgba(255,255,255,.20)" stroke="none"/>
-  <polygon points="<%=poly([g.TR,g.TC,g.CF])%>" fill="rgba(0,0,0,.12)"       stroke="none"/>
-  <polygon points="<%=poly([g.TC,g.TL,g.CF])%>" fill="rgba(0,0,0,.08)"       stroke="none"/>
+  <%/* 4 facettes cristallines */%>
+  <polygon points="<%=poly([g.TL,g.TT,g.CF])%>" fill="rgba(255,255,255,.10)" stroke="none"/>
+  <polygon points="<%=poly([g.TT,g.TR,g.CF])%>" fill="rgba(255,255,255,.18)" stroke="none"/>
+  <polygon points="<%=poly([g.TR,g.TC,g.CF])%>" fill="rgba(0,0,0,.14)"       stroke="none"/>
+  <polygon points="<%=poly([g.TC,g.TL,g.CF])%>" fill="rgba(0,0,0,.09)"       stroke="none"/>
 
-  <%/* Lignes de facette internes : CF → chaque coin */%>
-  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TT[0]%>" y2="<%=g.TT[1]%>" stroke="<%=g.edge%>" stroke-width="<%=sw*.5%>" opacity=".5"/>
-  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TR[0]%>" y2="<%=g.TR[1]%>" stroke="<%=g.edge%>" stroke-width="<%=sw*.5%>" opacity=".5"/>
-  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TC[0]%>" y2="<%=g.TC[1]%>" stroke="<%=g.edge%>" stroke-width="<%=sw*.5%>" opacity=".5"/>
-  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TL[0]%>" y2="<%=g.TL[1]%>" stroke="<%=g.edge%>" stroke-width="<%=sw*.5%>" opacity=".5"/>
+  <%/* Lignes CF → coins */%>
+  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TT[0]%>" y2="<%=g.TT[1]%>" stroke="<%=g.edge%>" stroke-width="<%=sw*.45%>" opacity=".5"/>
+  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TR[0]%>" y2="<%=g.TR[1]%>" stroke="<%=g.edge%>" stroke-width="<%=sw*.45%>" opacity=".5"/>
+  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TC[0]%>" y2="<%=g.TC[1]%>" stroke="<%=g.edge%>" stroke-width="<%=sw*.45%>" opacity=".5"/>
+  <line x1="<%=g.CF[0]%>" y1="<%=g.CF[1]%>" x2="<%=g.TL[0]%>" y2="<%=g.TL[1]%>" stroke="<%=g.edge%>" stroke-width="<%=sw*.45%>" opacity=".5"/>
 
-  <%/* Lignes du rhombus intérieur (lignes de taille de gemme) */%>
+  <%/* Rhombus intérieur */%>
   <polygon points="<%=poly([g.ITT,g.ITR,g.ITC,g.ITL])%>"
-    fill="none" stroke="<%=g.edge%>" stroke-width="<%=sw*.7%>" stroke-linejoin="round" opacity=".6"/>
-  <line x1="<%=g.ITT[0]%>" y1="<%=g.ITT[1]%>" x2="<%=g.TT[0]%>" y2="<%=g.TT[1]%>" stroke="<%=g.edgeDim%>" stroke-width="<%=sw*.5%>"/>
-  <line x1="<%=g.ITR[0]%>" y1="<%=g.ITR[1]%>" x2="<%=g.TR[0]%>" y2="<%=g.TR[1]%>" stroke="<%=g.edgeDim%>" stroke-width="<%=sw*.5%>"/>
-  <line x1="<%=g.ITC[0]%>" y1="<%=g.ITC[1]%>" x2="<%=g.TC[0]%>" y2="<%=g.TC[1]%>" stroke="<%=g.edgeDim%>" stroke-width="<%=sw*.5%>"/>
-  <line x1="<%=g.ITL[0]%>" y1="<%=g.ITL[1]%>" x2="<%=g.TL[0]%>" y2="<%=g.TL[1]%>" stroke="<%=g.edgeDim%>" stroke-width="<%=sw*.5%>"/>
+    fill="none" stroke="<%=g.edge%>" stroke-width="<%=sw*.65%>" stroke-linejoin="round" opacity=".55"/>
+  <line x1="<%=g.ITT[0]%>" y1="<%=g.ITT[1]%>" x2="<%=g.TT[0]%>" y2="<%=g.TT[1]%>" stroke="<%=g.edgeDim%>" stroke-width="<%=sw*.45%>"/>
+  <line x1="<%=g.ITR[0]%>" y1="<%=g.ITR[1]%>" x2="<%=g.TR[0]%>" y2="<%=g.TR[1]%>" stroke="<%=g.edgeDim%>" stroke-width="<%=sw*.45%>"/>
+  <line x1="<%=g.ITC[0]%>" y1="<%=g.ITC[1]%>" x2="<%=g.TC[0]%>" y2="<%=g.TC[1]%>" stroke="<%=g.edgeDim%>" stroke-width="<%=sw*.45%>"/>
+  <line x1="<%=g.ITL[0]%>" y1="<%=g.ITL[1]%>" x2="<%=g.TL[0]%>" y2="<%=g.TL[1]%>" stroke="<%=g.edgeDim%>" stroke-width="<%=sw*.45%>"/>
 
-  <%/* Cœur cristallin (rhombus intérieur lumineux) */%>
+  <%/* Cœur cristallin */%>
   <polygon points="<%=poly([g.ITT,g.ITR,g.ITC,g.ITL])%>"
     fill="url(#<%=id%>c)" stroke="none"/>
 
-  <%/* Highlight spéculaire (triangle avant-gauche, là où la lumière frappe) */%>
+  <%/* Spéculaire */%>
   <polygon points="<%=p(g.TT)%> <%=p(specPt)%> <%=p(g.CF)%>"
-    fill="rgba(255,255,255,.28)" stroke="none"/>
+    fill="rgba(255,255,255,.26)" stroke="none"/>
 
-  <%/* Halo au sol */%>
-  <ellipse cx="<%=g.BC[0]%>" cy="<%=s*.93%>"
-           rx="<%=s*.22%>" ry="<%=s*.05%>"
-           fill="<%=g.edge%>" opacity=".4"/>
+  <%/* ── Arête haute (biseau brillant : TL → TT → TR) — donne le relief */%>
+  <polyline points="<%=p(g.TL)%> <%=p(g.TT)%> <%=p(g.TR)%>"
+    fill="none" stroke="<%=g.edgeHL%>"
+    stroke-width="<%=isBig?1.6:1.1%>" stroke-linejoin="round"
+    stroke-linecap="round" opacity=".85"/>
+
+  <%/* ── Arête basse (BL → BC → BR) — limite nette de la boîte */%>
+  <polyline points="<%=p(g.BL)%> <%=p(g.BC)%> <%=p(g.BR)%>"
+    fill="none" stroke="<%=g.edge%>"
+    stroke-width="<%=isBig?1.1:.8%>" stroke-linejoin="round"
+    stroke-linecap="round" opacity=".5"/>
 </svg>
