@@ -39,6 +39,7 @@ const {
   isBlacklisted,
   addTempBlock,
   getLootboxCount,
+  getLootboxCountByType,
   listCodexAuthors,
   getCodexAuthorBySlug,
   getSfwSet,
@@ -434,10 +435,16 @@ app.post('/ip-private', (req, res) => {
 // count > 0 ou si la page contient un bouton déclencheur).
 app.use((req, res, next) => {
   if (req.user && req.method === "GET") {
-    try { res.locals.pendingLootboxes = getLootboxCount(req.user.id); }
-    catch (_) { res.locals.pendingLootboxes = 0; }
+    try {
+      res.locals.pendingLootboxes = getLootboxCount(req.user.id);
+      const _lbCounts = getLootboxCountByType(req.user.id);
+      const _tierOrder = ['mythic', 'legendary', 'epic', 'rare', 'standard'];
+      res.locals.topLootboxType = _tierOrder.find(t => _lbCounts[t] > 0)
+        || (_lbCounts.charm > 0 ? 'charm' : _lbCounts.theme > 0 ? 'theme' : _lbCounts.banner > 0 ? 'banner' : _lbCounts.image > 0 ? 'image' : 'standard');
+    } catch (_) { res.locals.pendingLootboxes = 0; res.locals.topLootboxType = 'standard'; }
   } else {
     res.locals.pendingLootboxes = 0;
+    res.locals.topLootboxType = 'standard';
   }
   next();
 });

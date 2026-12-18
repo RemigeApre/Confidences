@@ -28,6 +28,7 @@ function buildJeuRouter(config) {
       bannerShopItems: getBannerShopItems(req.user.id),
       bannerLootboxCount: countUserBannerLootboxes(req.user.id),
       bannerLootboxPrice: BANNER_LOOTBOX_PRICE,
+      lootboxCounts: getLootboxCountByType(req.user.id),
       userCoins: user ? (user.coins || 0) : 0,
     });
   });
@@ -41,7 +42,7 @@ function buildJeuRouter(config) {
       bannerLootboxPrice: BANNER_LOOTBOX_PRICE,
       lootboxCounts: getLootboxCountByType(req.user.id),
       lootboxConfig: getLootboxConfig(),
-      tierAvailability: getTierAvailability(),
+      tierAvailability: getTierAvailability(req.user.id),
       specialPrices: SPECIAL_LOOTBOX_PRICES,
       userCoins: user ? (user.coins || 0) : 0,
     });

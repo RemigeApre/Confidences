@@ -5540,8 +5540,10 @@ function buySpecialLootbox(userId, type) {
   return { ok: true, newBalance: updated ? updated.coins : 0, type, price };
 }
 
-/** Pour chaque tier, indique si le pool contient au moins un item ouvrable. */
-function getTierAvailability() {
+/** Pour chaque tier, indique si le pool contient au moins un item ouvrable.
+ *  Si userId est fourni, vérifie en plus que l'utilisateur n'a pas déjà
+ *  tout débloqué dans la plage de raretés du tier. */
+function getTierAvailability(userId = null) {
   const tierRarities = {
     standard:  ['common', 'rare', 'epic', 'legendary', 'mythic'],
     rare:      ['rare',   'epic', 'legendary', 'mythic'],
@@ -5552,10 +5554,20 @@ function getTierAvailability() {
   const result = {};
   for (const [tier, rarities] of Object.entries(tierRarities)) {
     const ph = rarities.map(() => '?').join(',');
-    const row = db.prepare(
+    const globalRow = db.prepare(
       `SELECT COUNT(*) as cnt FROM gallery_images WHERE lootbox_excluded = 0 AND is_banner = 0 AND rarity IN (${ph})`
     ).get(...rarities);
-    result[tier] = (row?.cnt || 0) > 0;
+    if ((globalRow?.cnt || 0) === 0) { result[tier] = false; continue; }
+    if (userId != null) {
+      const userRow = db.prepare(
+        `SELECT COUNT(*) as cnt FROM gallery_images
+         WHERE lootbox_excluded = 0 AND is_banner = 0 AND rarity IN (${ph})
+         AND id NOT IN (SELECT ref_id FROM user_unlocks WHERE user_id = ? AND item_type = 'profile_image')`
+      ).get(...rarities, userId);
+      result[tier] = (userRow?.cnt || 0) > 0;
+    } else {
+      result[tier] = true;
+    }
   }
   return result;
 }
