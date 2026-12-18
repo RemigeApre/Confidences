@@ -5507,6 +5507,22 @@ function getLootboxCountByType(userId) {
   return result;
 }
 
+const TIER_LOOTBOX_TIERS = ['standard', 'rare', 'epic', 'legendary'];
+
+function buyTierLootbox(userId, tier) {
+  if (!TIER_LOOTBOX_TIERS.includes(tier)) return { ok: false, error: 'invalid_tier' };
+  const cfg = getLootboxConfig();
+  const priceKey = tier === 'standard' ? 'common' : tier;
+  const price = cfg.buyPrices[priceKey] || 0;
+  const user = db.prepare("SELECT coins FROM users WHERE id = ?").get(userId);
+  if (!user) return { ok: false, error: 'user_not_found' };
+  if (user.coins < price) return { ok: false, error: 'not_enough_coins' };
+  db.prepare("UPDATE users SET coins = coins - ? WHERE id = ?").run(price, userId);
+  grantLootbox(userId, 1, tier);
+  const updated = db.prepare("SELECT coins FROM users WHERE id = ?").get(userId);
+  return { ok: true, newBalance: updated ? updated.coins : 0, tier, price };
+}
+
 // ── Lootboxes gagnées par actions ─────────────────────────────────────────
 try {
   db.exec(`CREATE TABLE IF NOT EXISTS user_action_lootboxes (
@@ -8863,6 +8879,7 @@ module.exports = {
   openBannerLootbox,
   BANNER_LOOTBOX_PRICE,
   getLootboxCountByType,
+  buyTierLootbox,
 };
 
 // ── Nouvelles ──────────────────────────────────────────────────────────────

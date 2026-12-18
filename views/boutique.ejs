@@ -40,50 +40,74 @@
       <% } %>
     </div>
 
-    <%# Récompenses de progression %>
-    <div class="bout-prog-section">
-      <span class="bout-prog-label">R&eacute;compenses de progression</span>
-      <div class="bout-prog-grid">
+    <%# Lootboxes achetables par niveau %>
+    <%
+      var _bp = lootboxConfig && lootboxConfig.buyPrices ? lootboxConfig.buyPrices : {};
+      var _tierPrices = {
+        standard:  _bp.common    || 10,
+        rare:      _bp.rare      || 20,
+        epic:      _bp.epic      || 50,
+        legendary: _bp.legendary || 100
+      };
+      var _stdCount  = (lootboxCounts && lootboxCounts.standard)  || 0;
+      var _rareCount = (lootboxCounts && lootboxCounts.rare)      || 0;
+      var _epicCount = (lootboxCounts && lootboxCounts.epic)      || 0;
+      var _legCount  = (lootboxCounts && lootboxCounts.legendary) || 0;
+    %>
+    <div class="bout-tier-section">
+      <span class="bout-tier-label">Acheter une lootbox</span>
+      <div class="bout-tier-grid">
 
-        <% var _stdCount  = (lootboxCounts && lootboxCounts.standard)  || 0; %>
-        <% var _rareCount = (lootboxCounts && lootboxCounts.rare)      || 0; %>
-        <% var _epicCount = (lootboxCounts && lootboxCounts.epic)      || 0; %>
-        <% var _legCount  = (lootboxCounts && lootboxCounts.legendary) || 0; %>
-
-        <div class="bout-prog-tile">
+        <div class="bout-tier-tile">
           <%- include('partials/boutique-gem', { type: 'standard' }) %>
-          <div class="bout-prog-text">
-            <span class="bout-prog-name">Standard</span>
-            <span class="bout-prog-hint">Gagn&eacute;e en jouant</span>
+          <div class="bout-tier-body">
+            <span class="bout-tier-name">Standard</span>
+            <span class="bout-tier-desc">Toutes raretés</span>
+            <span class="bout-tier-price">&#129689; <%= _tierPrices.standard %></span>
           </div>
-          <% if (_stdCount) { %><span class="bout-prog-count"><%= _stdCount %></span><% } %>
+          <div class="bout-tier-right">
+            <% if (_stdCount) { %><span class="bout-tier-count">x<%= _stdCount %></span><% } %>
+            <button class="bout-tier-buy" data-tier="standard" data-price="<%= _tierPrices.standard %>">Acheter</button>
+          </div>
         </div>
 
-        <div class="bout-prog-tile">
+        <div class="bout-tier-tile">
           <%- include('partials/boutique-gem', { type: 'rare' }) %>
-          <div class="bout-prog-text">
-            <span class="bout-prog-name">Rare</span>
-            <span class="bout-prog-hint">Score mensuel</span>
+          <div class="bout-tier-body">
+            <span class="bout-tier-name">Rare</span>
+            <span class="bout-tier-desc">Raret&eacute; rare garantie</span>
+            <span class="bout-tier-price">&#129689; <%= _tierPrices.rare %></span>
           </div>
-          <% if (_rareCount) { %><span class="bout-prog-count"><%= _rareCount %></span><% } %>
+          <div class="bout-tier-right">
+            <% if (_rareCount) { %><span class="bout-tier-count">x<%= _rareCount %></span><% } %>
+            <button class="bout-tier-buy" data-tier="rare" data-price="<%= _tierPrices.rare %>">Acheter</button>
+          </div>
         </div>
 
-        <div class="bout-prog-tile">
+        <div class="bout-tier-tile">
           <%- include('partials/boutique-gem', { type: 'epic' }) %>
-          <div class="bout-prog-text">
-            <span class="bout-prog-name">&Eacute;pique</span>
-            <span class="bout-prog-hint">Score mensuel</span>
+          <div class="bout-tier-body">
+            <span class="bout-tier-name">&Eacute;pique</span>
+            <span class="bout-tier-desc">Raret&eacute; &eacute;pique garantie</span>
+            <span class="bout-tier-price">&#129689; <%= _tierPrices.epic %></span>
           </div>
-          <% if (_epicCount) { %><span class="bout-prog-count"><%= _epicCount %></span><% } %>
+          <div class="bout-tier-right">
+            <% if (_epicCount) { %><span class="bout-tier-count">x<%= _epicCount %></span><% } %>
+            <button class="bout-tier-buy" data-tier="epic" data-price="<%= _tierPrices.epic %>">Acheter</button>
+          </div>
         </div>
 
-        <div class="bout-prog-tile">
+        <div class="bout-tier-tile">
           <%- include('partials/boutique-gem', { type: 'legendary' }) %>
-          <div class="bout-prog-text">
-            <span class="bout-prog-name">L&eacute;gendaire</span>
-            <span class="bout-prog-hint">R&eacute;compense de prestige</span>
+          <div class="bout-tier-body">
+            <span class="bout-tier-name">L&eacute;gendaire</span>
+            <span class="bout-tier-desc">Raret&eacute; l&eacute;gendaire garantie</span>
+            <span class="bout-tier-price">&#129689; <%= _tierPrices.legendary %></span>
           </div>
-          <% if (_legCount) { %><span class="bout-prog-count"><%= _legCount %></span><% } %>
+          <div class="bout-tier-right">
+            <% if (_legCount) { %><span class="bout-tier-count">x<%= _legCount %></span><% } %>
+            <button class="bout-tier-buy" data-tier="legendary" data-price="<%= _tierPrices.legendary %>">Acheter</button>
+          </div>
         </div>
 
       </div>
@@ -230,7 +254,7 @@
       Images
     </button>
     <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-bannieres" data-tab="bannieres">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" width="20" height="20" aria-hidden="true"><rect x="2" y="3" width="16" height="11" rx="1.5"/><path d="M6 17h8"/><path d="M10 14v3"/></svg>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" width="20" height="20" aria-hidden="true"><rect x="1" y="4" width="18" height="12" rx="1.5"/><line x1="1" y1="9" x2="19" y2="9"/><circle cx="10" cy="13.5" r="2"/></svg>
       Banni&egrave;res
     </button>
     <button class="boutique-botnav-btn" role="tab" aria-selected="false" aria-controls="tab-themes" data-tab="themes">
@@ -379,6 +403,35 @@
       if (!d.isDuplicate && d.banner) markCardOwned(d.banner.id);
     })
     .catch(function() { openBannerBtn.disabled = false; });
+  });
+
+  // ── Acheter lootbox par tier ───────────────────────────────────────────────
+  document.querySelectorAll('.bout-tier-buy').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var tier = btn.dataset.tier;
+      var price = parseInt(btn.dataset.price, 10);
+      btn.disabled = true;
+      fetch('/jeu/boutique/buy-tier-lootbox', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tier: tier })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        btn.disabled = false;
+        if (!d.ok) { alert({ not_enough_coins: 'Pas assez de pi\u00e8ces (' + price + ' requis).' }[d.error] || 'Erreur'); return; }
+        updateCoins(d.newBalance);
+        var tile = btn.closest('.bout-tier-tile');
+        var countEl = tile ? tile.querySelector('.bout-tier-count') : null;
+        if (countEl) {
+          var cur = parseInt(countEl.textContent.replace('x',''), 10) || 0;
+          countEl.textContent = 'x' + (cur + 1);
+        } else if (tile) {
+          var right = tile.querySelector('.bout-tier-right');
+          if (right) { var s = document.createElement('span'); s.className = 'bout-tier-count'; s.textContent = 'x1'; right.insertBefore(s, btn); }
+        }
+      })
+      .catch(function() { btn.disabled = false; });
+    });
   });
 
   // ── Filtre bannières ───────────────────────────────────────────────────────
