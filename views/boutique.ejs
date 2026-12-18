@@ -17,48 +17,31 @@
         legendary: _bp.legendary || 100,
         mythic:    _bp.mythic    || 200
       };
-      var _tierCounts = {
-        standard:  (lootboxCounts && lootboxCounts.standard)  || 0,
-        rare:      (lootboxCounts && lootboxCounts.rare)      || 0,
-        epic:      (lootboxCounts && lootboxCounts.epic)      || 0,
-        legendary: (lootboxCounts && lootboxCounts.legendary) || 0,
-        mythic:    (lootboxCounts && lootboxCounts.mythic)    || 0
-      };
-      var _tierLabels = { standard:'Commun', rare:'Rare', epic:'&Eacute;pique', legendary:'L&eacute;gendaire', mythic:'Mythique' };
+      var _tierDefs = [
+        { t:'standard',  label:'Commun',           color:'#94a3b8' },
+        { t:'rare',      label:'Rare',              color:'#3b82f6' },
+        { t:'epic',      label:'&Eacute;pique',     color:'#8b5cf6' },
+        { t:'legendary', label:'L&eacute;gendaire', color:'#fbbf24' },
+        { t:'mythic',    label:'Mythique',          color:'#ef4444' }
+      ];
     %>
-    <div class="bout-tier-layout">
-
-      <%# Colonne gauche : Rare + Épique %>
-      <div class="bout-tier-col">
-        <% ['rare','epic'].forEach(function(t) { %>
-        <div class="bout-tier-card bout-tier-card--sm">
-          <%- include('partials/boutique-gem', { type: t, size: 48, gemId: 'bt'+t }) %>
-          <span class="bout-tier-rarity"><%- _tierLabels[t] %></span>
-          <button class="bout-tier-buy" data-tier="<%= t %>" data-price="<%= _tierPrices[t] %>">&#129689;&nbsp;<%= _tierPrices[t] %></button>
+    <div class="bout-tier-grid">
+      <% _tierDefs.forEach(function(item) { %>
+      <div class="bout-tier-card" data-tier="<%= item.t %>" data-price="<%= _tierPrices[item.t] %>" style="--tc:<%=item.color%>">
+        <span class="bout-tier-label"><%- item.label %></span>
+        <button class="bout-tier-minus" aria-label="Retirer un" hidden>&#8722;</button>
+        <span class="bout-tier-badge" hidden>0</span>
+        <div class="bout-tier-gem">
+          <%- include('partials/boutique-gem', { type: item.t, size: 72, gemId: 'bt'+item.t }) %>
         </div>
-        <% }) %>
+        <span class="bout-tier-price">&#129689;&nbsp;<%= _tierPrices[item.t] %></span>
       </div>
-
-      <%# Centre : Standard — grand %>
-      <div class="bout-tier-center">
-        <div class="bout-tier-card bout-tier-card--lg">
-          <%- include('partials/boutique-gem', { type: 'standard', size: 90, gemId: 'btstd' }) %>
-          <span class="bout-tier-rarity">Commun</span>
-          <button class="bout-tier-buy" data-tier="standard" data-price="<%= _tierPrices.standard %>">&#129689;&nbsp;<%= _tierPrices.standard %></button>
-        </div>
-      </div>
-
-      <%# Colonne droite : Légendaire + Mythique %>
-      <div class="bout-tier-col">
-        <% ['legendary','mythic'].forEach(function(t) { %>
-        <div class="bout-tier-card bout-tier-card--sm">
-          <%- include('partials/boutique-gem', { type: t, size: 48, gemId: 'bt'+t }) %>
-          <span class="bout-tier-rarity"><%- _tierLabels[t] %></span>
-          <button class="bout-tier-buy" data-tier="<%= t %>" data-price="<%= _tierPrices[t] %>">&#129689;&nbsp;<%= _tierPrices[t] %></button>
-        </div>
-        <% }) %>
-      </div>
-
+      <% }) %>
+    </div>
+    <div class="bout-tier-bar" id="bout-tier-bar" hidden>
+      <button class="bout-tier-reset" id="bout-tier-reset">R&eacute;initialiser</button>
+      <span class="bout-tier-bar-total">Total <strong id="bout-tier-total-coins">0</strong>&nbsp;&#129689;</span>
+      <button class="bout-tier-open-btn" id="bout-tier-open-btn">Ouvrir&nbsp;<span id="bout-tier-open-count">0</span></button>
     </div>
 
     <%# Lootboxes spéciales (bannière, etc.) %>
@@ -386,25 +369,86 @@
     .catch(function() { openBannerBtn.disabled = false; });
   });
 
-  // ── Acheter lootbox par tier ───────────────────────────────────────────────
-  document.querySelectorAll('.bout-tier-buy').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var tier = btn.dataset.tier;
-      var price = parseInt(btn.dataset.price, 10);
-      btn.disabled = true;
-      fetch('/jeu/boutique/buy-tier-lootbox', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tier: tier })
-      })
-      .then(function(r) { return r.json(); })
-      .then(function(d) {
-        btn.disabled = false;
-        if (!d.ok) { alert({ not_enough_coins: 'Pas assez de pi\u00e8ces (' + price + ' requis).' }[d.error] || 'Erreur'); return; }
-        updateCoins(d.newBalance);
-      })
-      .catch(function() { btn.disabled = false; });
+  // ── Panier lootboxes par tier ──────────────────────────────────────────────
+  (function() {
+    var qty = {};
+    var cards = document.querySelectorAll('.bout-tier-card');
+    var bar       = document.getElementById('bout-tier-bar');
+    var totalEl   = document.getElementById('bout-tier-total-coins');
+    var countEl   = document.getElementById('bout-tier-open-count');
+    var openBtn   = document.getElementById('bout-tier-open-btn');
+    var resetBtn  = document.getElementById('bout-tier-reset');
+
+    function refresh() {
+      var total = 0, count = 0;
+      cards.forEach(function(card) {
+        var t = card.dataset.tier;
+        var q = qty[t] || 0;
+        var p = parseInt(card.dataset.price, 10);
+        total += q * p; count += q;
+        var badge = card.querySelector('.bout-tier-badge');
+        var minus = card.querySelector('.bout-tier-minus');
+        badge.textContent = q; badge.hidden = q === 0;
+        minus.hidden = q === 0;
+        card.classList.toggle('bout-tier-card--sel', q > 0);
+      });
+      if (totalEl) totalEl.textContent = total >= 1000 ? (total/1000).toFixed(total%1000===0?0:1).replace(/\.0$/,'') + '\u202fk' : total;
+      if (countEl) countEl.textContent = count;
+      if (bar) bar.hidden = count === 0;
+    }
+
+    cards.forEach(function(card) {
+      card.addEventListener('click', function(e) {
+        if (e.target.closest('.bout-tier-minus')) return;
+        var t = card.dataset.tier;
+        qty[t] = (qty[t] || 0) + 1;
+        refresh();
+      });
+      var minusBtn = card.querySelector('.bout-tier-minus');
+      if (minusBtn) minusBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var t = card.dataset.tier;
+        qty[t] = Math.max(0, (qty[t] || 0) - 1);
+        refresh();
+      });
     });
-  });
+
+    if (resetBtn) resetBtn.addEventListener('click', function() { qty = {}; refresh(); });
+
+    if (openBtn) openBtn.addEventListener('click', function() {
+      var tasks = [];
+      cards.forEach(function(card) {
+        var t = card.dataset.tier, q = qty[t] || 0;
+        for (var i = 0; i < q; i++) tasks.push(t);
+      });
+      if (!tasks.length) return;
+      openBtn.disabled = true;
+      var idx = 0;
+      function next() {
+        if (idx >= tasks.length) {
+          openBtn.disabled = false;
+          qty = {}; refresh();
+          return;
+        }
+        fetch('/jeu/boutique/buy-tier-lootbox', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tier: tasks[idx] })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          if (!d.ok) {
+            openBtn.disabled = false;
+            alert({ not_enough_coins: 'Pas assez de pi\u00e8ces.' }[d.error] || 'Erreur');
+            return;
+          }
+          if (d.newBalance !== undefined) updateCoins(d.newBalance);
+          idx++; next();
+        })
+        .catch(function() { openBtn.disabled = false; });
+      }
+      next();
+    });
+  })();
 
   // ── Filtre bannières ───────────────────────────────────────────────────────
   var filterBtns = document.getElementById('bout-filter-btns');
