@@ -841,7 +841,7 @@ function buildWikiRouter(config) {
       .slice(0, 30);
     const recentUpdated = [...pages]
       .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
-      .slice(0, 30);
+      .slice(0, 7);
     const popular = pages
       .filter((p) => p.rating > 0)
       .sort((a, b) => b.rating - a.rating)

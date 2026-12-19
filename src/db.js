@@ -4554,7 +4554,7 @@ function pathToLabel(path) {
 
   if (clean === '/') return 'Accueil';
   if (clean === '/wiki') return 'Accueil Codex';
-  if (clean === '/jeu') return 'Jeu / Arcade';
+  if (clean === '/jeux') return 'Jeu / Arcade';
   if (clean === '/galerie') return 'Galerie';
   if (clean === '/bd') return 'BD';
   if (clean === '/histoires') return 'Histoires';

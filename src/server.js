@@ -1396,11 +1396,11 @@ app.use("/protagonistes", buildProtagonistesRouter(config));
 app.use("/races", buildRacesRouter(config));
 app.use("/parodies", buildParodiesRouter(config));
 app.use("/lootbox", buildLootboxRouter(config));
-app.use("/jeu", buildJeuRouter(config));
+app.use("/jeux", buildJeuRouter(config));
 app.use("/arcade", buildArcadeRouter(config));
 app.use("/profil", buildProfilRouter(config));
 app.use("/rejoindre", buildInviteRouter(config));
-app.use("/decouvrir", buildDecouvrirRouter(config));
+app.use("/membres", buildDecouvrirRouter(config));
 app.use("/messages", buildMessagesRouter(config));
 
 // Désinscription newsletter (lien public, sans connexion requise)
