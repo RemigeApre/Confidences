@@ -305,6 +305,29 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
   </button>
 </div>
 
+<%# Intercepte /lootbox/open pour capturer les flags isBanner avant que lootbox.js ne lise la réponse %>
+<script nonce="<%= nonce %>">
+(function () {
+  window._lbBannerQueue = [];
+  var _origFetch = window.fetch;
+  if (!_origFetch) return;
+  window.fetch = function (url, opts) {
+    var prom = _origFetch.apply(this, arguments);
+    if (typeof url === 'string' && url === '/lootbox/open') {
+      return prom.then(function (res) {
+        return res.json().then(function (data) {
+          if (data && Array.isArray(data.rewards)) {
+            data.rewards.forEach(function (r) { window._lbBannerQueue.push(!!r.isBanner); });
+          }
+          return new Response(JSON.stringify(data), { status: res.status, headers: { 'Content-Type': 'application/json' } });
+        });
+      });
+    }
+    return prom;
+  };
+})();
+</script>
+
 <script nonce="<%= nonce %>">
 (function () {
   // Badge immédiat depuis le serveur — sans attendre lootbox.js
@@ -391,8 +414,9 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
     }).observe(chest, { attributes: true, attributeFilter: ['class'] });
   }
 
-  // Tache atmosphérique par rareté quand la carte est révélée
+  // Tache atmosphérique par rareté + styling bannière quand la carte est révélée
   if (card) {
+    var _visual = document.getElementById('lootbox-reveal-img-wrap');
     new MutationObserver(function (muts) {
       muts.forEach(function (m) {
         if (m.attributeName !== 'class') return;
@@ -403,8 +427,21 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
           if (['rare','epic','legendary','mythic'].includes(rarity)) {
             overlay.dataset.openTier = rarity;
           }
+          // Bannière : largeur étendue + aspect 16:9
+          var isBanner = window._lbBannerQueue && window._lbBannerQueue.shift();
+          if (isBanner) {
+            card.classList.add('lootbox-ucard--banner-mode');
+            if (_visual) _visual.classList.add('lootbox-ucard-visual--banner');
+            var typeInner = card.querySelector('.lootbox-ucard-type-inner');
+            if (typeInner) typeInner.textContent = 'Banni\u00e8re';
+          } else {
+            card.classList.remove('lootbox-ucard--banner-mode');
+            if (_visual) _visual.classList.remove('lootbox-ucard-visual--banner');
+          }
         } else {
           overlay.removeAttribute('data-reveal-rarity');
+          card.classList.remove('lootbox-ucard--banner-mode');
+          if (_visual) _visual.classList.remove('lootbox-ucard-visual--banner');
         }
       });
     }).observe(card, { attributes: true, attributeFilter: ['class'] });
@@ -413,6 +450,8 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
 </script>
 
 <style>
+/* ── Carte bannière étendue ────────────────────────────────── */
+.lootbox-ucard--banner-mode{width:min(520px,92vw);transition:width .25s}
 /* ── Carte Codex flip ──────────────────────────────────────── */
 .lootbox-ucard-codex-fill{position:absolute;inset:0;display:flex;align-items:stretch;justify-content:stretch;perspective:900px}
 .lb-codex-flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.22,1,.36,1);cursor:pointer}

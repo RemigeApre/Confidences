@@ -17,8 +17,23 @@ function buildLootboxRouter(config) {
 
   // ── Ouverture ──────────────────────────────────────────────────────────────
   router.post("/open", express.json(), (req, res) => {
-    const result = db.openLootbox(req.user.id);
-    if (!result) return res.json({ ok: false, error: "no_lootbox" });
+    let result = db.openLootbox(req.user.id);
+
+    // Fallback : lootbox bannière (exclue du pool standard par le SQL)
+    if (!result) {
+      const bannerRes = db.openBannerLootbox(req.user.id);
+      if (!bannerRes || !bannerRes.ok) return res.json({ ok: false, error: "no_lootbox" });
+      touchLastActive(req.user.id);
+      if (bannerRes.isDuplicate) {
+        return res.json({ ok: true, rewards: [{ isCoins: true, coins: bannerRes.coins || 0, rarity: 'rare' }] });
+      }
+      const b = bannerRes.banner;
+      return res.json({
+        ok: true,
+        rewards: [{ isBanner: true, bannerId: b.id, title: b.title || '', rarity: b.rarity || 'common', thumb: b.imagePath || null, panX: b.panX || 0.5, panY: b.panY || 0.5, isDuplicate: false }],
+      });
+    }
+
     touchLastActive(req.user.id);
 
     if (result.isChoice) {
