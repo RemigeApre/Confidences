@@ -6086,6 +6086,18 @@ function openLootbox(userId, typeFilter = null) {
   return { rewards };
 }
 
+// ── Type du prochain coffre que l'utilisateur va ouvrir ───────────────────────
+function getNextLootboxType(userId) {
+  const box = db.prepare(
+    "SELECT loot_type FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type != 'banner' ORDER BY CASE WHEN loot_type='gift' THEN 0 ELSE 1 END, created_at ASC LIMIT 1"
+  ).get(userId);
+  if (box) return box.loot_type;
+  const banner = db.prepare(
+    "SELECT id FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type = 'banner' LIMIT 1"
+  ).get(userId);
+  return banner ? 'banner' : null;
+}
+
 // ── Sélection du choix (lootbox à choix) — l'utilisateur choisit 3 parmi 9 ──
 function pickChoiceReward(userId, sessionId, optionIdxs) {
   const session = db.prepare("SELECT * FROM lootbox_choice_sessions WHERE id=? AND user_id=? AND picked=0").get(sessionId, userId);
@@ -8951,6 +8963,7 @@ module.exports = {
   buySpecialLootbox,
   getTierAvailability,
   openLootbox,
+  getNextLootboxType,
   SPECIAL_LOOTBOX_PRICES,
 };
 

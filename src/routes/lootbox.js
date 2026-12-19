@@ -17,11 +17,23 @@ function buildLootboxRouter(config) {
 
   // ── Ouverture ──────────────────────────────────────────────────────────────
   router.post("/open", express.json(), (req, res) => {
-    let result = db.openLootbox(req.user.id);
+    let result;
+    try {
+      result = db.openLootbox(req.user.id);
+    } catch (err) {
+      console.error("[lootbox/open] openLootbox error:", err);
+      return res.json({ ok: false, error: "internal" });
+    }
 
     // Fallback : lootbox bannière (exclue du pool standard par le SQL)
     if (!result) {
-      const bannerRes = db.openBannerLootbox(req.user.id);
+      let bannerRes;
+      try {
+        bannerRes = db.openBannerLootbox(req.user.id);
+      } catch (err) {
+        console.error("[lootbox/open] openBannerLootbox error:", err);
+        return res.json({ ok: false, error: "internal" });
+      }
       if (!bannerRes || !bannerRes.ok) return res.json({ ok: false, error: "no_lootbox" });
       touchLastActive(req.user.id);
       if (bannerRes.isDuplicate) {
@@ -30,7 +42,7 @@ function buildLootboxRouter(config) {
       const b = bannerRes.banner;
       return res.json({
         ok: true,
-        rewards: [{ isBanner: true, bannerId: b.id, title: b.title || '', rarity: b.rarity || 'common', thumb: b.imagePath || null, panX: b.panX || 0.5, panY: b.panY || 0.5, isDuplicate: false }],
+        rewards: [{ imageId: b.id, title: b.title || '', rarity: b.rarity || 'common', thumb: b.imagePath ? thumbUrl(b.imagePath) : null, panX: b.panX || 0.5, panY: b.panY || 0.5, isDuplicate: false, isBanner: true }],
       });
     }
 
@@ -47,7 +59,7 @@ function buildLootboxRouter(config) {
       });
     }
 
-    // Tableau de 3 récompenses — chaque élément peut être image, charm ou joker
+    // Tableau de récompenses — chaque élément peut être image, charm, thème, joker, etc.
     res.json({
       ok: true,
       isGift: !!result.isGift,
