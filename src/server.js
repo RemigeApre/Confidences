@@ -1678,6 +1678,18 @@ app.get("/notifications/desinscription", (req, res) => {
   res.render("notifications-desinscription", { config, ok: !!user });
 });
 
+// ── Gestionnaire d'erreur global ─────────────────────────────────────────────
+// Attrape toute exception non gérée dans les routes. Pour les routes /lootbox/*,
+// garantit toujours une réponse JSON {ok:false} afin que le client ne reste pas bloqué.
+app.use(function (err, req, res, next) {
+  console.error('[error]', req.method, req.path, err && err.message || err);
+  if (res.headersSent) return;
+  if (req.path.startsWith('/lootbox') || req.path.startsWith('/jeux/boutique')) {
+    return res.status(500).json({ ok: false, error: 'internal' });
+  }
+  res.status(500).send('Erreur interne');
+});
+
 if (usingHttps) {
   https
     .createServer(

@@ -392,26 +392,47 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
     }).observe(chest, { attributes: true, attributeFilter: ['class'] });
   }
 
-  // Watchdog : si le coffre reste visible > 10s (fetch bloqué), force-ferme l'overlay
+  // ── Escape d'urgence ────────────────────────────────────────────────────────
   // lootbox.js bloque Echap et le clic backdrop tant que le coffre est visible.
-  // Stratégie : on cache le coffre puis on envoie Echap → la fermeture normale s'exécute.
+  // Correctif : intercepter Echap en phase capture (avant lootbox.js) pour forcer
+  // la fermeture quand le coffre est bloqué + watchdog auto 5s.
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!overlay || overlay.hasAttribute('hidden')) return;
+    if (!chest || chest.hasAttribute('hidden')) return; // lootbox.js gère ce cas
+    // Aucun joker picker ouvert : on force-cache le coffre pour débloquer
+    var _jp1 = document.getElementById('lootbox-joker-image-picker');
+    var _jp2 = document.getElementById('lootbox-joker-charm-picker');
+    if ((_jp1 && !_jp1.hasAttribute('hidden')) || (_jp2 && !_jp2.hasAttribute('hidden'))) return;
+    chest.setAttribute('hidden', '');
+    // lootbox.js's bubble-phase handler voit le coffre caché → appelle a()
+  }, true); // capture phase → s'exécute avant le handler bubble de lootbox.js
+
+  // Même fix pour le clic backdrop (mobile : pas de clavier)
+  if (overlay) {
+    overlay.addEventListener('click', function (e) {
+      if (!chest || chest.hasAttribute('hidden')) return; // lootbox.js gère
+      if (e.target !== overlay && !e.target.classList.contains('lootbox-overlay-backdrop')) return;
+      chest.setAttribute('hidden', '');
+      // lootbox.js's listener sur overlay voit le coffre caché → appelle a()
+    }, true); // capture phase
+  }
+
+  // Watchdog auto : ferme si le coffre reste visible > 5s (fetch accrochage)
   if (chest) {
     var _lbWatchdog = null;
     new MutationObserver(function (muts) {
       muts.forEach(function (m) {
         if (m.attributeName !== 'hidden') return;
         if (!chest.hasAttribute('hidden')) {
-          // Coffre devenu visible : démarre le minuteur
           _lbWatchdog && clearTimeout(_lbWatchdog);
           _lbWatchdog = setTimeout(function () {
             _lbWatchdog = null;
-            if (chest.hasAttribute('hidden')) return; // déjà fermé normalement
-            // Force-cache le coffre pour débloquer le handler Echap de lootbox.js
+            if (chest.hasAttribute('hidden')) return;
             chest.setAttribute('hidden', '');
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-          }, 10000);
+          }, 5000);
         } else {
-          // Coffre caché normalement : annule le minuteur
           _lbWatchdog && clearTimeout(_lbWatchdog);
           _lbWatchdog = null;
         }
