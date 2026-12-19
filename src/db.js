@@ -5919,11 +5919,13 @@ function _grantJoker(userId, boxId, jokerType, rarity) {
 
 // ── Ouverture lootbox (dispatching par type) ──────────────────────────────
 function openLootbox(userId, typeFilter = null) {
+  console.log("[openLootbox] userId:", userId, "typeFilter:", typeFilter);
   const box = typeFilter
     ? db.prepare("SELECT id, loot_type, gift_data FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type = ? ORDER BY created_at ASC LIMIT 1").get(userId, typeFilter)
     : db.prepare("SELECT id, loot_type, gift_data FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type != 'banner' ORDER BY CASE WHEN loot_type='gift' THEN 0 ELSE 1 END, created_at ASC LIMIT 1").get(userId);
-  if (!box) return null;
+  if (!box) { console.log("[openLootbox] no box found"); return null; }
   const type = box.loot_type || 'standard';
+  console.log("[openLootbox] processing type:", type, "box.id:", box.id);
 
   const now = new Date().toISOString();
 

@@ -17,6 +17,7 @@ function buildLootboxRouter(config) {
 
   // ── Ouverture ──────────────────────────────────────────────────────────────
   router.post("/open", express.json(), (req, res) => {
+    console.log("[lootbox/open] user:", req.user.id, "start");
     let result;
     try {
       result = db.openLootbox(req.user.id);
@@ -24,6 +25,7 @@ function buildLootboxRouter(config) {
       console.error("[lootbox/open] openLootbox error:", err);
       return res.json({ ok: false, error: "internal" });
     }
+    console.log("[lootbox/open] openLootbox result:", result ? JSON.stringify({ type: result.isChoice ? 'choice' : result.rewards ? result.rewards.map(r => r.isCharm ? 'charm' : r.isTheme ? 'theme' : r.isCoins ? 'coins' : r.isJoker ? 'joker' : r.isCard ? 'card' : 'image') : 'null' }) : 'null');
 
     // Fallback : lootbox bannière (exclue du pool standard par le SQL)
     if (!result) {
