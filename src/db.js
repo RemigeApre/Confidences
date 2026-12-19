@@ -3553,7 +3553,7 @@ function _grantCardReward(userId, rarity) {
   const pool = _buildCardPool();
   const now = new Date().toISOString();
   if (!pool.length) {
-    const coins = 8;
+    const coins = COINS_BY_RARITY[rarity] || COINS_BY_RARITY.rare;
     db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(coins, userId);
     return { isCoins: true, coins, rarity: rarity || 'rare' };
   }
@@ -3628,7 +3628,7 @@ function _grantPersonnageCardReward(userId, rarity) {
   const pool = _buildPersonnageCardPool(userId);
   const now = new Date().toISOString();
   if (!pool.length) {
-    const coins = 8;
+    const coins = COINS_BY_RARITY[rarity] || COINS_BY_RARITY.rare;
     db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(coins, userId);
     return { isCoins: true, coins, rarity: rarity || 'rare' };
   }
@@ -5436,7 +5436,7 @@ function setThemeRarity(key, rarity) {
 }
 
 function getLootboxCount(userId) {
-  const row = db.prepare("SELECT COUNT(*) as cnt FROM user_lootboxes WHERE user_id = ? AND opened = 0 AND loot_type != 'banner'").get(userId);
+  const row = db.prepare("SELECT COUNT(*) as cnt FROM user_lootboxes WHERE user_id = ? AND opened = 0").get(userId);
   return row ? row.cnt : 0;
 }
 
@@ -6121,8 +6121,13 @@ function pickChoiceReward(userId, sessionId, optionIdxs) {
 
 function listUnownedImages(userId, limit) {
   const lim = Math.min(Math.max(1, parseInt(limit, 10) || 100), 300);
+  const user = db.prepare("SELECT lootbox_allow_ultra, lootbox_allow_irrealiste FROM users WHERE id = ?").get(userId);
+  const allowUltra      = user ? !!user.lootbox_allow_ultra      : false;
+  const allowIrrealiste = user ? !!user.lootbox_allow_irrealiste : true;
+  const ultraTags      = new Set(db.prepare("SELECT tag FROM tag_meta WHERE type = 'ultra'").all().map(r => r.tag));
+  const irrealisteTags = new Set(db.prepare("SELECT tag FROM tag_meta WHERE type = 'irrealiste'").all().map(r => r.tag));
   return db.prepare(`
-    SELECT gi.id, gi.image_paths, gi.title, gi.rarity,
+    SELECT gi.id, gi.image_paths, gi.title, gi.rarity, gi.tags,
       CASE WHEN f.item_id IS NOT NULL THEN 1 ELSE 0 END AS is_fav,
       COALESCE(cr.rating, 0) AS user_rating
     FROM gallery_images gi
@@ -6133,7 +6138,12 @@ function listUnownedImages(userId, limit) {
     )
     ORDER BY is_fav DESC, user_rating DESC, gi.id DESC
     LIMIT ?
-  `).all(userId, userId, userId, lim).map(r => {
+  `).all(userId, userId, userId, lim).filter(r => {
+    let tags = []; try { tags = JSON.parse(r.tags || '[]'); } catch (_) {}
+    if (!allowUltra      && tags.some(t => ultraTags.has(t)))      return false;
+    if (!allowIrrealiste && tags.some(t => irrealisteTags.has(t))) return false;
+    return true;
+  }).map(r => {
     let paths = []; try { paths = JSON.parse(r.image_paths || '[]'); } catch (_) {}
     return { id: r.id, title: r.title || '', rarity: r.rarity || 'common', thumb: paths[0] || null };
   });
