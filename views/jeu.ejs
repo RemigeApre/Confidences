@@ -783,23 +783,151 @@
 <%- include('partials/foot') %>
 
 <%# ── Lootbox FAB bas-droite ────────────────────────────────────────────── %>
-<button type="button" class="jeu-lootbox-fab" id="jeu-lootbox-btn" aria-label="Ouvrir une lootbox" disabled>
-  <div class="jeu-gem-wrap" id="jeu-gem-wrap">
-    <%- include('partials/boutique-gem', { type: _topTier, size: 26, gemId: 'jeu' }) %>
-  </div>
-  <span class="jeu-lootbox-label" id="jeu-lootbox-label" data-fr="Aucune lootbox" data-en="No lootbox">Aucune lootbox</span>
+<button type="button" id="jeu-lb-btn" class="jeu-lb-fab" aria-label="Ouvrir une lootbox" hidden>
+  <span id="jeu-lb-count" class="jeu-lb-count">0</span>
+  <span class="jeu-lb-label">Coffre</span>
 </button>
 
+<div id="jeu-lb-overlay" class="jeu-lb-overlay" hidden>
+  <div class="jeu-lb-box">
+    <div id="jeu-lb-result"></div>
+    <button id="jeu-lb-close" class="jeu-lb-close">Continuer</button>
+  </div>
+</div>
+
 <style>
-.jeu-lootbox-fab{position:fixed;bottom:1.5rem;right:1.5rem;z-index:1200;display:flex;flex-direction:column;align-items:center;gap:.45rem;padding:0;border:none;background:none;color:inherit;cursor:pointer;transition:transform .2s;opacity:.38;pointer-events:none;width:auto}
-.jeu-lootbox-fab:not([disabled]){opacity:1;pointer-events:auto}
-.jeu-lootbox-fab:not([disabled]):hover{transform:scale(1.06) translateY(-3px)}
-.jeu-lootbox-fab:not([disabled]):active{transform:scale(.97)}
-.jeu-lootbox-fab[data-has-loot] .jeu-gem-wrap{animation:gem-float 2.8s ease-in-out infinite}
-.jeu-lootbox-fab .jeu-lootbox-label{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#888);white-space:nowrap}
-.jeu-lootbox-fab[data-has-loot] .jeu-lootbox-label{color:hsl(44,95%,65%)}
 .site-footer{display:none!important}
+.jeu-lb-fab{position:fixed;bottom:1.5rem;right:1.5rem;z-index:1200;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.7rem 1.1rem;border:none;background:var(--surface,#1e293b);color:var(--text,#f1f5f9);cursor:pointer;border-radius:1rem;box-shadow:0 2px 14px rgba(0,0,0,.45);transition:transform .15s;font-family:inherit}
+.jeu-lb-fab:hover{transform:translateY(-3px)}
+.jeu-lb-fab:active{transform:scale(.95)}
+.jeu-lb-fab:disabled{opacity:.35;pointer-events:none}
+.jeu-lb-count{font-size:1.5rem;font-weight:800;line-height:1;color:hsl(44,95%,65%)}
+.jeu-lb-label{font-size:.62rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted,#64748b)}
+.jeu-lb-overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}
+.jeu-lb-overlay[hidden]{display:none}
+.jeu-lb-box{background:var(--surface,#1e293b);border-radius:1.25rem;padding:2rem 1.5rem;min-width:260px;max-width:88vw;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.9rem}
+.jeu-lb-rarity{font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .55rem;border-radius:.35rem;border:1.5px solid currentColor}
+.jeu-lb-name{font-size:1.05rem;font-weight:600}
+.jeu-lb-thumb{width:100%;max-height:150px;object-fit:cover;border-radius:.75rem}
+.jeu-lb-coins{font-size:1.25rem;font-weight:700;color:hsl(44,95%,65%)}
+.jeu-lb-dup{font-size:.78rem;color:var(--muted,#64748b)}
+.jeu-lb-err{color:#f87171;font-size:.9rem}
+.jeu-lb-close{padding:.55rem 1.5rem;border:none;background:var(--accent,#6366f1);color:#fff;border-radius:.6rem;cursor:pointer;font-size:.88rem;font-weight:600;font-family:inherit}
 </style>
+
+<script nonce="<%= nonce %>">
+(function () {
+  var btn     = document.getElementById('jeu-lb-btn');
+  var overlay = document.getElementById('jeu-lb-overlay');
+  var result  = document.getElementById('jeu-lb-result');
+  var closeBtn= document.getElementById('jeu-lb-close');
+  var countEl = document.getElementById('jeu-lb-count');
+  var RARITY  = { common:'#94a3b8', rare:'#60a5fa', epic:'#a78bfa', legendary:'#fbbf24', mythic:'#f87171' };
+  var _count  = window.PENDING_LOOTBOXES || 0;
+
+  function updateBtn() {
+    if (!btn) return;
+    if (_count > 0) {
+      btn.removeAttribute('hidden');
+      btn.disabled = false;
+      if (countEl) countEl.textContent = _count;
+    } else {
+      btn.setAttribute('hidden', '');
+    }
+    var lbl = _count > 99 ? '99+' : String(_count);
+    ['nav-jeu-badge','nav-jeu-badge-mobile'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (_count > 0) { el.textContent = lbl; el.removeAttribute('hidden'); }
+      else { el.setAttribute('hidden', ''); }
+    });
+  }
+
+  function refreshCount() {
+    fetch('/lootbox/status')
+      .then(function(r) { return r.json(); })
+      .then(function(d) { _count = d.lootboxCount || 0; updateBtn(); })
+      .catch(function() {});
+  }
+
+  function showOverlay(html) {
+    if (result) result.innerHTML = html;
+    if (overlay) overlay.removeAttribute('hidden');
+  }
+
+  function hideOverlay() {
+    if (overlay) overlay.setAttribute('hidden', '');
+    refreshCount();
+  }
+
+  if (closeBtn) closeBtn.addEventListener('click', hideOverlay);
+  if (overlay) overlay.addEventListener('click', function(e) { if (e.target === overlay) hideOverlay(); });
+
+  if (btn) btn.addEventListener('click', function() {
+    if (_count <= 0) return;
+    btn.disabled = true;
+
+    var ctrl = new AbortController();
+    var timer = setTimeout(function() { ctrl.abort(); }, 10000);
+
+    fetch('/lootbox/open', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: ctrl.signal
+    })
+    .then(function(r) { clearTimeout(timer); return r.json(); })
+    .then(function(d) {
+      btn.disabled = false;
+      if (!d.ok) {
+        if (d.error === 'no_lootbox') { _count = 0; updateBtn(); return; }
+        showOverlay('<p class="jeu-lb-err">Erreur serveur. R&eacute;essaie.</p>');
+        return;
+      }
+      _count = Math.max(0, _count - 1);
+      updateBtn();
+      showOverlay(buildHtml(d));
+    })
+    .catch(function(err) {
+      clearTimeout(timer);
+      btn.disabled = false;
+      var msg = (err && err.name === 'AbortError') ? 'D&eacute;lai d&eacute;pass&eacute;. R&eacute;essaie.' : 'Erreur r&eacute;seau. R&eacute;essaie.';
+      showOverlay('<p class="jeu-lb-err">' + msg + '</p>');
+    });
+  });
+
+  function rarityTag(r) {
+    var c = RARITY[r] || '#94a3b8';
+    return r ? '<span class="jeu-lb-rarity" style="color:' + c + ';border-color:' + c + '">' + r + '</span>' : '';
+  }
+
+  function buildHtml(d) {
+    if (d.isChoice) return '<p class="jeu-lb-name">Choix de r&eacute;compenses — retourne dans jeu pour choisir.</p>';
+    var rewards = d.rewards || [];
+    if (!rewards.length) return '<p class="jeu-lb-name">R&eacute;compense obtenue&nbsp;!</p>';
+    var html = '';
+    rewards.forEach(function(r) {
+      if (r.isCoins)        html += '<div class="jeu-lb-coins">+' + r.coins + ' pi&egrave;ces</div>';
+      else if (r.isCharm)   html += rarityTag(r.rarity) + '<div class="jeu-lb-name">' + (r.label || 'Charme') + '</div>';
+      else if (r.isTheme)   html += rarityTag(r.rarity) + '<div class="jeu-lb-name">' + (r.label || 'Th&egrave;me') + '</div>';
+      else if (r.isJoker)   html += rarityTag(r.rarity) + '<div class="jeu-lb-name">Joker ' + (r.jokerType === 'charm' ? 'charme' : 'image') + '</div>';
+      else if (r.isCard)    html += rarityTag(r.rarity) + '<div class="jeu-lb-name">' + (r.title || 'Carte') + '</div>';
+      else if (r.isPersonnageCard) {
+        if (r.thumb) html += '<img class="jeu-lb-thumb" src="' + r.thumb + '" alt="">';
+        html += rarityTag(r.rarity) + '<div class="jeu-lb-name">' + (r.title || 'Personnage') + '</div>';
+      } else if (r.imageId) {
+        if (r.thumb) html += '<img class="jeu-lb-thumb" src="' + r.thumb + '" alt="">';
+        html += rarityTag(r.rarity) + '<div class="jeu-lb-name">' + (r.title || 'Image') + '</div>';
+        if (r.isDuplicate) html += '<div class="jeu-lb-dup">D&eacute;j&agrave; poss&eacute;d&eacute;</div>';
+      }
+    });
+    return html || '<p class="jeu-lb-name">R&eacute;compense obtenue&nbsp;!</p>';
+  }
+
+  updateBtn();
+  window._lbRefreshCount = refreshCount;
+})();
+</script>
 
 <script nonce="<%= nonce %>">
 (function () {

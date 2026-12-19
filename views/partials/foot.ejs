@@ -346,10 +346,7 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
     document.head.appendChild(s);
   }
 
-  var hasTrigger = !!(
-    document.getElementById('jeu-lootbox-btn') ||
-    document.getElementById('pmd-lootbox-btn')
-  );
+  var hasTrigger = !!document.getElementById('pmd-lootbox-btn');
 
   if (n > 0 || hasTrigger) {
     if (document.readyState === 'loading') {
@@ -358,27 +355,6 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
       loadLb();
     }
   }
-})();
-</script>
-
-<script nonce="<%= nonce %>">
-/* ── Lootbox — timeout fetch anti-freeze ────────────────────────────────────
-   Si le serveur ne répond pas dans les 10s, l'AbortController déclenche
-   l'erreur et lootbox.js ferme l'overlay via son .catch() natif. */
-(function () {
-  var _orig = window.fetch;
-  window.fetch = function (url, opts) {
-    var u = typeof url === 'string' ? url : (url && typeof url === 'object' && url.url) || '';
-    if (u.indexOf('/lootbox/open') !== -1) {
-      var ctrl = new AbortController();
-      var t = setTimeout(function () { ctrl.abort(); }, 10000);
-      var o = Object.assign({}, opts || {}, { signal: ctrl.signal });
-      var p = _orig.call(this, url, o);
-      p.then(function () { clearTimeout(t); }, function () { clearTimeout(t); });
-      return p;
-    }
-    return _orig.apply(this, arguments);
-  };
 })();
 </script>
 
