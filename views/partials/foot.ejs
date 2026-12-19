@@ -317,16 +317,20 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
     });
   }
 
-  // Sync badge coffre (top-nav) quand lootbox.js met à jour nav-jeu-badge
+  // Sync badge coffre (top-nav) + gem grise quand lootbox.js met à jour nav-jeu-badge
   var jeuBadge    = document.getElementById('nav-jeu-badge');
   var coffreBadge = document.getElementById('nav-coffre-badge');
-  if (jeuBadge && coffreBadge) {
+  var coffreBtn   = document.querySelector('.pc-nav-coffre-btn');
+  if (jeuBadge) {
     new MutationObserver(function () {
-      if (jeuBadge.hasAttribute('hidden')) {
-        coffreBadge.setAttribute('hidden', '');
-      } else {
-        coffreBadge.textContent = jeuBadge.textContent;
-        coffreBadge.removeAttribute('hidden');
+      var empty = jeuBadge.hasAttribute('hidden');
+      if (coffreBadge) {
+        if (empty) { coffreBadge.setAttribute('hidden', ''); }
+        else { coffreBadge.textContent = jeuBadge.textContent; coffreBadge.removeAttribute('hidden'); }
+      }
+      if (coffreBtn) {
+        if (empty) { coffreBtn.classList.add('pc-nav-coffre-btn--empty'); }
+        else { coffreBtn.classList.remove('pc-nav-coffre-btn--empty'); }
       }
     }).observe(jeuBadge, { attributes: true, characterData: true, childList: true });
   }
