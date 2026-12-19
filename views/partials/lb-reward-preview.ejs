@@ -1,0 +1,104 @@
+<%
+  /*  lb-reward-preview.ejs — Aperçu statique d'une récompense lootbox.
+   *  Utilise exactement les mêmes classes CSS que la carte interactive
+   *  (lootbox-ucard, lootbox-ucard-visual…) pour que tout changement visuel
+   *  se propage automatiquement aux deux endroits.
+   *
+   *  Paramètres attendus :
+   *    type    {string}  'image' | 'banner' | 'theme' | 'charm' | 'card' | 'personnage'
+   *    item    {object}  l'objet récompense (peut être vide — affiche un placeholder)
+   *    rarity  {string}  'common' | 'rare' | 'epic' | 'legendary' | 'mythic'
+   */
+  var _r    = rarity || 'common';
+  var _item = item   || {};
+  var _typeLabels = {
+    image:      'Image',
+    banner:     'Banni\u00e8re',
+    theme:      'Th\u00e8me',
+    charm:      'Charme',
+    card:       'Carte Codex',
+    personnage: 'Personnage'
+  };
+  var _typeLabel = _typeLabels[type] || type;
+  var _stars = { common:1, rare:2, epic:3, legendary:4, mythic:5 }[_r] || 1;
+  var _starColor = { common:'#94a3b8', rare:'#60a5fa', epic:'#a78bfa', legendary:'#fbbf24', mythic:'#f87171' }[_r] || '#94a3b8';
+
+  /* Couleur de fond pour les thèmes (reproduit la logique de lootbox.js) */
+  var _themeBg = '#1e1e24';
+  if (type === 'theme' && _item.hue) {
+    _themeBg = 'hsl(' + _item.hue + ',' + (_item.sat || 50) + '%,25%)';
+  } else if (type === 'theme' && _item.key === 'blanc') {
+    _themeBg = 'hsl(0,0%,88%)';
+  }
+
+  /* Couleur --charm-rarity-color pour les charmes */
+  var _charmColor = _starColor;
+
+  /* Titre affiché sous la carte */
+  var _title = _item.title || _item.label || _item.key || _typeLabel;
+
+  /* Thumb pour les cartes */
+  var _thumb = _item.thumb || _item.src || _item.imagePath || '';
+  var _category = _item.category || (_item.parody || '') || '';
+%>
+<div class="lootbox-ucard lootbox-ucard--preview" data-rarity="<%= _r %>">
+  <div class="lootbox-ucard-type">
+    <span class="lootbox-ucard-type-inner"><%= _typeLabel %></span>
+  </div>
+
+  <div class="lootbox-ucard-visual<% if (type === 'banner') { %> lootbox-ucard-visual--banner<% } %>"<% if (type === 'theme') { %> style="background:<%= _themeBg %>"<% } %>>
+
+    <% if (type === 'image') { %>
+      <% if (_thumb) { %>
+        <img src="<%= _thumb %>" alt="<%= _item.title || '' %>" class="lootbox-ucard-img" />
+      <% } else { %>
+        <div class="lootbox-ucard-placeholder">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="4"/><circle cx="17" cy="17" r="5"/><path d="M4 34l12-12 8 8 6-6 14 14"/></svg>
+        </div>
+      <% } %>
+
+    <% } else if (type === 'banner') { %>
+      <% if (_thumb) { %>
+        <img src="<%= _thumb %>" alt="<%= _item.title || '' %>" class="lootbox-ucard-img"
+             style="object-position:<%= ((_item.panX||.5)*100).toFixed(0) %>% <%= ((_item.panY||.5)*100).toFixed(0) %>%" />
+      <% } else { %>
+        <div class="lootbox-ucard-placeholder">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="4"/><circle cx="17" cy="17" r="5"/><path d="M4 34l12-12 8 8 6-6 14 14"/></svg>
+        </div>
+      <% } %>
+
+    <% } else if (type === 'theme') { %>
+      <div class="lootbox-ucard-theme-fill">
+        <span><%= _item.label || _item.key || '' %></span>
+      </div>
+
+    <% } else if (type === 'charm') { %>
+      <div class="lootbox-ucard-charm-fill" style="--charm-rarity-color:<%= _charmColor %>">
+        <span class="lootbox-charm-reveal-symbol"><%= _item.symbol || '\u2605' %></span>
+      </div>
+
+    <% } else if (type === 'card' || type === 'personnage') { %>
+      <div class="lootbox-ucard-codex-fill">
+        <div class="lb-codex-flip" style="cursor:default;pointer-events:none">
+          <div class="lb-codex-flip-front">
+            <% if (_thumb) { %>
+              <img src="<%= _thumb %>" alt="" class="lb-codex-flip-cover" />
+            <% } %>
+            <span class="lb-codex-flip-cat"><%= _category || (type === 'personnage' ? 'Personnage' : 'Codex') %></span>
+          </div>
+        </div>
+      </div>
+
+    <% } else { %>
+      <div class="lootbox-ucard-placeholder">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="4"/><circle cx="17" cy="17" r="5"/><path d="M4 34l12-12 8 8 6-6 14 14"/></svg>
+      </div>
+    <% } %>
+
+  </div>
+
+  <p class="lootbox-ucard-title"><%= _title %></p>
+  <div class="lootbox-ucard-stars">
+    <% for (var _si = 0; _si < _stars; _si++) { %><span class="lootbox-ucard-star" style="color:<%= _starColor %>"><svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor"><path d="M10 0l3 7h7l-5.5 4 2 6.8L10 14 3.5 17.8l2-6.8L0 7h7z"/></svg></span><% } %>
+  </div>
+</div>

@@ -454,7 +454,25 @@ select#pcSelVisibilite[value="ultra"] { border-color:#a855f7; color:#d8b4fe; }
       <%
         var rarityList = ['common','rare','epic','legendary','mythic'];
         var rarityLabels = { common:'Commun', rare:'Rare', epic:'Épique', legendary:'Légendaire', mythic:'Mythique' };
+
+        /* Échantillons pour les previews — premier objet disponible de chaque type */
+        var _prevImage      = images.find(function(i){ return !i.lootboxExcluded && !i.isBanner; }) || images[0] || {};
+        var _prevBanner     = banners[0] || {};
+        var _prevTheme      = (themeDefs || []).find(function(t){ return !t.always; }) || {};
+        var _prevCharm      = charms[0] || {};
+        var _prevCard       = wikiCards[0] || {};
+        var _prevPersonnage = personnageCards[0] || {};
       %>
+
+      <%/* ── Previews rendus lootbox ── */%>
+      <div class="obj-preview-grid">
+        <%- include('partials/lb-reward-preview', { type:'image',      item:_prevImage,      rarity:_prevImage.rarity      || 'common' }) %>
+        <%- include('partials/lb-reward-preview', { type:'banner',     item:_prevBanner,     rarity:_prevBanner.rarity     || 'common' }) %>
+        <%- include('partials/lb-reward-preview', { type:'theme',      item:_prevTheme,      rarity:_prevTheme.rarity      || 'common' }) %>
+        <%- include('partials/lb-reward-preview', { type:'charm',      item:_prevCharm,      rarity:_prevCharm.rarity      || 'common' }) %>
+        <%- include('partials/lb-reward-preview', { type:'card',       item:_prevCard,       rarity:_prevCard.cardRarity   || 'rare'   }) %>
+        <%- include('partials/lb-reward-preview', { type:'personnage', item:_prevPersonnage, rarity:_prevPersonnage.cardRarity || 'rare' }) %>
+      </div>
 
       <%/* Images card */%>
       <div class="obj-home-card">
