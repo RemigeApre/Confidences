@@ -48,31 +48,41 @@ function buildLootboxRouter(config) {
 
     touchLastActive(req.user.id);
 
-    if (result.isChoice) {
-      return res.json({
-        ok: true, isChoice: true,
-        sessionId: result.sessionId,
-        options: result.options.map(o => ({
-          imageId: o.imageId, title: o.title, rarity: o.rarity,
-          thumb: o.thumb ? thumbUrl(o.thumb) : null,
-        })),
-      });
-    }
+    try {
+      if (result.isChoice) {
+        return res.json({
+          ok: true, isChoice: true,
+          sessionId: result.sessionId,
+          options: (result.options || []).map(o => ({
+            imageId: o.imageId, title: o.title, rarity: o.rarity,
+            thumb: o.thumb ? thumbUrl(o.thumb) : null,
+          })),
+        });
+      }
 
-    // Tableau de récompenses — chaque élément peut être image, charm, thème, joker, etc.
-    res.json({
-      ok: true,
-      isGift: !!result.isGift,
-      rewards: result.rewards.map(r => {
-        if (r.isJoker) return { isJoker: true, jokerType: r.jokerType, rarity: r.rarity, isDuplicate: !!r.isDuplicate };
-        if (r.isCharm) return { isCharm: true, charmKey: r.charmKey || null, label: r.label || null, symbol: r.symbol || null, rarity: r.rarity || 'legendary', isDuplicate: !!r.isDuplicate, coins: r.coins || 0 };
-        if (r.isCoins) return { isCoins: true, coins: r.coins || 0, rarity: r.rarity || 'common' };
-        if (r.isTheme) return { isTheme: true, themeKey: r.themeKey || null, label: r.label || null, rarity: r.rarity || 'rare', isDuplicate: !!r.isDuplicate, coins: r.coins || 0 };
-        if (r.isCard) return { isCard: true, wikiPageId: r.wikiPageId, variantId: r.variantId || null, title: r.title, category: r.category, rarity: r.rarity || 'rare', thumb: r.thumb ? thumbUrl(r.thumb) : null, cardSummary: r.cardSummary || null };
-        if (r.isPersonnageCard) return { isPersonnageCard: true, protagonisteId: r.protagonisteId, title: r.title, description: r.description || '', gender: r.gender || '', nature: r.nature || '', parody: r.parody || '', rarity: r.rarity || 'rare', thumb: r.thumb ? thumbUrl(r.thumb) : null };
-        return { imageId: r.imageId, title: r.title, rarity: r.rarity, thumb: r.thumb ? thumbUrl(r.thumb) : null, isDuplicate: false };
-      }),
-    });
+      if (!result.rewards || !Array.isArray(result.rewards)) {
+        console.error("[lootbox/open] result.rewards absent:", result);
+        return res.json({ ok: false, error: "internal" });
+      }
+
+      // Tableau de récompenses — chaque élément peut être image, charm, thème, joker, etc.
+      res.json({
+        ok: true,
+        isGift: !!result.isGift,
+        rewards: result.rewards.map(r => {
+          if (r.isJoker) return { isJoker: true, jokerType: r.jokerType, rarity: r.rarity, isDuplicate: !!r.isDuplicate };
+          if (r.isCharm) return { isCharm: true, charmKey: r.charmKey || null, label: r.label || null, symbol: r.symbol || null, rarity: r.rarity || 'legendary', isDuplicate: !!r.isDuplicate, coins: r.coins || 0 };
+          if (r.isCoins) return { isCoins: true, coins: r.coins || 0, rarity: r.rarity || 'common' };
+          if (r.isTheme) return { isTheme: true, themeKey: r.themeKey || null, label: r.label || null, rarity: r.rarity || 'rare', isDuplicate: !!r.isDuplicate, coins: r.coins || 0 };
+          if (r.isCard) return { isCard: true, wikiPageId: r.wikiPageId, variantId: r.variantId || null, title: r.title, category: r.category, rarity: r.rarity || 'rare', thumb: r.thumb ? thumbUrl(r.thumb) : null, cardSummary: r.cardSummary || null };
+          if (r.isPersonnageCard) return { isPersonnageCard: true, protagonisteId: r.protagonisteId, title: r.title, description: r.description || '', gender: r.gender || '', nature: r.nature || '', parody: r.parody || '', rarity: r.rarity || 'rare', thumb: r.thumb ? thumbUrl(r.thumb) : null };
+          return { imageId: r.imageId, title: r.title || '', rarity: r.rarity || 'common', thumb: r.thumb ? thumbUrl(r.thumb) : null, isDuplicate: false };
+        }),
+      });
+    } catch (err) {
+      console.error("[lootbox/open] serialization error:", err);
+      if (!res.headersSent) return res.json({ ok: false, error: "internal" });
+    }
   });
 
   // ── Sélection du choix — l'utilisateur choisit 3 parmi 9 ──────────────────

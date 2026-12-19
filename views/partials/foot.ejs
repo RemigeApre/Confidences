@@ -392,6 +392,33 @@ window.RATING_CHARM = { key: <%- JSON.stringify(currentUser.ratingCharm) %>, sym
     }).observe(chest, { attributes: true, attributeFilter: ['class'] });
   }
 
+  // Watchdog : si le coffre reste visible > 10s (fetch bloqué), force-ferme l'overlay
+  // lootbox.js bloque Echap et le clic backdrop tant que le coffre est visible.
+  // Stratégie : on cache le coffre puis on envoie Echap → la fermeture normale s'exécute.
+  if (chest) {
+    var _lbWatchdog = null;
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        if (m.attributeName !== 'hidden') return;
+        if (!chest.hasAttribute('hidden')) {
+          // Coffre devenu visible : démarre le minuteur
+          _lbWatchdog && clearTimeout(_lbWatchdog);
+          _lbWatchdog = setTimeout(function () {
+            _lbWatchdog = null;
+            if (chest.hasAttribute('hidden')) return; // déjà fermé normalement
+            // Force-cache le coffre pour débloquer le handler Echap de lootbox.js
+            chest.setAttribute('hidden', '');
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+          }, 10000);
+        } else {
+          // Coffre caché normalement : annule le minuteur
+          _lbWatchdog && clearTimeout(_lbWatchdog);
+          _lbWatchdog = null;
+        }
+      });
+    }).observe(chest, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
   // Tache atmosphérique par rareté + styling bannière quand la carte est révélée
   if (card) {
     var _visual = document.getElementById('lootbox-reveal-img-wrap');
