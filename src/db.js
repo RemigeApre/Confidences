@@ -5950,30 +5950,6 @@ function openLootbox(userId, typeFilter = null) {
     return { isChoice: true, sessionId, options };
   }
 
-  // ── Lootbox charme : donne jusqu'à 3 charmes non possédés
-  if (type === 'charm') {
-    const allCharms = listCharms();
-    const ownedIds = new Set(db.prepare("SELECT ref_id FROM user_unlocks WHERE user_id = ? AND item_type = 'charm'").all(userId).map(r => r.ref_id));
-    const available = allCharms.filter(c => !ownedIds.has(c.id));
-    db.prepare("UPDATE user_lootboxes SET opened=1, reward_rarity='legendary', opened_at=? WHERE id=?").run(now, box.id);
-    const rewards = [];
-    for (let i = 0; i < 1; i++) {
-      const remaining = allCharms.filter(c => !ownedIds.has(c.id) && !rewards.find(r => r.charmKey === c.key));
-      if (!remaining.length) {
-        const cfg = getLootboxConfig();
-        const coins = Math.ceil((cfg.buyPrices.legendary || RARITY_BUY_PRICE.legendary) / 2);
-        db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(coins, userId);
-        rewards.push({ isCoins: true, coins, rarity: 'legendary' });
-      } else {
-        const charm = remaining[Math.floor(Math.random() * remaining.length)];
-        const charmRarity = charm.rarity || 'legendary';
-        db.prepare("INSERT OR IGNORE INTO user_unlocks (user_id, item_type, ref_id, rarity, obtained_at) VALUES (?, 'charm', ?, ?, ?)").run(userId, charm.id, charmRarity, now);
-        rewards.push({ isCharm: true, charmKey: charm.key, label: charm.label, symbol: charm.symbol, rarity: charmRarity, isDuplicate: false });
-      }
-    }
-    return { rewards };
-  }
-
   // ── Lootbox cadeau : offre un item spécifique de la part d'un admin
   if (type === 'gift') {
     let giftData = {}; try { giftData = JSON.parse(box.gift_data || '{}'); } catch (_) {}
@@ -6027,22 +6003,6 @@ function openLootbox(userId, typeFilter = null) {
       return { rewards: [{ isCoins: true, coins: amount, rarity: 'rare' }], isGift: true };
     }
     return null;
-  }
-
-  // ── Lootbox thème : donne un thème aléatoire non possédé
-  if (type === 'theme') {
-    db.prepare("UPDATE user_lootboxes SET opened=1, opened_at=? WHERE id=?").run(now, box.id);
-    const ownedThemes = new Set(db.prepare("SELECT theme_key FROM user_themes WHERE user_id = ?").all(userId).map(r => r.theme_key));
-    const available = THEME_DEFINITIONS.filter(t => !t.always && !ownedThemes.has(t.key));
-    if (!available.length) {
-      // Tous les thèmes possédés → coins de consolation
-      const coins = 50;
-      db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?").run(coins, userId);
-      return { rewards: [{ isCoins: true, coins, rarity: 'rare' }] };
-    }
-    const theme = available[Math.floor(Math.random() * available.length)];
-    db.prepare("INSERT OR IGNORE INTO user_themes (user_id, theme_key, obtained_at) VALUES (?, ?, ?)").run(userId, theme.key, now);
-    return { rewards: [{ isTheme: true, themeKey: theme.key, label: theme.label, rarity: theme.rarity || 'rare', isDuplicate: false }] };
   }
 
   // ── Lootbox standard / rare / epic / legendary / image ──────────────────
