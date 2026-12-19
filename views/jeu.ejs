@@ -783,24 +783,31 @@
 <%- include('partials/foot') %>
 
 <%# ── Lootbox FAB bas-droite ────────────────────────────────────────────── %>
-<div id="jeu-lb-fab" class="jeu-lb-fab" hidden>
-  <button type="button" id="jeu-lb-btn" class="jeu-lb-gem-btn" aria-label="Ouvrir des coffres">
-    <%- include('partials/boutique-gem', { type: _topTier, size: 44, gemId: 'fab' }) %>
-    <span id="jeu-lb-badge" class="jeu-lb-badge">0</span>
+<div id="jeu-lb-fab" class="jeu-lb-fab">
+  <button type="button" id="jeu-lb-btn" class="jeu-lb-btn" aria-label="Coffres">
+    <span class="jeu-lb-gem-wrap">
+      <%- include('partials/boutique-gem', { type: _topTier, size: 46, gemId: 'fab' }) %>
+    </span>
+    <span id="jeu-lb-badge" class="jeu-lb-badge" hidden>0</span>
+    <span class="jeu-lb-label">Coffres</span>
   </button>
 </div>
 
-<%# ── Menu choix ouvrir 1 / tout ── %>
-<div id="jeu-lb-menu" class="jeu-lb-menu" hidden>
-  <button id="jeu-lb-open-one" class="jeu-lb-menu-btn">Ouvrir&nbsp;1</button>
-  <button id="jeu-lb-open-all" class="jeu-lb-menu-btn jeu-lb-menu-btn--all">Tout&nbsp;ouvrir</button>
+<%# ── Pop-up choix ── %>
+<div id="jeu-lb-popup" class="jeu-lb-popup" hidden role="dialog" aria-modal="true">
+  <p class="jeu-lb-popup-title">Ouvrir vos coffres</p>
+  <p id="jeu-lb-popup-sub" class="jeu-lb-popup-sub"></p>
+  <div class="jeu-lb-popup-actions">
+    <button id="jeu-lb-open-one" class="jeu-lb-pop-btn">Ouvrir&nbsp;1</button>
+    <button id="jeu-lb-open-all" class="jeu-lb-pop-btn jeu-lb-pop-btn--primary">Tout&nbsp;ouvrir</button>
+  </div>
 </div>
-<div id="jeu-lb-menu-backdrop" class="jeu-lb-menu-backdrop" hidden></div>
+<div id="jeu-lb-backdrop" class="jeu-lb-backdrop" hidden></div>
 
 <%# ── Overlay résultat ── %>
 <div id="jeu-lb-overlay" class="jeu-lb-overlay" hidden>
   <div class="jeu-lb-box">
-    <div id="jeu-lb-result"></div>
+    <div id="jeu-lb-result" class="jeu-lb-result-list"></div>
     <button id="jeu-lb-close" class="jeu-lb-close">Continuer</button>
   </div>
 </div>
@@ -808,47 +815,121 @@
 <style>
 .site-footer{display:none!important}
 
-/* FAB */
-.jeu-lb-fab{position:fixed;bottom:1.5rem;right:1.5rem;z-index:1200}
-.jeu-lb-fab[hidden]{display:none}
-.jeu-lb-gem-btn{position:relative;padding:0;border:none;background:none;cursor:pointer;display:block;line-height:0;transition:transform .18s}
-.jeu-lb-gem-btn:hover{transform:translateY(-4px) scale(1.07)}
-.jeu-lb-gem-btn:active{transform:scale(.93)}
-.jeu-lb-badge{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ef4444;color:#fff;font-size:.68rem;font-weight:800;line-height:20px;text-align:center;pointer-events:none}
+/* ── FAB ──────────────────────────────────────────────────────────────── */
+.jeu-lb-fab{
+  position:fixed;bottom:1.75rem;right:1.75rem;z-index:1200;
+}
+.jeu-lb-btn{
+  display:flex;flex-direction:column;align-items:center;gap:.25rem;
+  padding:.55rem .7rem .45rem;
+  border:none;border-radius:1.1rem;
+  background:rgba(15,23,42,.82);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 4px 24px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.06) inset;
+  color:var(--text,#f1f5f9);cursor:pointer;font-family:inherit;
+  transition:transform .18s,box-shadow .18s;
+  position:relative;
+}
+.jeu-lb-btn:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.08) inset}
+.jeu-lb-btn:active{transform:scale(.94)}
+.jeu-lb-btn[disabled]{opacity:.38;pointer-events:none}
+.jeu-lb-gem-wrap{line-height:0;display:block}
+.jeu-lb-label{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.45);line-height:1}
+.jeu-lb-badge{
+  position:absolute;top:-7px;right:-7px;
+  min-width:19px;height:19px;padding:0 4px;
+  border-radius:10px;border:2px solid rgba(15,23,42,.9);
+  background:#ef4444;color:#fff;
+  font-size:.62rem;font-weight:800;line-height:15px;
+  text-align:center;pointer-events:none;
+}
+.jeu-lb-badge[hidden]{display:none}
 
-/* Menu */
-.jeu-lb-menu{position:fixed;bottom:calc(1.5rem + 54px);right:1.5rem;z-index:1201;display:flex;flex-direction:column;gap:.5rem;align-items:flex-end}
-.jeu-lb-menu[hidden]{display:none}
-.jeu-lb-menu-btn{padding:.55rem 1.1rem;border:none;border-radius:.7rem;cursor:pointer;font-size:.88rem;font-weight:700;font-family:inherit;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.4);transition:transform .12s}
-.jeu-lb-menu-btn:hover{transform:translateX(-3px)}
-.jeu-lb-menu-btn:active{transform:scale(.95)}
-.jeu-lb-menu-btn{background:var(--surface,#1e293b);color:var(--text,#f1f5f9)}
-.jeu-lb-menu-btn--all{background:#6366f1;color:#fff}
-.jeu-lb-menu-backdrop{position:fixed;inset:0;z-index:1200}
-.jeu-lb-menu-backdrop[hidden]{display:none}
+/* ── Pop-up choix ─────────────────────────────────────────────────────── */
+.jeu-lb-backdrop{position:fixed;inset:0;z-index:1201;background:transparent}
+.jeu-lb-backdrop[hidden]{display:none}
+.jeu-lb-popup{
+  position:fixed;bottom:calc(1.75rem + 90px);right:1.75rem;z-index:1202;
+  width:min(220px,calc(100vw - 3.5rem));
+  background:rgba(15,23,42,.95);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:1.1rem;
+  padding:1.1rem 1rem 1rem;
+  box-shadow:0 8px 32px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;gap:.6rem;
+  transform-origin:bottom right;
+  animation:lb-popup-in .18s cubic-bezier(.22,1,.36,1) both;
+}
+.jeu-lb-popup[hidden]{display:none}
+@keyframes lb-popup-in{
+  from{opacity:0;transform:scale(.88) translateY(8px)}
+  to{opacity:1;transform:none}
+}
+.jeu-lb-popup-title{margin:0;font-size:.8rem;font-weight:700;color:rgba(255,255,255,.9);letter-spacing:.03em}
+.jeu-lb-popup-sub{margin:0;font-size:.72rem;color:rgba(255,255,255,.38)}
+.jeu-lb-popup-actions{display:flex;flex-direction:column;gap:.45rem}
+.jeu-lb-pop-btn{
+  padding:.5rem .9rem;border:none;border-radius:.65rem;
+  cursor:pointer;font-size:.82rem;font-weight:600;font-family:inherit;
+  background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);
+  transition:background .12s;text-align:center;
+}
+.jeu-lb-pop-btn:hover{background:rgba(255,255,255,.13)}
+.jeu-lb-pop-btn:active{opacity:.8}
+.jeu-lb-pop-btn--primary{background:#6366f1;color:#fff}
+.jeu-lb-pop-btn--primary:hover{background:#4f46e5}
 
-/* Overlay résultat */
-.jeu-lb-overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}
+/* ── Overlay résultat ─────────────────────────────────────────────────── */
+.jeu-lb-overlay{
+  position:fixed;inset:0;z-index:2000;
+  background:rgba(0,0,0,.7);
+  display:flex;align-items:center;justify-content:center;
+  padding:1rem;
+}
 .jeu-lb-overlay[hidden]{display:none}
-.jeu-lb-box{background:var(--surface,#1e293b);border-radius:1.25rem;padding:2rem 1.5rem;min-width:260px;max-width:88vw;max-height:85vh;overflow-y:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.9rem}
-.jeu-lb-rarity{font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .55rem;border-radius:.35rem;border:1.5px solid currentColor}
-.jeu-lb-name{font-size:1.05rem;font-weight:600}
-.jeu-lb-thumb{width:100%;max-height:150px;object-fit:cover;border-radius:.75rem}
-.jeu-lb-coins{font-size:1.25rem;font-weight:700;color:hsl(44,95%,65%)}
-.jeu-lb-dup{font-size:.78rem;color:var(--muted,#64748b)}
-.jeu-lb-reward{padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.07);width:100%}
-.jeu-lb-reward:last-child{border-bottom:none}
-.jeu-lb-err{color:#f87171;font-size:.9rem}
-.jeu-lb-close{padding:.55rem 1.5rem;border:none;background:#6366f1;color:#fff;border-radius:.6rem;cursor:pointer;font-size:.88rem;font-weight:600;font-family:inherit;margin-top:.4rem}
+.jeu-lb-box{
+  background:rgba(15,23,42,.97);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:1.4rem;
+  padding:1.75rem 1.4rem 1.4rem;
+  width:min(340px,100%);
+  max-height:80vh;overflow-y:auto;
+  display:flex;flex-direction:column;align-items:center;gap:.5rem;
+  box-shadow:0 12px 48px rgba(0,0,0,.7);
+}
+.jeu-lb-result-list{width:100%;display:flex;flex-direction:column;gap:.35rem}
+.jeu-lb-reward{
+  display:flex;align-items:center;gap:.7rem;
+  padding:.6rem .75rem;
+  background:rgba(255,255,255,.04);
+  border-radius:.75rem;text-align:left;
+}
+.jeu-lb-reward-img{width:44px;height:44px;object-fit:cover;border-radius:.5rem;flex-shrink:0}
+.jeu-lb-reward-info{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.jeu-lb-rarity{font-size:.62rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.jeu-lb-name{font-size:.85rem;font-weight:600;color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jeu-lb-dup{font-size:.7rem;color:rgba(255,255,255,.32)}
+.jeu-lb-coins{font-size:1rem;font-weight:700;color:hsl(44,95%,65%)}
+.jeu-lb-err{color:#f87171;font-size:.85rem;text-align:center;padding:.5rem}
+.jeu-lb-close{
+  margin-top:.6rem;padding:.5rem 1.6rem;
+  border:none;border-radius:.65rem;
+  background:#6366f1;color:#fff;
+  cursor:pointer;font-size:.85rem;font-weight:600;font-family:inherit;
+  flex-shrink:0;
+}
+.jeu-lb-close:hover{background:#4f46e5}
 </style>
 
 <script nonce="<%= nonce %>">
 (function () {
   var fab      = document.getElementById('jeu-lb-fab');
-  var gemBtn   = document.getElementById('jeu-lb-btn');
+  var btn      = document.getElementById('jeu-lb-btn');
   var badge    = document.getElementById('jeu-lb-badge');
-  var menu     = document.getElementById('jeu-lb-menu');
-  var backdrop = document.getElementById('jeu-lb-menu-backdrop');
+  var popup    = document.getElementById('jeu-lb-popup');
+  var popSub   = document.getElementById('jeu-lb-popup-sub');
+  var backdrop = document.getElementById('jeu-lb-backdrop');
   var btnOne   = document.getElementById('jeu-lb-open-one');
   var btnAll   = document.getElementById('jeu-lb-open-all');
   var overlay  = document.getElementById('jeu-lb-overlay');
@@ -856,16 +937,16 @@
   var closeBtn = document.getElementById('jeu-lb-close');
   var RARITY   = { common:'#94a3b8', rare:'#60a5fa', epic:'#a78bfa', legendary:'#fbbf24', mythic:'#f87171' };
   var _count   = window.PENDING_LOOTBOXES || 0;
-  var _menuOpen = false;
 
-  /* ── Badge + FAB ───────────────────────────────────────────────────── */
-  function updateBtn() {
+  /* ── État ───────────────────────────────────────────────────────────── */
+  function updateFab() {
+    btn.disabled = _count <= 0;
     if (_count > 0) {
-      fab.removeAttribute('hidden');
-      if (badge) badge.textContent = _count > 99 ? '99+' : String(_count);
+      badge.textContent = _count > 99 ? '99+' : String(_count);
+      badge.removeAttribute('hidden');
     } else {
-      fab.setAttribute('hidden', '');
-      closeMenu();
+      badge.setAttribute('hidden', '');
+      closePopup();
     }
     var lbl = _count > 99 ? '99+' : String(_count);
     ['nav-jeu-badge','nav-jeu-badge-mobile'].forEach(function(id) {
@@ -879,163 +960,149 @@
   function refreshCount() {
     fetch('/lootbox/status')
       .then(function(r) { return r.json(); })
-      .then(function(d) { _count = d.lootboxCount || 0; updateBtn(); })
+      .then(function(d) { _count = d.lootboxCount || 0; updateFab(); })
       .catch(function() {});
   }
 
-  /* ── Menu ───────────────────────────────────────────────────────────── */
-  function openMenu() {
-    _menuOpen = true;
-    menu.removeAttribute('hidden');
-    backdrop.removeAttribute('hidden');
+  /* ── Pop-up ─────────────────────────────────────────────────────────── */
+  function openPopup() {
+    if (popSub) popSub.textContent = _count + ' coffre' + (_count > 1 ? 's' : '') + ' disponible' + (_count > 1 ? 's' : '');
     if (btnAll) btnAll.textContent = 'Tout\u00a0ouvrir\u00a0(' + _count + ')';
+    popup.removeAttribute('hidden');
+    backdrop.removeAttribute('hidden');
   }
 
-  function closeMenu() {
-    _menuOpen = false;
-    menu.setAttribute('hidden', '');
+  function closePopup() {
+    popup.setAttribute('hidden', '');
     backdrop.setAttribute('hidden', '');
   }
 
-  gemBtn.addEventListener('click', function(e) {
+  btn.addEventListener('click', function(e) {
     e.stopPropagation();
-    _menuOpen ? closeMenu() : openMenu();
+    if (_count <= 0) return;
+    popup.hasAttribute('hidden') ? openPopup() : closePopup();
   });
+  backdrop.addEventListener('click', closePopup);
 
-  backdrop.addEventListener('click', closeMenu);
-
-  /* ── Ouverture ──────────────────────────────────────────────────────── */
-  function doOpen(signal) {
+  /* ── Fetch ──────────────────────────────────────────────────────────── */
+  function doOpen() {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function() { ctrl.abort(); }, 10000);
     return fetch('/lootbox/open', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{}',
-      signal: signal
-    }).then(function(r) { return r.json(); });
+      signal: ctrl.signal
+    })
+    .then(function(r) { clearTimeout(timer); return r.json(); })
+    .catch(function(err) { clearTimeout(timer); throw err; });
   }
 
-  function rarityTag(r) {
-    var c = RARITY[r] || '#94a3b8';
-    return r ? '<span class="jeu-lb-rarity" style="color:' + c + ';border-color:' + c + '">' + r + '</span>' : '';
-  }
-
+  /* ── Rendu récompense ───────────────────────────────────────────────── */
   function rewardHtml(d) {
     if (!d.ok) return '';
-    if (d.isChoice) return '<div class="jeu-lb-reward"><span class="jeu-lb-name">Choix de r&eacute;compenses disponible</span></div>';
+    if (d.isChoice) {
+      return '<div class="jeu-lb-reward"><div class="jeu-lb-reward-info"><span class="jeu-lb-name">Choix de r&eacute;compenses disponible</span></div></div>';
+    }
     var rewards = d.rewards || [];
     var html = '';
     rewards.forEach(function(r) {
+      var c = RARITY[r.rarity] || '#94a3b8';
+      var rar = r.rarity ? '<span class="jeu-lb-rarity" style="color:' + c + '">' + r.rarity + '</span>' : '';
       html += '<div class="jeu-lb-reward">';
-      if (r.isCoins)             html += '<div class="jeu-lb-coins">+' + r.coins + ' pi&egrave;ces</div>';
-      else if (r.isCharm)        html += rarityTag(r.rarity) + ' <span class="jeu-lb-name">' + (r.label || 'Charme') + '</span>';
-      else if (r.isTheme)        html += rarityTag(r.rarity) + ' <span class="jeu-lb-name">' + (r.label || 'Th&egrave;me') + '</span>';
-      else if (r.isJoker)        html += rarityTag(r.rarity) + ' <span class="jeu-lb-name">Joker ' + (r.jokerType === 'charm' ? 'charme' : 'image') + '</span>';
-      else if (r.isCard)         html += rarityTag(r.rarity) + ' <span class="jeu-lb-name">' + (r.title || 'Carte') + '</span>';
-      else if (r.isPersonnageCard) {
-        if (r.thumb) html += '<img class="jeu-lb-thumb" src="' + r.thumb + '" alt="">';
-        html += rarityTag(r.rarity) + ' <span class="jeu-lb-name">' + (r.title || 'Personnage') + '</span>';
+      if (r.isCoins) {
+        html += '<div class="jeu-lb-reward-info"><span class="jeu-lb-coins">+' + r.coins + '\u00a0pi\u00e8ces</span></div>';
+      } else if (r.isCharm) {
+        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.label || 'Charme') + '</span></div>';
+      } else if (r.isTheme) {
+        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.label || 'Th\u00e8me') + '</span></div>';
+      } else if (r.isJoker) {
+        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">Joker ' + (r.jokerType === 'charm' ? 'charme' : 'image') + '</span></div>';
+      } else if (r.isCard) {
+        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title || 'Carte') + '</span></div>';
+      } else if (r.isPersonnageCard) {
+        if (r.thumb) html += '<img class="jeu-lb-reward-img" src="' + r.thumb + '" alt="">';
+        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title || 'Personnage') + '</span></div>';
       } else if (r.imageId) {
-        if (r.thumb) html += '<img class="jeu-lb-thumb" src="' + r.thumb + '" alt="">';
-        html += rarityTag(r.rarity) + ' <span class="jeu-lb-name">' + (r.title || 'Image') + '</span>';
-        if (r.isDuplicate) html += ' <span class="jeu-lb-dup">(d&eacute;j&agrave; poss&eacute;d&eacute;)</span>';
+        if (r.thumb) html += '<img class="jeu-lb-reward-img" src="' + r.thumb + '" alt="">';
+        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title || 'Image') + '</span>';
+        if (r.isDuplicate) html += '<span class="jeu-lb-dup">D\u00e9j\u00e0 poss\u00e9d\u00e9</span>';
+        html += '</div>';
       }
       html += '</div>';
     });
     return html;
   }
 
-  function showOverlay(html) {
-    if (result) result.innerHTML = html || '<p class="jeu-lb-name">R&eacute;compense obtenue&nbsp;!</p>';
+  /* ── Overlay résultat ───────────────────────────────────────────────── */
+  function showResult(html) {
+    result.innerHTML = html || '<p class="jeu-lb-err">Aucun r\u00e9sultat.</p>';
     overlay.removeAttribute('hidden');
   }
 
-  function hideOverlay() {
+  function hideResult() {
     overlay.setAttribute('hidden', '');
     refreshCount();
   }
 
-  if (closeBtn) closeBtn.addEventListener('click', hideOverlay);
-  overlay.addEventListener('click', function(e) { if (e.target === overlay) hideOverlay(); });
+  closeBtn.addEventListener('click', hideResult);
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) hideResult(); });
 
-  /* Ouvrir 1 */
+  /* ── Ouvrir 1 ───────────────────────────────────────────────────────── */
   btnOne.addEventListener('click', function() {
     if (_count <= 0) return;
-    closeMenu();
-    gemBtn.disabled = true;
-
-    var ctrl = new AbortController();
-    var timer = setTimeout(function() { ctrl.abort(); }, 10000);
-
-    doOpen(ctrl.signal)
+    closePopup();
+    btn.disabled = true;
+    doOpen()
       .then(function(d) {
-        clearTimeout(timer);
-        gemBtn.disabled = false;
+        btn.disabled = false;
         if (!d.ok) {
-          if (d.error === 'no_lootbox') { _count = 0; updateBtn(); return; }
-          showOverlay('<p class="jeu-lb-err">Erreur serveur. R&eacute;essaie.</p>');
+          if (d.error === 'no_lootbox') { _count = 0; updateFab(); return; }
+          showResult('<p class="jeu-lb-err">Erreur serveur. R\u00e9essaie.</p>');
           return;
         }
         _count = Math.max(0, _count - 1);
-        updateBtn();
-        showOverlay(rewardHtml(d));
+        updateFab();
+        showResult(rewardHtml(d));
       })
       .catch(function(err) {
-        clearTimeout(timer);
-        gemBtn.disabled = false;
-        var msg = (err && err.name === 'AbortError') ? 'D&eacute;lai d&eacute;pass&eacute;. R&eacute;essaie.' : 'Erreur r&eacute;seau. R&eacute;essaie.';
-        showOverlay('<p class="jeu-lb-err">' + msg + '</p>');
+        btn.disabled = false;
+        var msg = (err && err.name === 'AbortError') ? 'D\u00e9lai d\u00e9pass\u00e9. R\u00e9essaie.' : 'Erreur r\u00e9seau. R\u00e9essaie.';
+        showResult('<p class="jeu-lb-err">' + msg + '</p>');
       });
   });
 
-  /* Tout ouvrir */
+  /* ── Tout ouvrir ────────────────────────────────────────────────────── */
   btnAll.addEventListener('click', function() {
     if (_count <= 0) return;
-    closeMenu();
-    gemBtn.disabled = true;
+    closePopup();
+    btn.disabled = true;
+    var parts = [];
 
-    var allResults = [];
-    var total = _count;
-
-    function next() {
+    (function next() {
       if (_count <= 0) {
-        gemBtn.disabled = false;
-        var html = allResults.join('') || '<p class="jeu-lb-name">Termin&eacute;&nbsp;!</p>';
-        showOverlay(html);
+        btn.disabled = false;
+        showResult(parts.join('') || '<p class="jeu-lb-err">Termin\u00e9.</p>');
         return;
       }
-
-      var ctrl = new AbortController();
-      var timer = setTimeout(function() { ctrl.abort(); }, 10000);
-
-      doOpen(ctrl.signal)
+      doOpen()
         .then(function(d) {
-          clearTimeout(timer);
-          if (!d.ok) {
-            _count = 0; updateBtn();
-            gemBtn.disabled = false;
-            var html = allResults.join('') || '<p class="jeu-lb-name">Termin&eacute;&nbsp;!</p>';
-            showOverlay(html);
-            return;
-          }
+          if (!d.ok) { _count = 0; updateFab(); btn.disabled = false; showResult(parts.join('') || ''); return; }
           _count = Math.max(0, _count - 1);
-          if (badge) badge.textContent = _count > 99 ? '99+' : String(_count);
-          allResults.push(rewardHtml(d));
+          if (badge) { badge.textContent = _count > 99 ? '99+' : String(_count); }
+          parts.push(rewardHtml(d));
           next();
         })
         .catch(function(err) {
-          clearTimeout(timer);
-          gemBtn.disabled = false;
-          var msg = (err && err.name === 'AbortError') ? 'D&eacute;lai d&eacute;pass&eacute;. R&eacute;essaie.' : 'Erreur r&eacute;seau. R&eacute;essaie.';
-          var html = allResults.join('');
-          html += '<p class="jeu-lb-err">' + msg + '</p>';
-          showOverlay(html);
+          btn.disabled = false;
+          var msg = (err && err.name === 'AbortError') ? 'D\u00e9lai d\u00e9pass\u00e9.' : 'Erreur r\u00e9seau.';
+          parts.push('<p class="jeu-lb-err">' + msg + '</p>');
+          showResult(parts.join(''));
         });
-    }
-
-    next();
+    })();
   });
 
-  updateBtn();
+  updateFab();
   window._lbRefreshCount = refreshCount;
 })();
 </script>
