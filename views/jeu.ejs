@@ -792,21 +792,21 @@
   </button>
 </div>
 
-<%# ── Pop-up choix (overlay centré) ── %>
-<div id="jeu-lb-backdrop" class="jeu-lb-backdrop" hidden>
+<%# ── Pop-up choix ── %>
+<div id="jeu-lb-backdrop" class="jeu-lb-backdrop">
   <div id="jeu-lb-popup" class="jeu-lb-popup" role="dialog" aria-modal="true">
     <div class="jeu-lb-popup-gem">
       <%- include('partials/boutique-gem', { type: _topTier, size: 140, gemId: 'pop' }) %>
     </div>
     <div class="jeu-lb-popup-actions">
       <button id="jeu-lb-open-one" class="jeu-lb-pop-btn">Ouvrir&nbsp;1</button>
-      <button id="jeu-lb-open-all" class="jeu-lb-pop-btn jeu-lb-pop-btn--primary">Tout&nbsp;ouvrir</button>
+      <button id="jeu-lb-open-all" class="jeu-lb-pop-btn jeu-lb-pop-btn--em">Tout&nbsp;ouvrir</button>
     </div>
   </div>
 </div>
 
 <%# ── Overlay résultat ── %>
-<div id="jeu-lb-overlay" class="jeu-lb-overlay" hidden>
+<div id="jeu-lb-overlay" class="jeu-lb-overlay">
   <div class="jeu-lb-box">
     <div id="jeu-lb-result" class="jeu-lb-result-list"></div>
     <button id="jeu-lb-close" class="jeu-lb-close">Continuer</button>
@@ -819,117 +819,109 @@
 /* ── FAB ──────────────────────────────────────────────────────────────── */
 .jeu-lb-fab{
   position:fixed !important;bottom:1.5rem !important;right:1.5rem !important;
-  left:auto !important;top:auto !important;
-  z-index:1300;margin:0;padding:0;width:auto;
+  left:auto !important;top:auto !important;z-index:1300;
 }
 .jeu-lb-btn{
-  display:block;padding:0;margin:0;
-  border:none;background:none;
-  cursor:pointer;position:relative;line-height:0;
-  transition:transform .18s;
+  display:flex;flex-direction:column;align-items:center;gap:.3rem;
+  padding:0;border:none;background:none;cursor:pointer;
+  transition:transform .2s cubic-bezier(.34,1.56,.64,1);
 }
-.jeu-lb-btn:hover{transform:translateY(-4px) scale(1.08)}
-.jeu-lb-btn:active{transform:scale(.92)}
-.jeu-lb-btn[disabled]{opacity:.38;pointer-events:none}
+.jeu-lb-btn:hover{transform:translateY(-5px) scale(1.07)}
+.jeu-lb-btn:active{transform:scale(.93);transition-duration:.08s}
+.jeu-lb-btn[disabled]{opacity:.35;pointer-events:none}
 .jeu-lb-gem-wrap{line-height:0;display:block}
 .jeu-lb-label{
-  display:block;font-size:.65rem;font-weight:700;
-  letter-spacing:.07em;text-transform:uppercase;
-  color:hsl(44,90%,62%);text-align:center;
-  line-height:1;margin-top:.3rem;white-space:nowrap;
+  font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:hsl(44,90%,62%);line-height:1;white-space:nowrap;
+  transition:opacity .3s;
 }
 
-/* ── Animation FAB quand coffres en attente ───────────────────────────── */
+/* ── Float quand coffres en attente ───────────────────────────────────── */
 @keyframes lb-float{
   0%,100%{transform:translateY(0)}
-  50%{transform:translateY(-7px)}
+  50%{transform:translateY(-6px)}
 }
-.jeu-lb-btn--active .jeu-lb-gem-wrap{
-  animation:lb-float 2.6s ease-in-out infinite;
-}
+.jeu-lb-btn--active .jeu-lb-gem-wrap{animation:lb-float 3s ease-in-out infinite}
 
-/* ── Backdrop + pop-up centré ─────────────────────────────────────────── */
+/* ── Backdrop (transitions CSS, pas de hidden) ────────────────────────── */
 .jeu-lb-backdrop{
   position:fixed;inset:0;z-index:10001;
   background:rgba(0,0,0,.88);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .25s ease;
 }
-.jeu-lb-backdrop[hidden]{display:none}
-.jeu-lb-popup{
-  display:flex;flex-direction:column;align-items:center;gap:1.4rem;
-  animation:lb-popup-in .22s cubic-bezier(.22,1,.36,1) both;
-}
-@keyframes lb-popup-in{
-  from{opacity:0;transform:scale(.9) translateY(12px)}
-  to{opacity:1;transform:none}
-}
-.jeu-lb-popup-gem{line-height:0;filter:drop-shadow(0 0 28px rgba(100,116,255,.45))}
-.jeu-lb-popup-actions{
-  display:flex;gap:.6rem;
-}
-.jeu-lb-pop-btn{
-  padding:.65rem 1.6rem;
-  border:none;border-radius:.5rem;
-  cursor:pointer;font-size:.9rem;font-weight:600;font-family:inherit;
-  background:rgba(255,255,255,.1);color:rgba(255,255,255,.75);
-  transition:background .15s,color .15s;
-  white-space:nowrap;
-}
-.jeu-lb-pop-btn:hover{background:rgba(255,255,255,.18);color:#fff}
-.jeu-lb-pop-btn:active{opacity:.8}
-.jeu-lb-pop-btn--primary{background:rgba(255,255,255,.92);color:#0f172a}
-.jeu-lb-pop-btn--primary:hover{background:#fff;color:#0f172a}
+.jeu-lb-backdrop.lb-open{opacity:1;pointer-events:auto}
 
-/* ── Overlay résultat ─────────────────────────────────────────────────── */
+/* ── Popup centré ─────────────────────────────────────────────────────── */
+.jeu-lb-popup{
+  display:flex;flex-direction:column;align-items:center;gap:2rem;
+  transform:translateY(16px) scale(.94);
+  transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .25s ease;
+  opacity:0;
+}
+.lb-open .jeu-lb-popup{transform:none;opacity:1}
+.jeu-lb-popup-gem{line-height:0}
+.jeu-lb-popup-actions{display:flex;gap:.75rem}
+.jeu-lb-pop-btn{
+  padding:.65rem 1.5rem;
+  border:1px solid rgba(255,255,255,.18);border-radius:.55rem;
+  cursor:pointer;font-size:.88rem;font-weight:600;font-family:inherit;
+  background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);
+  transition:background .15s,color .15s,border-color .15s;white-space:nowrap;
+}
+.jeu-lb-pop-btn:hover{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.32)}
+.jeu-lb-pop-btn:active{opacity:.75}
+.jeu-lb-pop-btn--em{background:rgba(255,255,255,.9);color:#0f172a;border-color:transparent}
+.jeu-lb-pop-btn--em:hover{background:#fff;color:#0f172a}
+
+/* ── Overlay résultat (transitions CSS) ───────────────────────────────── */
 .jeu-lb-overlay{
-  position:fixed;inset:0;z-index:2000;
-  background:rgba(0,0,0,.7);
-  display:flex;align-items:center;justify-content:center;
-  padding:1rem;
+  position:fixed;inset:0;z-index:10002;
+  background:rgba(0,0,0,.78);
+  display:flex;align-items:center;justify-content:center;padding:1rem;
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease;
 }
-.jeu-lb-overlay[hidden]{display:none}
+.jeu-lb-overlay.lb-open{opacity:1;pointer-events:auto}
 .jeu-lb-box{
-  background:rgba(15,23,42,.97);
-  border:1px solid rgba(255,255,255,.08);
-  border-radius:1.4rem;
+  background:#0f172a;
+  border:1px solid rgba(255,255,255,.08);border-radius:1.25rem;
   padding:1.75rem 1.4rem 1.4rem;
-  width:min(340px,100%);
-  max-height:80vh;overflow-y:auto;
+  width:min(340px,100%);max-height:80vh;overflow-y:auto;
   display:flex;flex-direction:column;align-items:center;gap:.5rem;
-  box-shadow:0 12px 48px rgba(0,0,0,.7);
+  box-shadow:0 16px 56px rgba(0,0,0,.8);
+  transform:translateY(10px) scale(.97);
+  transition:transform .28s cubic-bezier(.22,1,.36,1);
 }
+.lb-open .jeu-lb-box{transform:none}
 .jeu-lb-result-list{width:100%;display:flex;flex-direction:column;gap:.35rem}
 .jeu-lb-reward{
-  display:flex;align-items:center;gap:.7rem;
-  padding:.6rem .75rem;
-  background:rgba(255,255,255,.04);
-  border-radius:.75rem;text-align:left;
+  display:flex;align-items:center;gap:.7rem;padding:.55rem .7rem;
+  background:rgba(255,255,255,.04);border-radius:.7rem;text-align:left;
 }
-.jeu-lb-reward-img{width:44px;height:44px;object-fit:cover;border-radius:.5rem;flex-shrink:0}
+.jeu-lb-reward-img{width:44px;height:44px;object-fit:cover;border-radius:.45rem;flex-shrink:0}
 .jeu-lb-reward-info{display:flex;flex-direction:column;gap:.15rem;min-width:0}
-.jeu-lb-rarity{font-size:.62rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.jeu-lb-rarity{font-size:.6rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
 .jeu-lb-name{font-size:.85rem;font-weight:600;color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jeu-lb-dup{font-size:.7rem;color:rgba(255,255,255,.32)}
+.jeu-lb-dup{font-size:.68rem;color:rgba(255,255,255,.3)}
 .jeu-lb-coins{font-size:1rem;font-weight:700;color:hsl(44,95%,65%)}
 .jeu-lb-err{color:#f87171;font-size:.85rem;text-align:center;padding:.5rem}
 .jeu-lb-close{
-  margin-top:.6rem;padding:.5rem 1.6rem;
-  border:none;border-radius:.65rem;
-  background:#6366f1;color:#fff;
+  margin-top:.5rem;padding:.55rem 1.8rem;
+  border:1px solid rgba(255,255,255,.18);border-radius:.55rem;
+  background:transparent;color:rgba(255,255,255,.75);
   cursor:pointer;font-size:.85rem;font-weight:600;font-family:inherit;
-  flex-shrink:0;
+  transition:background .15s,color .15s;
 }
-.jeu-lb-close:hover{background:#4f46e5}
+.jeu-lb-close:hover{background:rgba(255,255,255,.08);color:#fff}
 </style>
 
 <script nonce="<%= nonce %>">
 (function () {
-  var fab      = document.getElementById('jeu-lb-fab');
   var btn      = document.getElementById('jeu-lb-btn');
   var lbl      = document.getElementById('jeu-lb-label');
-  var popup    = document.getElementById('jeu-lb-popup');
-  var popSub   = document.getElementById('jeu-lb-popup-sub');
   var backdrop = document.getElementById('jeu-lb-backdrop');
   var btnOne   = document.getElementById('jeu-lb-open-one');
   var btnAll   = document.getElementById('jeu-lb-open-all');
@@ -939,11 +931,11 @@
   var RARITY   = { common:'#94a3b8', rare:'#60a5fa', epic:'#a78bfa', legendary:'#fbbf24', mythic:'#f87171' };
   var _count   = window.PENDING_LOOTBOXES || 0;
 
-  /* ── État ───────────────────────────────────────────────────────────── */
+  /* ── FAB ────────────────────────────────────────────────────────────── */
   function countLabel(n) {
     if (n <= 0) return 'Aucun coffre';
     if (n === 1) return '1\u00a0\u00e0 ouvrir';
-    if (n <= 9) return n + '\u00a0\u00e0 ouvrir';
+    if (n <= 9)  return n + '\u00a0\u00e0 ouvrir';
     if (n <= 99) return n + '\u00a0coffres\u00a0!';
     return '99+\u00a0coffres\u00a0!';
   }
@@ -969,36 +961,39 @@
       .catch(function() {});
   }
 
-  /* ── Pop-up ─────────────────────────────────────────────────────────── */
+  /* ── Popup (transitions CSS) ────────────────────────────────────────── */
   function openPopup() {
-    if (popSub) popSub.textContent = _count + '\u00a0coffre' + (_count > 1 ? 's' : '') + ' en attente';
     if (btnAll) btnAll.textContent = 'Tout\u00a0ouvrir\u00a0(' + _count + ')';
-    backdrop.removeAttribute('hidden');
+    backdrop.classList.add('lb-open');
   }
-
-  function closePopup() {
-    backdrop.setAttribute('hidden', '');
-  }
+  function closePopup() { backdrop.classList.remove('lb-open'); }
 
   btn.addEventListener('click', function(e) {
     e.stopPropagation();
     if (_count <= 0) return;
-    if (_count === 1) { btnOne.click(); return; }
-    backdrop.hasAttribute('hidden') ? openPopup() : closePopup();
+    if (_count === 1) { openOne(); return; }
+    backdrop.classList.contains('lb-open') ? closePopup() : openPopup();
   });
-  backdrop.addEventListener('click', function(e) {
-    if (e.target === backdrop) closePopup();
-  });
+  backdrop.addEventListener('click', function(e) { if (e.target === backdrop) closePopup(); });
+
+  /* ── Résultat (transitions CSS) ─────────────────────────────────────── */
+  function showResult(html) {
+    result.innerHTML = html || '<p class="jeu-lb-err">Aucun r\u00e9sultat.</p>';
+    overlay.classList.add('lb-open');
+  }
+  function hideResult() {
+    overlay.classList.remove('lb-open');
+    refreshCount();
+  }
+  closeBtn.addEventListener('click', hideResult);
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) hideResult(); });
 
   /* ── Fetch ──────────────────────────────────────────────────────────── */
   function doOpen() {
     var ctrl = new AbortController();
     var timer = setTimeout(function() { ctrl.abort(); }, 10000);
     return fetch('/lootbox/open', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{}',
-      signal: ctrl.signal
+      method:'POST', headers:{'Content-Type':'application/json'}, body:'{}', signal:ctrl.signal
     })
     .then(function(r) { clearTimeout(timer); return r.json(); })
     .catch(function(err) { clearTimeout(timer); throw err; });
@@ -1007,31 +1002,23 @@
   /* ── Rendu récompense ───────────────────────────────────────────────── */
   function rewardHtml(d) {
     if (!d.ok) return '';
-    if (d.isChoice) {
-      return '<div class="jeu-lb-reward"><div class="jeu-lb-reward-info"><span class="jeu-lb-name">Choix de r&eacute;compenses disponible</span></div></div>';
-    }
-    var rewards = d.rewards || [];
+    if (d.isChoice) return '<div class="jeu-lb-reward"><div class="jeu-lb-reward-info"><span class="jeu-lb-name">Choix disponible</span></div></div>';
     var html = '';
-    rewards.forEach(function(r) {
+    (d.rewards || []).forEach(function(r) {
       var c = RARITY[r.rarity] || '#94a3b8';
       var rar = r.rarity ? '<span class="jeu-lb-rarity" style="color:' + c + '">' + r.rarity + '</span>' : '';
       html += '<div class="jeu-lb-reward">';
-      if (r.isCoins) {
-        html += '<div class="jeu-lb-reward-info"><span class="jeu-lb-coins">+' + r.coins + '\u00a0pi\u00e8ces</span></div>';
-      } else if (r.isCharm) {
-        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.label || 'Charme') + '</span></div>';
-      } else if (r.isTheme) {
-        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.label || 'Th\u00e8me') + '</span></div>';
-      } else if (r.isJoker) {
-        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">Joker ' + (r.jokerType === 'charm' ? 'charme' : 'image') + '</span></div>';
-      } else if (r.isCard) {
-        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title || 'Carte') + '</span></div>';
-      } else if (r.isPersonnageCard) {
+      if (r.isCoins)             html += '<div class="jeu-lb-reward-info"><span class="jeu-lb-coins">+' + r.coins + '\u00a0pi\u00e8ces</span></div>';
+      else if (r.isCharm)        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.label||'Charme') + '</span></div>';
+      else if (r.isTheme)        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.label||'Th\u00e8me') + '</span></div>';
+      else if (r.isJoker)        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">Joker ' + (r.jokerType==='charm'?'charme':'image') + '</span></div>';
+      else if (r.isCard)         html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title||'Carte') + '</span></div>';
+      else if (r.isPersonnageCard) {
         if (r.thumb) html += '<img class="jeu-lb-reward-img" src="' + r.thumb + '" alt="">';
-        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title || 'Personnage') + '</span></div>';
+        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title||'Personnage') + '</span></div>';
       } else if (r.imageId) {
         if (r.thumb) html += '<img class="jeu-lb-reward-img" src="' + r.thumb + '" alt="">';
-        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title || 'Image') + '</span>';
+        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title||'Image') + '</span>';
         if (r.isDuplicate) html += '<span class="jeu-lb-dup">D\u00e9j\u00e0 poss\u00e9d\u00e9</span>';
         html += '</div>';
       }
@@ -1040,43 +1027,26 @@
     return html;
   }
 
-  /* ── Overlay résultat ───────────────────────────────────────────────── */
-  function showResult(html) {
-    result.innerHTML = html || '<p class="jeu-lb-err">Aucun r\u00e9sultat.</p>';
-    overlay.removeAttribute('hidden');
-  }
-
-  function hideResult() {
-    overlay.setAttribute('hidden', '');
-    refreshCount();
-  }
-
-  closeBtn.addEventListener('click', hideResult);
-  overlay.addEventListener('click', function(e) { if (e.target === overlay) hideResult(); });
-
   /* ── Ouvrir 1 ───────────────────────────────────────────────────────── */
-  btnOne.addEventListener('click', function() {
+  function openOne() {
     if (_count <= 0) return;
     closePopup();
     btn.disabled = true;
     doOpen()
       .then(function(d) {
         btn.disabled = false;
-        if (!d.ok) {
-          if (d.error === 'no_lootbox') { _count = 0; updateFab(); return; }
-          showResult('<p class="jeu-lb-err">Erreur serveur. R\u00e9essaie.</p>');
-          return;
-        }
+        if (!d.ok) { if (d.error==='no_lootbox') { _count=0; updateFab(); return; } showResult('<p class="jeu-lb-err">Erreur. R\u00e9essaie.</p>'); return; }
         _count = Math.max(0, _count - 1);
         updateFab();
         showResult(rewardHtml(d));
       })
       .catch(function(err) {
         btn.disabled = false;
-        var msg = (err && err.name === 'AbortError') ? 'D\u00e9lai d\u00e9pass\u00e9. R\u00e9essaie.' : 'Erreur r\u00e9seau. R\u00e9essaie.';
-        showResult('<p class="jeu-lb-err">' + msg + '</p>');
+        showResult('<p class="jeu-lb-err">' + (err&&err.name==='AbortError'?'D\u00e9lai d\u00e9pass\u00e9.':'Erreur r\u00e9seau.') + ' R\u00e9essaie.</p>');
       });
-  });
+  }
+
+  btnOne.addEventListener('click', openOne);
 
   /* ── Tout ouvrir ────────────────────────────────────────────────────── */
   btnAll.addEventListener('click', function() {
@@ -1084,16 +1054,11 @@
     closePopup();
     btn.disabled = true;
     var parts = [];
-
     (function next() {
-      if (_count <= 0) {
-        btn.disabled = false;
-        showResult(parts.join('') || '<p class="jeu-lb-err">Termin\u00e9.</p>');
-        return;
-      }
+      if (_count <= 0) { btn.disabled = false; showResult(parts.join('')||'<p class="jeu-lb-err">Termin\u00e9.</p>'); return; }
       doOpen()
         .then(function(d) {
-          if (!d.ok) { _count = 0; updateFab(); btn.disabled = false; showResult(parts.join('') || ''); return; }
+          if (!d.ok) { _count=0; updateFab(); btn.disabled=false; showResult(parts.join('')); return; }
           _count = Math.max(0, _count - 1);
           if (lbl) lbl.textContent = countLabel(_count);
           parts.push(rewardHtml(d));
@@ -1101,8 +1066,7 @@
         })
         .catch(function(err) {
           btn.disabled = false;
-          var msg = (err && err.name === 'AbortError') ? 'D\u00e9lai d\u00e9pass\u00e9.' : 'Erreur r\u00e9seau.';
-          parts.push('<p class="jeu-lb-err">' + msg + '</p>');
+          parts.push('<p class="jeu-lb-err">' + (err&&err.name==='AbortError'?'D\u00e9lai.':'Erreur r\u00e9seau.') + '</p>');
           showResult(parts.join(''));
         });
     })();
