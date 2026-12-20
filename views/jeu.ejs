@@ -786,9 +786,9 @@
 <div id="jeu-lb-fab" class="jeu-lb-fab">
   <button type="button" id="jeu-lb-btn" class="jeu-lb-btn" aria-label="Coffres">
     <span class="jeu-lb-gem-wrap">
-      <%- include('partials/boutique-gem', { type: _topTier, size: 64, gemId: 'fab' }) %>
+      <%- include('partials/boutique-gem', { type: _topTier, size: 128, gemId: 'fab' }) %>
     </span>
-    <span id="jeu-lb-badge" class="jeu-lb-badge" hidden>0</span>
+    <span id="jeu-lb-label" class="jeu-lb-label">Aucun coffre</span>
   </button>
 </div>
 
@@ -830,15 +830,12 @@
 .jeu-lb-btn:active{transform:scale(.92)}
 .jeu-lb-btn[disabled]{opacity:.38;pointer-events:none}
 .jeu-lb-gem-wrap{line-height:0;display:block}
-.jeu-lb-badge{
-  position:absolute;top:-5px;right:-8px;
-  min-width:20px;height:20px;padding:0 5px;
-  border-radius:10px;border:2px solid #0a0f1e;
-  background:#ef4444;color:#fff;
-  font-size:.65rem;font-weight:800;line-height:16px;
-  text-align:center;pointer-events:none;
+.jeu-lb-label{
+  display:block;font-size:.65rem;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;
+  color:rgba(255,255,255,.45);text-align:center;
+  line-height:1;margin-top:.25rem;white-space:nowrap;
 }
-.jeu-lb-badge[hidden]{display:none}
 
 /* ── Pop-up choix ─────────────────────────────────────────────────────── */
 .jeu-lb-backdrop{position:fixed;inset:0;z-index:1201;background:transparent}
@@ -921,7 +918,7 @@
 (function () {
   var fab      = document.getElementById('jeu-lb-fab');
   var btn      = document.getElementById('jeu-lb-btn');
-  var badge    = document.getElementById('jeu-lb-badge');
+  var lbl      = document.getElementById('jeu-lb-label');
   var popup    = document.getElementById('jeu-lb-popup');
   var popSub   = document.getElementById('jeu-lb-popup-sub');
   var backdrop = document.getElementById('jeu-lb-backdrop');
@@ -934,20 +931,23 @@
   var _count   = window.PENDING_LOOTBOXES || 0;
 
   /* ── État ───────────────────────────────────────────────────────────── */
+  function countLabel(n) {
+    if (n <= 0) return 'Aucun coffre';
+    if (n === 1) return '1\u00a0\u00e0 ouvrir';
+    if (n <= 9) return n + '\u00a0\u00e0 ouvrir';
+    if (n <= 99) return n + '\u00a0coffres\u00a0!';
+    return '99+\u00a0coffres\u00a0!';
+  }
+
   function updateFab() {
     btn.disabled = _count <= 0;
-    if (_count > 0) {
-      badge.textContent = _count > 99 ? '99+' : String(_count);
-      badge.removeAttribute('hidden');
-    } else {
-      badge.setAttribute('hidden', '');
-      closePopup();
-    }
-    var lbl = _count > 99 ? '99+' : String(_count);
+    if (lbl) lbl.textContent = countLabel(_count);
+    if (_count <= 0) closePopup();
+    var navLbl = _count > 99 ? '99+' : String(_count);
     ['nav-jeu-badge','nav-jeu-badge-mobile'].forEach(function(id) {
       var el = document.getElementById(id);
       if (!el) return;
-      if (_count > 0) { el.textContent = lbl; el.removeAttribute('hidden'); }
+      if (_count > 0) { el.textContent = navLbl; el.removeAttribute('hidden'); }
       else { el.setAttribute('hidden', ''); }
     });
   }
@@ -1084,7 +1084,7 @@
         .then(function(d) {
           if (!d.ok) { _count = 0; updateFab(); btn.disabled = false; showResult(parts.join('') || ''); return; }
           _count = Math.max(0, _count - 1);
-          if (badge) { badge.textContent = _count > 99 ? '99+' : String(_count); }
+          if (lbl) lbl.textContent = countLabel(_count);
           parts.push(rewardHtml(d));
           next();
         })
