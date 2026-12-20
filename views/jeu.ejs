@@ -792,16 +792,19 @@
   </button>
 </div>
 
-<%# ── Pop-up choix ── %>
-<div id="jeu-lb-popup" class="jeu-lb-popup" hidden role="dialog" aria-modal="true">
-  <p class="jeu-lb-popup-title">Ouvrir vos coffres</p>
-  <p id="jeu-lb-popup-sub" class="jeu-lb-popup-sub"></p>
-  <div class="jeu-lb-popup-actions">
-    <button id="jeu-lb-open-one" class="jeu-lb-pop-btn">Ouvrir&nbsp;1</button>
-    <button id="jeu-lb-open-all" class="jeu-lb-pop-btn jeu-lb-pop-btn--primary">Tout&nbsp;ouvrir</button>
+<%# ── Pop-up choix (overlay centré) ── %>
+<div id="jeu-lb-backdrop" class="jeu-lb-backdrop" hidden>
+  <div id="jeu-lb-popup" class="jeu-lb-popup" role="dialog" aria-modal="true">
+    <div class="jeu-lb-popup-gem">
+      <%- include('partials/boutique-gem', { type: _topTier, size: 100, gemId: 'pop' }) %>
+    </div>
+    <p id="jeu-lb-popup-sub" class="jeu-lb-popup-sub"></p>
+    <div class="jeu-lb-popup-actions">
+      <button id="jeu-lb-open-one" class="jeu-lb-pop-btn">Ouvrir&nbsp;1</button>
+      <button id="jeu-lb-open-all" class="jeu-lb-pop-btn jeu-lb-pop-btn--primary">Tout&nbsp;ouvrir</button>
+    </div>
   </div>
 </div>
-<div id="jeu-lb-backdrop" class="jeu-lb-backdrop" hidden></div>
 
 <%# ── Overlay résultat ── %>
 <div id="jeu-lb-overlay" class="jeu-lb-overlay" hidden>
@@ -837,40 +840,55 @@
   line-height:1;margin-top:.3rem;white-space:nowrap;
 }
 
-/* ── Pop-up choix ─────────────────────────────────────────────────────── */
-.jeu-lb-backdrop{position:fixed;inset:0;z-index:1201;background:transparent}
+/* ── Animation FAB quand coffres en attente ───────────────────────────── */
+@keyframes lb-float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-7px)}
+}
+.jeu-lb-btn--active .jeu-lb-gem-wrap{
+  animation:lb-float 2.6s ease-in-out infinite;
+}
+
+/* ── Backdrop + pop-up centré ─────────────────────────────────────────── */
+.jeu-lb-backdrop{
+  position:fixed;inset:0;z-index:1301;
+  background:rgba(0,0,0,.62);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;
+}
 .jeu-lb-backdrop[hidden]{display:none}
 .jeu-lb-popup{
-  position:fixed !important;bottom:calc(1.5rem + 80px) !important;right:1.5rem !important;left:auto !important;z-index:1302;
-  width:min(220px,calc(100vw - 3.5rem));
-  background:rgba(15,23,42,.95);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-  border:1px solid rgba(255,255,255,.09);
-  border-radius:1.1rem;
-  padding:1.1rem 1rem 1rem;
-  box-shadow:0 8px 32px rgba(0,0,0,.6);
-  display:flex;flex-direction:column;gap:.6rem;
-  transform-origin:bottom right;
-  animation:lb-popup-in .18s cubic-bezier(.22,1,.36,1) both;
+  display:flex;flex-direction:column;align-items:center;gap:1.4rem;
+  animation:lb-popup-in .22s cubic-bezier(.22,1,.36,1) both;
 }
-.jeu-lb-popup[hidden]{display:none}
 @keyframes lb-popup-in{
-  from{opacity:0;transform:scale(.88) translateY(8px)}
+  from{opacity:0;transform:scale(.9) translateY(12px)}
   to{opacity:1;transform:none}
 }
-.jeu-lb-popup-title{margin:0;font-size:.8rem;font-weight:700;color:rgba(255,255,255,.9);letter-spacing:.03em}
-.jeu-lb-popup-sub{margin:0;font-size:.72rem;color:rgba(255,255,255,.38)}
-.jeu-lb-popup-actions{display:flex;flex-direction:column;gap:.45rem}
-.jeu-lb-pop-btn{
-  padding:.5rem .9rem;border:none;border-radius:.65rem;
-  cursor:pointer;font-size:.82rem;font-weight:600;font-family:inherit;
-  background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);
-  transition:background .12s;text-align:center;
+.jeu-lb-popup-gem{line-height:0;filter:drop-shadow(0 0 28px rgba(100,116,255,.45))}
+.jeu-lb-popup-sub{
+  margin:0;font-size:.78rem;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:hsl(44,90%,62%);
 }
-.jeu-lb-pop-btn:hover{background:rgba(255,255,255,.13)}
-.jeu-lb-pop-btn:active{opacity:.8}
-.jeu-lb-pop-btn--primary{background:#6366f1;color:#fff}
-.jeu-lb-pop-btn--primary:hover{background:#4f46e5}
+.jeu-lb-popup-actions{
+  display:flex;gap:.8rem;
+}
+.jeu-lb-pop-btn{
+  padding:.6rem 1.5rem;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:2rem;
+  cursor:pointer;font-size:.88rem;font-weight:600;font-family:inherit;
+  background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:background .15s,border-color .15s,color .15s;
+  white-space:nowrap;
+}
+.jeu-lb-pop-btn:hover{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
+.jeu-lb-pop-btn:active{opacity:.75}
+.jeu-lb-pop-btn--primary{
+  background:#6366f1;border-color:#6366f1;color:#fff;
+}
+.jeu-lb-pop-btn--primary:hover{background:#4f46e5;border-color:#4f46e5}
 
 /* ── Overlay résultat ─────────────────────────────────────────────────── */
 .jeu-lb-overlay{
@@ -941,6 +959,7 @@
 
   function updateFab() {
     btn.disabled = _count <= 0;
+    btn.classList.toggle('jeu-lb-btn--active', _count > 0);
     if (lbl) lbl.textContent = countLabel(_count);
     if (_count <= 0) closePopup();
     var navLbl = _count > 99 ? '99+' : String(_count);
@@ -961,23 +980,23 @@
 
   /* ── Pop-up ─────────────────────────────────────────────────────────── */
   function openPopup() {
-    if (popSub) popSub.textContent = _count + ' coffre' + (_count > 1 ? 's' : '') + ' disponible' + (_count > 1 ? 's' : '');
+    if (popSub) popSub.textContent = _count + '\u00a0coffre' + (_count > 1 ? 's' : '') + ' en attente';
     if (btnAll) btnAll.textContent = 'Tout\u00a0ouvrir\u00a0(' + _count + ')';
-    popup.removeAttribute('hidden');
     backdrop.removeAttribute('hidden');
   }
 
   function closePopup() {
-    popup.setAttribute('hidden', '');
     backdrop.setAttribute('hidden', '');
   }
 
   btn.addEventListener('click', function(e) {
     e.stopPropagation();
     if (_count <= 0) return;
-    popup.hasAttribute('hidden') ? openPopup() : closePopup();
+    backdrop.hasAttribute('hidden') ? openPopup() : closePopup();
   });
-  backdrop.addEventListener('click', closePopup);
+  backdrop.addEventListener('click', function(e) {
+    if (e.target === backdrop) closePopup();
+  });
 
   /* ── Fetch ──────────────────────────────────────────────────────────── */
   function doOpen() {
