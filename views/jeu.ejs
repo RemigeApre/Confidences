@@ -896,18 +896,29 @@
   transition:transform .28s cubic-bezier(.22,1,.36,1);
 }
 .lb-open .jeu-lb-box{transform:none}
-.jeu-lb-result-list{width:100%;display:flex;flex-direction:column;gap:.35rem}
+.jeu-lb-result-list{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.6rem}
 .jeu-lb-reward{
-  display:flex;align-items:center;gap:.7rem;padding:.55rem .7rem;
-  background:rgba(255,255,255,.04);border-radius:.7rem;text-align:left;
+  display:flex;flex-direction:column;
+  border-radius:.7rem;overflow:hidden;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);
 }
-.jeu-lb-reward-img{width:44px;height:44px;object-fit:cover;border-radius:.45rem;flex-shrink:0}
-.jeu-lb-reward-info{display:flex;flex-direction:column;gap:.15rem;min-width:0}
-.jeu-lb-rarity{font-size:.6rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
-.jeu-lb-name{font-size:.85rem;font-weight:600;color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jeu-lb-dup{font-size:.68rem;color:rgba(255,255,255,.3)}
+.jeu-lb-reward-img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.jeu-lb-reward-ph{
+  width:100%;aspect-ratio:1/1;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.08));
+  font-size:2rem;
+}
+.jeu-lb-reward-body{padding:.4rem .5rem .5rem;display:flex;flex-direction:column;gap:.2rem}
+.jeu-lb-rarity{font-size:.58rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.jeu-lb-name{font-size:.75rem;font-weight:600;color:rgba(255,255,255,.85);line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.jeu-lb-dup{font-size:.62rem;color:rgba(255,255,255,.3)}
+/* Récompenses sans image : pleine largeur */
+.jeu-lb-reward--wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:.75rem;padding:.6rem .75rem}
+.jeu-lb-reward--wide .jeu-lb-reward-body{padding:0}
 .jeu-lb-coins{font-size:1rem;font-weight:700;color:hsl(44,95%,65%)}
-.jeu-lb-err{color:#f87171;font-size:.85rem;text-align:center;padding:.5rem}
+.jeu-lb-err{color:#f87171;font-size:.85rem;text-align:center;padding:.5rem;grid-column:1/-1}
 .jeu-lb-close{
   margin-top:.5rem;padding:.55rem 1.8rem;
   border:1px solid rgba(255,255,255,.18);border-radius:.55rem;
@@ -1002,29 +1013,46 @@
   /* ── Rendu récompense ───────────────────────────────────────────────── */
   function rewardHtml(d) {
     if (!d.ok) return '';
-    if (d.isChoice) return '<div class="jeu-lb-reward"><div class="jeu-lb-reward-info"><span class="jeu-lb-name">Choix disponible</span></div></div>';
+    if (d.isChoice) return card(false, null, 'wide', null, 'Choix disponible', null);
     var html = '';
     (d.rewards || []).forEach(function(r) {
       var c = RARITY[r.rarity] || '#94a3b8';
-      var rar = r.rarity ? '<span class="jeu-lb-rarity" style="color:' + c + '">' + r.rarity + '</span>' : '';
-      html += '<div class="jeu-lb-reward">';
-      if (r.isCoins)             html += '<div class="jeu-lb-reward-info"><span class="jeu-lb-coins">+' + r.coins + '\u00a0pi\u00e8ces</span></div>';
-      else if (r.isCharm)        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.label||'Charme') + '</span></div>';
-      else if (r.isTheme)        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.label||'Th\u00e8me') + '</span></div>';
-      else if (r.isJoker)        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">Joker ' + (r.jokerType==='charm'?'charme':'image') + '</span></div>';
-      else if (r.isCard)         html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title||'Carte') + '</span></div>';
-      else if (r.isPersonnageCard) {
-        if (r.thumb) html += '<img class="jeu-lb-reward-img" src="' + r.thumb + '" alt="">';
-        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title||'Personnage') + '</span></div>';
+      if (r.isCoins) {
+        html += card(false, null, 'wide', null, '+' + r.coins + '\u00a0pi\u00e8ces', null, true);
+      } else if (r.isCharm) {
+        html += card(false, null, 'wide', c, r.label || 'Charme', r.rarity);
+      } else if (r.isTheme) {
+        html += card(false, null, 'wide', c, r.label || 'Th\u00e8me', r.rarity);
+      } else if (r.isJoker) {
+        html += card(false, null, 'wide', c, 'Joker ' + (r.jokerType==='charm'?'charme':'image'), r.rarity);
+      } else if (r.isCard) {
+        html += card(false, r.thumb, null, c, r.title || 'Carte', r.rarity);
+      } else if (r.isPersonnageCard) {
+        html += card(false, r.thumb, null, c, r.title || 'Personnage', r.rarity);
       } else if (r.imageId) {
-        if (r.thumb) html += '<img class="jeu-lb-reward-img" src="' + r.thumb + '" alt="">';
-        html += '<div class="jeu-lb-reward-info">' + rar + '<span class="jeu-lb-name">' + (r.title||'Image') + '</span>';
-        if (r.isDuplicate) html += '<span class="jeu-lb-dup">D\u00e9j\u00e0 poss\u00e9d\u00e9</span>';
-        html += '</div>';
+        html += card(r.isDuplicate, r.thumb, null, c, r.title || 'Image', r.rarity);
       }
-      html += '</div>';
     });
     return html;
+  }
+
+  function card(isDup, thumb, wide, rarColor, name, rarity, isCoins) {
+    var cls = 'jeu-lb-reward' + (wide ? ' jeu-lb-reward--wide' : '');
+    var h = '<div class="' + cls + '">';
+    if (!wide) {
+      if (thumb) h += '<img class="jeu-lb-reward-img" src="' + thumb + '" alt="" loading="lazy">';
+      else       h += '<div class="jeu-lb-reward-ph">' + (isCoins ? '\uD83E\uDE99' : '\u2728') + '</div>';
+    }
+    h += '<div class="jeu-lb-reward-body">';
+    if (isCoins) {
+      h += '<span class="jeu-lb-coins">' + name + '</span>';
+    } else {
+      if (rarity) h += '<span class="jeu-lb-rarity" style="color:' + rarColor + '">' + rarity + '</span>';
+      h += '<span class="jeu-lb-name">' + name + '</span>';
+      if (isDup)  h += '<span class="jeu-lb-dup">D\u00e9j\u00e0 poss\u00e9d\u00e9</span>';
+    }
+    h += '</div></div>';
+    return h;
   }
 
   /* ── Ouvrir 1 ───────────────────────────────────────────────────────── */
