@@ -1392,7 +1392,7 @@ app.use("/coffre", buildCoffreRouter(config));
 app.use("/compte", buildAccountRouter(config));
 app.use("/couple", buildCoupleRouter(config));
 app.use("/nouvelles", buildNouvellesRouter(config));
-app.use("/protagonistes", buildProtagonistesRouter(config));
+app.use("/personnages", buildProtagonistesRouter(config));
 app.use("/races", buildRacesRouter(config));
 app.use("/parodies", buildParodiesRouter(config));
 app.use("/lootbox", buildLootboxRouter(config));

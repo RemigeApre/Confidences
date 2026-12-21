@@ -83,7 +83,7 @@ function buildProtagonistesRouter(config) {
   router.post("/new", requireAdmin, upload.single("character_image"), (req, res) => {
     const prenom = String(req.body.prenom || "").slice(0, 200).trim();
     const nom    = String(req.body.nom    || "").slice(0, 200).trim();
-    if (!prenom && !nom) return res.redirect("/protagonistes/new");
+    if (!prenom && !nom) return res.redirect("/personnages/new");
     const tags = (() => { const seen = new Set(); return String(req.body.tags || "").split(",").map(t => String(t).toLowerCase().trim().replace(/[\s_]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')).filter(t => { if(!t) return false; const k=t.replace(/-/g,''); if(seen.has(k)) return false; seen.add(k); return true; }); })();
     const parody = normalizeParody(String(req.body.parody || "").slice(0, 200));
     const subParody = normalizeParody(String(req.body.sub_parody || "").slice(0, 200));
@@ -105,7 +105,7 @@ function buildProtagonistesRouter(config) {
     const raceId = req.body.race_id ? Number(req.body.race_id) : null;
     const clanId = req.body.clan_id ? Number(req.body.clan_id) : null;
     if (raceId) setProtagonisteRace(id, raceId, clanId);
-    res.redirect(`/protagonistes/${id}`);
+    res.redirect(`/personnages/${id}`);
   });
 
   // API JSON : créer un·e protagoniste à la volée (depuis l'éditeur d'image)
@@ -122,7 +122,7 @@ function buildProtagonistesRouter(config) {
 
   router.get("/:id", (req, res) => {
     const protagoniste = db.getProtagoniste(req.params.id);
-    if (!protagoniste) return res.redirect("/protagonistes");
+    if (!protagoniste) return res.redirect("/personnages");
     const nouvelles = db.listNouvellesByProtagoniste(protagoniste.id)
       .filter(n => !req.user?.isAdmin ? (n.stage !== "brouillon" && !n.hidden) : true);
     const userId = req.user ? req.user.id : null;
@@ -140,7 +140,7 @@ function buildProtagonistesRouter(config) {
   router.get("/:id/edit", requireAdmin, (req, res) => {
     const id = Number(req.params.id);
     const protagoniste = db.getProtagoniste(id);
-    if (!protagoniste) return res.redirect("/protagonistes");
+    if (!protagoniste) return res.redirect("/personnages");
     const allTags = db.listAllSiteTags();
     const races = listRaces();
     const editLang = req.query.editLang === "en" ? "en" : "fr";
@@ -149,7 +149,7 @@ function buildProtagonistesRouter(config) {
   });
   router.post("/:id/update", requireAdmin, upload.single("character_image"), (req, res) => {
     const protagoniste = db.getProtagoniste(req.params.id);
-    if (!protagoniste) return res.redirect("/protagonistes");
+    if (!protagoniste) return res.redirect("/personnages");
 
     // Champs partagés FR/EN — toujours sauvegardés
     const tags = (() => { const seen = new Set(); return String(req.body.tags || "").split(",").map(t => String(t).toLowerCase().trim().replace(/[\s_]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')).filter(t => { if(!t) return false; const k=t.replace(/-/g,''); if(seen.has(k)) return false; seen.add(k); return true; }); })();
@@ -205,7 +205,7 @@ function buildProtagonistesRouter(config) {
         special: req.body.special || "", age: ageVal, orientation, origine,
       });
       setProtagonisteRace(protagoniste.id, raceId, clanId);
-      return res.redirect(`/protagonistes/${protagoniste.id}`);
+      return res.redirect(`/personnages/${protagoniste.id}`);
     }
 
     const prenom = String(req.body.prenom || "").slice(0, 200).trim();
@@ -220,7 +220,7 @@ function buildProtagonistesRouter(config) {
       special: req.body.special || "", age: ageVal, orientation, origine,
     });
     setProtagonisteRace(protagoniste.id, raceId, clanId);
-    res.redirect(`/protagonistes/${protagoniste.id}`);
+    res.redirect(`/personnages/${protagoniste.id}`);
   });
   router.post("/:id/delete", requireAdmin, (req, res) => {
     const protagoniste = db.getProtagoniste(req.params.id);
@@ -228,12 +228,12 @@ function buildProtagonistesRouter(config) {
       try { fs.unlinkSync(path.join(uploadsDir, path.basename(protagoniste.image_path))); } catch (_) {}
     }
     db.deleteProtagoniste(req.params.id);
-    res.redirect("/protagonistes");
+    res.redirect("/personnages");
   });
 
   router.post("/:id/gallery-upload", requireAdmin, galleryUpload.array("images", 50), (req, res) => {
     const protagoniste = db.getProtagoniste(req.params.id);
-    if (!protagoniste) return res.redirect("/protagonistes");
+    if (!protagoniste) return res.redirect("/personnages");
     const files = req.files || [];
     const parody    = normalizeParody(String(req.body.parody    || protagoniste.parody    || ""));
     const subParody = normalizeParody(String(req.body.sub_parody || protagoniste.sub_parody || ""));
@@ -252,7 +252,7 @@ function buildProtagonistesRouter(config) {
         protagonistIds: [protagoniste.id],
       });
     });
-    res.redirect(`/protagonistes/${protagoniste.id}`);
+    res.redirect(`/personnages/${protagoniste.id}`);
   });
 
   // ── Inclure dans une fiche parente ─────────────────────────────────────

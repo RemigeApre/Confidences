@@ -24,14 +24,14 @@
   var _vDescOeuvre = _isEn ? (_trans.description_oeuvre || '') : (protagoniste ? (protagoniste.description_oeuvre || '') : '');
 %>
 <main class="container wide">
-  <%- include('partials/top-nav', { config: config, navTitle: protagoniste ? protagoniste.name : 'Nouveau personnage', navBack: protagoniste ? '/protagonistes/' + protagoniste.id : '/protagonistes' }) %>
+  <%- include('partials/top-nav', { config: config, navTitle: protagoniste ? protagoniste.name : 'Nouveau personnage', navBack: protagoniste ? '/personnages/' + protagoniste.id : '/personnages' }) %>
 
   <% if (protagoniste) { %>
-  <form method="POST" action="/protagonistes/<%= protagoniste.id %>/delete" id="prot-delete-form"
+  <form method="POST" action="/personnages/<%= protagoniste.id %>/delete" id="prot-delete-form"
     onsubmit="return confirm('Supprimer ce personnage d\u00e9finitivement ?')"></form>
   <% } %>
 
-  <form method="POST" action="<%= protagoniste ? '/protagonistes/' + protagoniste.id + '/update' : '/protagonistes/new' %>"
+  <form method="POST" action="<%= protagoniste ? '/personnages/' + protagoniste.id + '/update' : '/personnages/new' %>"
     class="nv-form" id="prot-form" data-no-enter-submit enctype="multipart/form-data">
 
     <%# Toujours présents — valeurs gérées par JS pour le switch FR/EN sans rechargement %>
@@ -44,7 +44,7 @@
       <div class="prot-edit-sidebar-inner">
 
         <div class="prot-sb-back-wrap">
-          <a href="<%= protagoniste ? '/protagonistes/' + protagoniste.id : '/protagonistes' %>" class="prot-sb-back-btn">Retour</a>
+          <a href="<%= protagoniste ? '/personnages/' + protagoniste.id : '/personnages' %>" class="prot-sb-back-btn">Retour</a>
         </div>
 
         <%# Genre %>
@@ -296,7 +296,7 @@
       <% } %>
       <div class="prot-save-row">
         <% if (protagoniste) { %>
-        <%- include('partials/lang-toggle', { editLang: locals.editLang || 'fr', editUrl: '/protagonistes/' + protagoniste.id + '/edit' }) %>
+        <%- include('partials/lang-toggle', { editLang: locals.editLang || 'fr', editUrl: '/personnages/' + protagoniste.id + '/edit' }) %>
         <% } %>
         <button type="submit" class="wf-save-btn">Enregistrer</button>
       </div>
@@ -520,7 +520,7 @@
       if (!parentId) return;
       var inp = row.querySelector('.prot-evo-inp');
       var sheetName = (name || (inp ? inp.value.trim() : '')) || 'Évolution';
-      fetch('/protagonistes/' + parentId + '/evo-sheet/create', {
+      fetch('/personnages/' + parentId + '/evo-sheet/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: sheetName }),
@@ -567,7 +567,7 @@
       var enBtn = document.getElementById('evo-sd-btn-en');
       if (frBtn) { frBtn.classList.add('active'); }
       if (enBtn) { enBtn.classList.remove('active'); }
-      fetch('/protagonistes/' + parentId + '/evo-sheet/' + childId)
+      fetch('/personnages/' + parentId + '/evo-sheet/' + childId)
       .then(function(r){ return r.json(); })
       .then(function(d) {
         if (!d.ok) { alert('Erreur chargement'); return; }
@@ -742,7 +742,7 @@
         evoSdSaveBtn.disabled = true;
         if (evoSdStatus) evoSdStatus.textContent = '…';
 
-        fetch('/protagonistes/' + _evoSheetParentId + '/evo-sheet/' + _evoSheetChildId + '/save', {
+        fetch('/personnages/' + _evoSheetParentId + '/evo-sheet/' + _evoSheetChildId + '/save', {
           method: 'POST',
           body: fd,
         })
@@ -979,7 +979,7 @@
         updateSelectColor(raceSelect);
         var raceId=raceSelect.value;
         if(!raceId){clanGroup.style.display='none';clanSelect.innerHTML='<option value="">Clan</option>';return;}
-        fetch('/protagonistes/api/races/'+raceId+'/clans').then(function(r){return r.json();}).then(function(data){
+        fetch('/personnages/api/races/'+raceId+'/clans').then(function(r){return r.json();}).then(function(data){
           var clans=data.clans||[];while(clanSelect.options.length>0)clanSelect.remove(0);
           var def=document.createElement('option');def.value='';def.textContent='Clan';clanSelect.appendChild(def);
           clans.forEach(function(c){var opt=document.createElement('option');opt.value=c.id;opt.textContent=c.name;clanSelect.appendChild(opt);});
@@ -1134,7 +1134,7 @@
     searchInp.value = '';
     resultsEl.innerHTML = '';
     if (!_allProts) {
-      fetch('/protagonistes/list-all')
+      fetch('/personnages/list-all')
         .then(function(r) { return r.json(); })
         .then(function(d) {
           _allProts = (d.list || []).filter(function(p) { return p.id !== currentId; });
@@ -1182,14 +1182,14 @@
       row.appendChild(name);
       row.addEventListener('click', function() {
         if (!confirm('Inclure "' + document.title.replace('Modifier : ','') + '" dans la fiche de "' + p.name + '" ?')) return;
-        fetch('/protagonistes/' + currentId + '/include', {
+        fetch('/personnages/' + currentId + '/include', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ parent_id: p.id })
         })
         .then(function(r) { return r.json(); })
         .then(function(d) {
-          if (d.ok) { location.href = '/protagonistes/' + p.id + '/edit'; }
+          if (d.ok) { location.href = '/personnages/' + p.id + '/edit'; }
           else { alert(d.error || 'Erreur'); }
         });
       });
@@ -1208,7 +1208,7 @@
   if (!btn) return;
   btn.addEventListener('click', function() {
     if (!confirm('Sortir ce personnage de son arborescence et lui donner son indépendance ?')) return;
-    fetch('/protagonistes/<%- protagoniste.id %>/detach', { method: 'POST' })
+    fetch('/personnages/<%- protagoniste.id %>/detach', { method: 'POST' })
       .then(function(r) { return r.json(); })
       .then(function(d) {
         if (d.ok) { location.reload(); }

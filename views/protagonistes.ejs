@@ -36,12 +36,20 @@
           </div>
         </div>
 
-        <%# ── Nature : tristate chips ── %>
-        <div class="prot-sf-section" id="prot-nature-filter">
-          <button type="button" class="prot-sf-chip prot-sf-chip--tip" data-nature="humain" data-state="0" data-fr="Humanoïde" data-en="Humanoid" data-tooltip="Être ayant le physique d'un être humain et pouvant être confondu avec">Humanoïde</button>
-          <button type="button" class="prot-sf-chip prot-sf-chip--tip" data-nature="monstre" data-state="0" data-fr="Monstre" data-en="Monster" data-tooltip="Créatures surréalistes">Monstre</button>
-          <button type="button" class="prot-sf-chip prot-sf-chip--tip" data-nature="animal" data-state="0" data-fr="Animal" data-en="Animal" data-tooltip="Bêtes existant réellement autre que les humains">Animal</button>
-          <button type="button" class="prot-sf-chip prot-sf-chip--tip" data-nature="autre" data-state="0" data-fr="Autre" data-en="Other" data-tooltip="Tout le reste ne rentrant pas dans les catégories précédentes">Autre</button>
+        <%# ── Nature : dropdown multi-select ── %>
+        <div class="prot-sf-section prot-sf-section--nature">
+          <div class="prot-sf-dropdown" id="prot-nature-dropdown">
+            <button type="button" class="prot-sf-dropdown-btn" id="prot-nature-btn" aria-haspopup="true" aria-expanded="false">
+              <span id="prot-nature-label">Nature</span>
+              <svg class="prot-sf-dropdown-chevron" viewBox="0 0 10 6" width="10" height="6"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+            </button>
+            <div class="prot-sf-dropdown-panel" id="prot-nature-panel" hidden>
+              <label class="prot-sf-dropdown-opt"><input type="checkbox" class="prot-sf-dropdown-cb" value="humain" /> Humano&iuml;de</label>
+              <label class="prot-sf-dropdown-opt"><input type="checkbox" class="prot-sf-dropdown-cb" value="monstre" /> Monstre</label>
+              <label class="prot-sf-dropdown-opt"><input type="checkbox" class="prot-sf-dropdown-cb" value="animal" /> Animal</label>
+              <label class="prot-sf-dropdown-opt"><input type="checkbox" class="prot-sf-dropdown-cb" value="autre" /> Autre</label>
+            </div>
+          </div>
         </div>
 
         <% if (races && races.length) { %>
@@ -95,7 +103,7 @@
     <div class="prot-grid" id="prot-grid">
       <% protagonistes.forEach(function(p) { %>
         <% var _pSpecial = p.special || ''; %>
-        <a href="/protagonistes/<%= p.id %>" class="prot-card"
+        <a href="/personnages/<%= p.id %>" class="prot-card"
           data-gender="<%= p.gender || '' %>"
           data-nature="<%= p.nature || '' %>"
           data-parody="<%= p.parody || '' %>"
@@ -151,7 +159,7 @@
           </div>
 
           <% if (currentUser && currentUser.isAdmin) { %>
-            <a href="/protagonistes/<%= p.id %>/edit" class="prot-edit-btn" data-edit-link>&#9998;</a>
+            <a href="/personnages/<%= p.id %>/edit" class="prot-edit-btn" data-edit-link>&#9998;</a>
             <% if (_dEn) { %><span class="prot-en-badge">EN</span><% } %>
           <% } %>
         </a>
@@ -161,7 +169,7 @@
   <% } %>
 
   <% if (currentUser && currentUser.isAdmin) { %>
-    <a href="/protagonistes/new" class="wiki-fab-add" title="Nouveau personnage">+</a>
+    <a href="/personnages/new" class="wiki-fab-add" title="Nouveau personnage">+</a>
   <% } %>
 </main>
 
@@ -260,12 +268,54 @@
     function(s) { genderState = s; }
   );
 
-  // Nature
-  wireTristateGroup(
-    document.getElementById('prot-nature-filter'), 'nature',
-    function() { return natureState; },
-    function(s) { natureState = s; syncRaceChipsToNature(); }
-  );
+  // Nature — dropdown multi-select
+  (function() {
+    var btn   = document.getElementById('prot-nature-btn');
+    var panel = document.getElementById('prot-nature-panel');
+    if (!btn || !panel) return;
+    var cbs = Array.from(panel.querySelectorAll('.prot-sf-dropdown-cb'));
+    var LABELS = { humain: 'Humano\xefde', monstre: 'Monstre', animal: 'Animal', autre: 'Autre' };
+
+    function updateLabel() {
+      var sel = cbs.filter(function(c) { return c.checked; }).map(function(c) { return LABELS[c.value] || c.value; });
+      var labelEl = document.getElementById('prot-nature-label');
+      if (labelEl) labelEl.textContent = sel.length ? sel.join(', ') : 'Nature';
+      btn.classList.toggle('prot-sf-dropdown-btn--active', sel.length > 0);
+    }
+
+    // Restore saved state
+    cbs.forEach(function(cb) {
+      if ((natureState[cb.value] || 0) === 1) cb.checked = true;
+    });
+    updateLabel();
+
+    // Toggle panel
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var open = !panel.hidden;
+      panel.hidden = open;
+      btn.setAttribute('aria-expanded', String(!open));
+    });
+
+    // Close on outside click
+    document.addEventListener('click', function(e) {
+      if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) {
+        panel.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Checkbox changes
+    cbs.forEach(function(cb) {
+      cb.addEventListener('change', function() {
+        natureState[cb.value] = cb.checked ? 1 : 0;
+        updateLabel();
+        syncRaceChipsToNature();
+        saveFilters();
+        applyFilters();
+      });
+    });
+  })();
 
   // Race
   wireTristateGroup(
