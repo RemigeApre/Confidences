@@ -14,17 +14,7 @@ const { requireUser } = require("../auth");
 const { filterOff } = require("../specialContent");
 const { thumbUrl } = require("../thumbs");
 
-const WIKI_CATEGORIES = [
-  { key: "objets",      label: "Objets",      hue:  26 },
-  { key: "tenues",      label: "Tenues",      hue: 168 },
-  { key: "position",    label: "Positions",   hue: 318 },
-  { key: "lieux",       label: "Lieux",       hue: 108 },
-  { key: "jeu_de_role", label: "Scénarios",   hue:  52 },
-  { key: "pratique",    label: "Pratiques",   hue: 358 },
-  { key: "partenaires", label: "Partenaires", hue: 212 },
-  { key: "fantasmes",   label: "Fantasmes",   hue: 280 },
-  { key: "autre",       label: "Autre",       hue: 220 },
-];
+const { GALLERY_CATEGORIES: WIKI_CATEGORIES } = require("../config/categories");
 
 // Blocs disponibles pour l'accueil configurable
 const BLOCK_DEFS = [

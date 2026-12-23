@@ -207,8 +207,10 @@ function computeAssetVersion(dir) {
   }
 }
 const ASSET_VERSION = computeAssetVersion(path.join(__dirname, "..", "public"));
+const PAGE_HUES = require("./config/page-hues");
 app.use((req, res, next) => {
   res.locals.assetVersion = ASSET_VERSION;
+  res.locals.pageHues = PAGE_HUES;
   next();
 });
 

@@ -6,6 +6,7 @@ const { listBdBooks, getBdBook, insertBdBook, updateBdBook, deleteBdBook, reactB
 const { requireUser, requireUserOrForeign, requireUserJson, requireAdmin } = require("../auth");
 const { generateThumb, deleteThumb } = require("../thumbs");
 const { filterOff, isOffForUser } = require("../specialContent");
+const { normalizeTag, tagKey, parseTags } = require("../config/tags");
 
 const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "bd");
 fs.mkdirSync(uploadsDir, { recursive: true });
@@ -25,21 +26,6 @@ const upload = multer({
     cb(null, Object.prototype.hasOwnProperty.call(ALLOWED_EXT, file.mimetype));
   },
 });
-
-function normalizeTag(t) {
-  return String(t).toLowerCase().trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-}
-function tagKey(t) { return normalizeTag(t).replace(/-/g, ''); }
-function parseTags(raw) {
-  const seen = new Set();
-  return String(raw || "").split(/[,;]+/).map(normalizeTag).filter((t) => {
-    if (!t) return false;
-    const k = tagKey(t);
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-}
 
 // Fusionne une case à cocher tag avec les tags libres, sans doublon.
 function applyTagCheckbox(tags, tagName, checked) {

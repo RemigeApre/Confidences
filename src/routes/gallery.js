@@ -56,20 +56,11 @@ const { requireUser, requireUserJson, requireAdmin } = require("../auth");
 const { generateThumb, deleteThumb } = require("../thumbs");
 const { filterOff, specialTagOf, isOffForUser } = require("../specialContent");
 const { sanitizeUploadsMiddleware } = require("../strip-exif");
+const { GALLERY_CATEGORIES, GALLERY_CAT_MAP } = require("../config/categories");
+const { normalizeTag, tagKey, parseTags } = require("../config/tags");
 
-const CATEGORIES = [
-  { key: "position",    label: "Positions",   hue: 270 },
-  { key: "lieux",       label: "Lieux",       hue: 140 },
-  { key: "partenaires", label: "Partenaires", hue: 210 },
-  { key: "jeu_de_role", label: "Scénarios",   hue:  38 },
-  { key: "tenues",      label: "Tenues",      hue: 175 },
-  { key: "objets",      label: "Objets",      hue:  28 },
-  { key: "pratique",    label: "Pratiques",   hue:   5 },
-  { key: "fantasmes",   label: "Fantasmes",   hue: 330 },
-  { key: "autre",       label: "Autre",       hue: 220 },
-];
-const CAT_MAP = {};
-CATEGORIES.forEach((c) => { CAT_MAP[c.key] = c; });
+const CATEGORIES = GALLERY_CATEGORIES;
+const CAT_MAP    = GALLERY_CAT_MAP;
 
 const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "gallery");
 fs.mkdirSync(uploadsDir, { recursive: true });
@@ -95,21 +86,6 @@ function findImageBySrc(src, galleryImages) {
   return galleryImages.find(function(g) {
     return g.imagePaths && g.imagePaths.indexOf(src) !== -1;
   }) || null;
-}
-
-function normalizeTag(t) {
-  return String(t).toLowerCase().trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-}
-function tagKey(t) { return normalizeTag(t).replace(/-/g, ''); }
-function parseTags(raw) {
-  const seen = new Set();
-  return String(raw || "").split(/[,;]+/).map(normalizeTag).filter((t) => {
-    if (!t) return false;
-    const k = tagKey(t);
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
 }
 
 // La catégorie est optionnelle pour une image de galerie (contrairement au

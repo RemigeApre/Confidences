@@ -6,6 +6,7 @@ const { requireUser, requireUserOrForeign, requireUserJson, requireAdmin } = req
 const db = require("../db");
 const { getUserReaction, setUserReaction, normalizeParody } = db;
 const { generateThumb, deleteThumb } = require("../thumbs");
+const { normalizeTag, tagKey, parseTags } = require("../config/tags");
 
 const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "histoires");
 fs.mkdirSync(uploadsDir, { recursive: true });
@@ -46,21 +47,6 @@ function isVisible(n, user) {
   if (n.stage === "brouillon") return false;
   if (n.hidden) return false;
   return true;
-}
-
-function normalizeTag(t) {
-  return String(t).toLowerCase().trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-}
-function tagKey(t) { return normalizeTag(t).replace(/-/g, ''); }
-function parseTags(raw) {
-  const seen = new Set();
-  return String(raw || "").split(/[,;]+/).map(normalizeTag).filter((t) => {
-    if (!t) return false;
-    const k = tagKey(t);
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
 }
 
 function parseNouvelle(n) {
