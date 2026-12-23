@@ -5134,6 +5134,7 @@ try { db.exec("ALTER TABLE nouvelles ADD COLUMN serie_order INTEGER NOT NULL DEF
 try { db.exec("ALTER TABLE custom_quizzes ADD COLUMN status TEXT NOT NULL DEFAULT 'draft'"); } catch (_) {}
 try { db.exec("ALTER TABLE nouvelles ADD COLUMN stage TEXT NOT NULL DEFAULT 'stade_1'"); } catch (_) {}
 try { db.exec("ALTER TABLE nouvelles ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+try { db.exec("ALTER TABLE nouvelles ADD COLUMN cover_path TEXT NOT NULL DEFAULT ''"); } catch (_) {}
 try { db.exec("ALTER TABLE nouvelles ADD COLUMN protagoniste_ids TEXT NOT NULL DEFAULT '[]'"); } catch (_) {}
 try { db.exec("ALTER TABLE nouvelles ADD COLUMN parody TEXT NOT NULL DEFAULT ''"); } catch (_) {}
 try { db.exec("ALTER TABLE nouvelles ADD COLUMN sub_parody TEXT NOT NULL DEFAULT ''"); } catch (_) {}
@@ -8935,16 +8936,22 @@ function listNouvelles() {
 function getNouvelleById(id) {
   return db.prepare(`SELECT * FROM nouvelles WHERE id=?`).get(id);
 }
-function createNouvelle({ title, content, summary, tags, category, author, parody, subParody, featured, serie_id, serie_order, stage, hidden, protagoniste_ids }) {
+function createNouvelle({ title, content, summary, tags, category, author, parody, subParody, featured, serie_id, serie_order, stage, hidden, protagoniste_ids, cover_path }) {
   const wordCount = content ? content.trim().split(/\s+/).filter(Boolean).length : 0;
-  const r = db.prepare(`INSERT INTO nouvelles (title, content, summary, tags, category, author, parody, sub_parody, featured, word_count, serie_id, serie_order, stage, hidden, protagoniste_ids) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(title || '', content || '', summary || '', JSON.stringify(tags || []), category || '', author || '', parody || '', subParody || '', featured ? 1 : 0, wordCount, serie_id || null, serie_order || 0, stage || 'brouillon', hidden ? 1 : 0, JSON.stringify(protagoniste_ids || []));
+  const r = db.prepare(`INSERT INTO nouvelles (title, content, summary, tags, category, author, parody, sub_parody, featured, word_count, serie_id, serie_order, stage, hidden, protagoniste_ids, cover_path) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(title || '', content || '', summary || '', JSON.stringify(tags || []), category || '', author || '', parody || '', subParody || '', featured ? 1 : 0, wordCount, serie_id || null, serie_order || 0, stage || 'brouillon', hidden ? 1 : 0, JSON.stringify(protagoniste_ids || []), cover_path || '');
   return r.lastInsertRowid;
 }
-function updateNouvelle(id, { title, content, summary, tags, category, author, parody, subParody, featured, serie_id, serie_order, stage, hidden, protagoniste_ids }) {
+function updateNouvelle(id, { title, content, summary, tags, category, author, parody, subParody, featured, serie_id, serie_order, stage, hidden, protagoniste_ids, cover_path }) {
   const wordCount = content ? content.trim().split(/\s+/).filter(Boolean).length : 0;
-  db.prepare(`UPDATE nouvelles SET title=?, content=?, summary=?, tags=?, category=?, author=?, parody=?, sub_parody=?, featured=?, word_count=?, serie_id=?, serie_order=?, stage=?, hidden=?, protagoniste_ids=?, updated_at=unixepoch() WHERE id=?`)
-    .run(title || '', content || '', summary || '', JSON.stringify(tags || []), category || '', author || '', parody || '', subParody || '', featured ? 1 : 0, wordCount, serie_id || null, serie_order || 0, stage || 'brouillon', hidden ? 1 : 0, JSON.stringify(protagoniste_ids || []), id);
+  const args = [title || '', content || '', summary || '', JSON.stringify(tags || []), category || '', author || '', parody || '', subParody || '', featured ? 1 : 0, wordCount, serie_id || null, serie_order || 0, stage || 'brouillon', hidden ? 1 : 0, JSON.stringify(protagoniste_ids || [])];
+  if (cover_path !== undefined) {
+    db.prepare(`UPDATE nouvelles SET title=?, content=?, summary=?, tags=?, category=?, author=?, parody=?, sub_parody=?, featured=?, word_count=?, serie_id=?, serie_order=?, stage=?, hidden=?, protagoniste_ids=?, cover_path=?, updated_at=unixepoch() WHERE id=?`)
+      .run(...args, cover_path || '', id);
+  } else {
+    db.prepare(`UPDATE nouvelles SET title=?, content=?, summary=?, tags=?, category=?, author=?, parody=?, sub_parody=?, featured=?, word_count=?, serie_id=?, serie_order=?, stage=?, hidden=?, protagoniste_ids=?, updated_at=unixepoch() WHERE id=?`)
+      .run(...args, id);
+  }
 }
 function deleteNouvelle(id) {
   db.prepare(`DELETE FROM nouvelles WHERE id=?`).run(id);

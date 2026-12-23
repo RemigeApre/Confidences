@@ -1,7 +1,27 @@
+const path    = require("path");
+const fs      = require("fs");
 const express = require("express");
+const multer  = require("multer");
 const { requireUser, requireUserOrForeign, requireUserJson, requireAdmin } = require("../auth");
 const db = require("../db");
 const { getUserReaction, setUserReaction, normalizeParody } = db;
+const { generateThumb, deleteThumb } = require("../thumbs");
+
+const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "histoires");
+fs.mkdirSync(uploadsDir, { recursive: true });
+
+const ALLOWED_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" };
+const coverUpload = multer({
+  storage: multer.diskStorage({
+    destination: uploadsDir,
+    filename(req, file, cb) {
+      const ext = ALLOWED_EXT[file.mimetype] || "";
+      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+    },
+  }),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter(req, file, cb) { cb(null, Object.prototype.hasOwnProperty.call(ALLOWED_EXT, file.mimetype)); },
+});
 
 const CATEGORIES = [
   { key: "romance",    label: "Romance",     hue: 340 },
@@ -135,11 +155,12 @@ function buildNouvellesRouter(config) {
     const preSerieId   = req.query.serie ? Number(req.query.serie) : null;
     res.render("nouvelles-form", { config, nouvelle: null, series, allTags, protagonistes, preSerieId, allParodies: db.listAllParodies(), categories: CATEGORIES, stages: STAGES, groups: db.getTagsGroupedByCategory() });
   });
-  router.post("/new", requireAdmin, express.urlencoded({ extended: false }), (req, res) => {
+  router.post("/new", requireAdmin, coverUpload.single("cover_file"), (req, res) => {
     const title = String(req.body.title || "").slice(0, 300).trim();
     if (!title) return res.redirect("/histoires/new");
     const serieId         = req.body.serie_id ? Number(req.body.serie_id) : null;
     const protagonisteIds = [].concat(req.body.protagoniste_ids || []).map(Number).filter(Boolean);
+    const cover_path      = req.file ? `/uploads/histoires/${req.file.filename}` : '';
     const id = db.createNouvelle({
       title,
       content:          String(req.body.content  || ""),
@@ -155,7 +176,9 @@ function buildNouvellesRouter(config) {
       stage:            String(req.body.stage || "brouillon"),
       hidden:           req.body.hidden === "1" ? 1 : 0,
       protagoniste_ids: protagonisteIds,
+      cover_path,
     });
+    if (cover_path) try { generateThumb(cover_path); } catch (_) {}
     if (serieId) return res.redirect(`/histoires/series/${serieId}`);
     res.redirect(`/histoires/${id}`);
   });
@@ -215,7 +238,7 @@ function buildNouvellesRouter(config) {
     const translations = editLang === "en" ? db.getTranslationsForEntity("nouvelle", id, "en") : {};
     res.render("nouvelles-form", { config, nouvelle, series, allTags, protagonistes, preSerieId: null, allParodies: db.listAllParodies(), categories: CATEGORIES, stages: STAGES, editLang, translations, groups: db.getTagsGroupedByCategory() });
   });
-  router.post("/:id/update", requireAdmin, express.urlencoded({ extended: false }), (req, res) => {
+  router.post("/:id/update", requireAdmin, coverUpload.single("cover_file"), (req, res) => {
     const nouvelle = db.getNouvelleById(req.params.id);
     if (!nouvelle) return res.redirect("/histoires");
 
@@ -229,6 +252,18 @@ function buildNouvellesRouter(config) {
     const serieId         = req.body.serie_id ? Number(req.body.serie_id) : null;
     const protagonisteIds = [].concat(req.body.protagoniste_ids || []).map(Number).filter(Boolean);
     const title           = String(req.body.title || "").slice(0, 300).trim();
+
+    let cover_path;
+    if (req.file) {
+      // Nouvelle couverture : supprimer l'ancienne si elle existe
+      if (nouvelle.cover_path) { try { deleteThumb(nouvelle.cover_path); fs.unlinkSync(path.join(uploadsDir, path.basename(nouvelle.cover_path))); } catch (_) {} }
+      cover_path = `/uploads/histoires/${req.file.filename}`;
+      try { generateThumb(cover_path); } catch (_) {}
+    } else if (req.body.cover_remove === "1" && nouvelle.cover_path) {
+      try { deleteThumb(nouvelle.cover_path); fs.unlinkSync(path.join(uploadsDir, path.basename(nouvelle.cover_path))); } catch (_) {}
+      cover_path = '';
+    }
+
     db.updateNouvelle(nouvelle.id, {
       title:            title || nouvelle.title,
       content:          String(req.body.content  || ""),
@@ -244,6 +279,7 @@ function buildNouvellesRouter(config) {
       stage:            String(req.body.stage || "brouillon"),
       hidden:           req.body.hidden === "1" ? 1 : 0,
       protagoniste_ids: protagonisteIds,
+      cover_path,
     });
     res.redirect(`/histoires/${nouvelle.id}`);
   });

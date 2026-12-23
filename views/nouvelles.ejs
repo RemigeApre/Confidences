@@ -71,50 +71,61 @@
 
     <% if (series && series.length) { %>
     <section class="nv-strip">
-      <h2 class="nv-strip-title nv-strip-title--center">Séries</h2>
-      <div class="nv-serie-cards">
-        <% series.forEach(function(s) { %>
-          <a href="/histoires/series/<%= s.id %>" class="nv-serie-card">
-            <div class="nv-serie-card-title"><%= s.title %></div>
-            <div class="nv-serie-card-meta">
-              <%= s.chapter_count %> chapitre<%= s.chapter_count !== 1 ? 's' : '' %>
-              · ~<%= Math.max(1, Math.round((s.total_words || 0) / 200)) %> min
-            </div>
-            <% if (s.description) { %><div class="nv-serie-card-desc"><%= s.description %></div><% } %>
-          </a>
-        <% }) %>
+      <h2 class="nv-strip-title">Séries</h2>
+      <div class="wiki-chapter-strip-wrap">
+        <div class="nv-serie-cards nv-scroll-row">
+          <% series.forEach(function(s) { %>
+            <a href="/histoires/series/<%= s.id %>" class="nv-serie-card">
+              <div class="nv-serie-card-title"><%= s.title %></div>
+              <div class="nv-serie-card-meta">
+                <%= s.chapter_count %> chapitre<%= s.chapter_count !== 1 ? 's' : '' %>
+              </div>
+              <% if (s.description) { %><div class="nv-serie-card-desc"><%= s.description %></div><% } %>
+            </a>
+          <% }) %>
+        </div>
+        <div class="wiki-strip-fade" aria-hidden="true"></div>
       </div>
     </section>
     <% } %>
 
     <% if (recent && recent.length) { %>
     <section class="nv-strip" id="nv-section-recent">
-      <h2 class="nv-strip-title nv-strip-title--center">Nouveautés</h2>
-      <div class="nv-cards" id="nv-cards-recent">
-        <% recent.forEach(function(n) { %>
-          <%- include('partials/nouvelle-card', { n: n, categories: categories }) %>
-        <% }) %>
+      <h2 class="nv-strip-title">Nouveautés</h2>
+      <div class="wiki-chapter-strip-wrap">
+        <div class="nv-cards" id="nv-cards-recent">
+          <% recent.forEach(function(n) { %>
+            <%- include('partials/nouvelle-card', { n: n, categories: categories }) %>
+          <% }) %>
+        </div>
+        <div class="wiki-strip-fade" aria-hidden="true"></div>
       </div>
     </section>
     <% } %>
 
     <% if (featured.length) { %>
     <section class="nv-strip" id="nv-section-featured">
-      <h2 class="nv-strip-title nv-strip-title--center">Recommandations</h2>
-      <div class="nv-cards" id="nv-cards-featured">
-        <% featured.forEach(function(n) { %>
-          <%- include('partials/nouvelle-card', { n: n, categories: categories }) %>
-        <% }) %>
+      <h2 class="nv-strip-title">Recommandations</h2>
+      <div class="wiki-chapter-strip-wrap">
+        <div class="nv-cards" id="nv-cards-featured">
+          <% featured.forEach(function(n) { %>
+            <%- include('partials/nouvelle-card', { n: n, categories: categories }) %>
+          <% }) %>
+        </div>
+        <div class="wiki-strip-fade" aria-hidden="true"></div>
       </div>
     </section>
     <% } %>
 
     <section class="nv-strip" id="nv-section-all">
-      <h2 class="nv-strip-title nv-strip-title--center">Toutes les histoires</h2>
-      <div class="nv-cards" id="nv-cards-all">
-        <% standalone.forEach(function(n) { %>
-          <%- include('partials/nouvelle-card', { n: n, categories: categories }) %>
-        <% }) %>
+      <h2 class="nv-strip-title">Toutes les histoires</h2>
+      <div class="wiki-chapter-strip-wrap">
+        <div class="nv-cards" id="nv-cards-all">
+          <% standalone.forEach(function(n) { %>
+            <%- include('partials/nouvelle-card', { n: n, categories: categories }) %>
+          <% }) %>
+        </div>
+        <% if (standalone.length) { %><div class="wiki-strip-fade" aria-hidden="true"></div><% } %>
       </div>
       <% if (!standalone.length) { %>
         <p class="nv-empty">Aucune histoire pour le moment.</p>
@@ -144,15 +155,31 @@
 <div class="nv-popup-overlay" id="nv-popup-overlay" hidden>
   <div class="nv-popup" id="nv-popup" role="dialog" aria-modal="true">
     <button type="button" class="nv-popup-close" id="nv-popup-close" aria-label="Fermer">&times;</button>
-    <div class="nv-popup-header" id="nv-popup-header">
-      <span class="nv-popup-cat" id="nv-popup-cat"></span>
+
+    <%# Partie gauche : couverture -%>
+    <div class="nv-popup-cover-col" id="nv-popup-cover-col">
+      <img src="" alt="" class="nv-popup-cover-img" id="nv-popup-cover-img" />
+      <div class="nv-popup-cover-placeholder" id="nv-popup-cover-ph">
+        <svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" class="nv-popup-ph-svg" id="nv-popup-ph-svg">
+          <rect width="60" height="90" fill="hsl(340,28%,12%)"/>
+          <text x="30" y="45" text-anchor="middle" font-size="26" fill="hsl(340,55%,42%)" font-family="Georgia,serif">&#10070;</text>
+        </svg>
+      </div>
+    </div>
+
+    <%# Partie droite : infos -%>
+    <div class="nv-popup-info">
+      <div class="nv-popup-top">
+        <span class="nv-popup-cat" id="nv-popup-cat"></span>
+        <span class="nv-popup-len" id="nv-popup-len"></span>
+      </div>
       <h2 class="nv-popup-title" id="nv-popup-title"></h2>
       <p class="nv-popup-author" id="nv-popup-author"></p>
-      <p class="nv-popup-meta" id="nv-popup-meta"></p>
-    </div>
-    <p class="nv-popup-summary" id="nv-popup-summary"></p>
-    <div class="nv-popup-footer">
-      <a href="#" class="nv-card-read-btn" id="nv-popup-read">Lire</a>
+      <p class="nv-popup-summary" id="nv-popup-summary"></p>
+      <div class="nv-popup-tags" id="nv-popup-tags"></div>
+      <div class="nv-popup-footer">
+        <a href="#" class="nv-popup-read-btn" id="nv-popup-read">Lire l&rsquo;histoire</a>
+      </div>
     </div>
   </div>
 </div>
@@ -312,27 +339,71 @@
   // Le filterbase dispatch automatiquement au load, ça suffit.
 
   // ── Popup ─────────────────────────────────────────────────────────────────
-  var overlay   = document.getElementById('nv-popup-overlay');
-  var popHeader = document.getElementById('nv-popup-header');
-  var popCat    = document.getElementById('nv-popup-cat');
-  var popTitle  = document.getElementById('nv-popup-title');
-  var popAuthor = document.getElementById('nv-popup-author');
-  var popMeta   = document.getElementById('nv-popup-meta');
-  var popSum    = document.getElementById('nv-popup-summary');
-  var popRead   = document.getElementById('nv-popup-read');
-  var closeBtn  = document.getElementById('nv-popup-close');
+  var overlay    = document.getElementById('nv-popup-overlay');
+  var popEl      = document.getElementById('nv-popup');
+  var popCat     = document.getElementById('nv-popup-cat');
+  var popLen     = document.getElementById('nv-popup-len');
+  var popTitle   = document.getElementById('nv-popup-title');
+  var popAuthor  = document.getElementById('nv-popup-author');
+  var popSum     = document.getElementById('nv-popup-summary');
+  var popTags    = document.getElementById('nv-popup-tags');
+  var popRead    = document.getElementById('nv-popup-read');
+  var popCoverImg= document.getElementById('nv-popup-cover-img');
+  var popCoverPh = document.getElementById('nv-popup-cover-ph');
+  var popPhSvg   = document.getElementById('nv-popup-ph-svg');
+  var closeBtn   = document.getElementById('nv-popup-close');
+
+  var LEN_CLASSES = { Court: 'nv-card-len--court', Moyen: 'nv-card-len--moyen', Long: 'nv-card-len--long' };
 
   function openPopup(card) {
-    var hue = card.dataset.hue || '340';
-    popCat.textContent    = card.dataset.cat    || '';
-    popTitle.textContent  = card.dataset.title  || '';
-    popAuthor.textContent = card.dataset.author ? 'par ' + card.dataset.author : '';
-    popMeta.textContent   = card.dataset.meta   || '';
-    popSum.textContent    = card.dataset.summary || '';
-    popSum.hidden         = !card.dataset.summary;
-    popRead.href          = '/histoires/' + card.dataset.id;
-    popHeader.style.setProperty('--nv-hue', hue);
+    var hue    = card.dataset.hue || '340';
+    var cover  = card.dataset.cover || '';
+    var lenMod = card.dataset.lenMod || '';
+    var lenLabel = card.dataset.meta || '';
+    var tagsRaw  = card.dataset.tagsDisplay || '';
+    var tags     = tagsRaw ? tagsRaw.split(',').filter(Boolean) : [];
+
+    // Couverture
+    if (cover) {
+      popCoverImg.src = cover;
+      popCoverImg.hidden = false;
+      popCoverPh.hidden = true;
+    } else {
+      popCoverImg.hidden = true;
+      popCoverPh.hidden = false;
+      if (popPhSvg) {
+        popPhSvg.querySelector('rect').setAttribute('fill', 'hsl(' + hue + ',28%,12%)');
+        popPhSvg.querySelector('text').setAttribute('fill', 'hsl(' + hue + ',55%,42%)');
+      }
+    }
+
+    // Catégorie
+    popCat.textContent = card.dataset.cat || '';
     popCat.style.setProperty('--nv-hue', hue);
+
+    // Longueur
+    popLen.textContent = lenLabel;
+    popLen.className = 'nv-popup-len nv-card-len ' + (LEN_CLASSES[lenLabel] || '');
+
+    // Texte
+    popTitle.textContent   = card.dataset.title  || '';
+    popAuthor.textContent  = card.dataset.author  ? 'par ' + card.dataset.author : '';
+    popAuthor.hidden       = !card.dataset.author;
+    popSum.textContent     = card.dataset.summary || '';
+    popSum.hidden          = !card.dataset.summary;
+
+    // Tags
+    popTags.innerHTML = '';
+    tags.forEach(function(tag) {
+      var s = document.createElement('span');
+      s.className = 'nv-popup-tag';
+      s.textContent = '#' + tag;
+      popTags.appendChild(s);
+    });
+    popTags.hidden = !tags.length;
+
+    popRead.href = '/histoires/' + card.dataset.id;
+    popEl.style.setProperty('--nv-hue', hue);
     overlay.hidden = false;
     document.body.style.overflow = 'hidden';
     closeBtn.focus();

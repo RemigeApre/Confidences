@@ -17,7 +17,7 @@
 
   <div class="nv-form-wrap">
     <form method="POST" action="<%= nouvelle ? '/histoires/' + nouvelle.id + '/update' : '/histoires/new' %>"
-      class="nv-form" id="nv-form" data-no-enter-submit>
+      class="nv-form" id="nv-form" data-no-enter-submit enctype="multipart/form-data">
       <% if (locals.editLang === 'en') { %><input type="hidden" name="_editLang" value="en" /><% } %>
 
       <div class="ef-block">
@@ -75,6 +75,45 @@
             placeholder="Ch. n°" />
         </div>
       </div>
+      <% } %>
+
+      <%# ── Image de couverture ── %>
+      <% if (!locals.editLang || locals.editLang === 'fr') { %>
+      <div class="nv-form-cover-row">
+        <% if (nouvelle && nouvelle.cover_path) { %>
+          <div class="nv-form-cover-preview" id="nv-cover-preview">
+            <img src="<%= nouvelle.cover_path %>" alt="Couverture actuelle" class="nv-form-cover-img" id="nv-cover-img" />
+            <label class="nv-form-cover-remove">
+              <input type="checkbox" name="cover_remove" value="1" id="nv-cover-remove" />
+              Supprimer la couverture
+            </label>
+          </div>
+        <% } else { %>
+          <div class="nv-form-cover-preview" id="nv-cover-preview" style="display:none">
+            <img src="" alt="Aperçu" class="nv-form-cover-img" id="nv-cover-img" />
+          </div>
+        <% } %>
+        <label class="nv-form-cover-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <%= nouvelle && nouvelle.cover_path ? 'Remplacer la couverture' : 'Ajouter une couverture' %>
+          <input type="file" name="cover_file" id="nv-cover-file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" />
+        </label>
+      </div>
+      <script nonce="<%= nonce %>">
+      (function(){
+        var inp = document.getElementById('nv-cover-file');
+        var preview = document.getElementById('nv-cover-preview');
+        var img = document.getElementById('nv-cover-img');
+        if (!inp) return;
+        inp.addEventListener('change', function(){
+          if (inp.files && inp.files[0]) {
+            var url = URL.createObjectURL(inp.files[0]);
+            img.src = url;
+            preview.style.display = '';
+          }
+        });
+      })();
+      </script>
       <% } %>
 
       <% var _nvSummary = (locals.editLang === 'en') ? ((locals.translations || {}).summary || '') : (nouvelle ? nouvelle.summary : ''); %>

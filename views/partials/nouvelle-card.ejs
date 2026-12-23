@@ -13,7 +13,8 @@
   else if (isIrrealiste)       { bannerText = 'Irréaliste';         bannerMod = 'irrealiste'; }
   var lenLabel = readMin <= 5 ? 'Court' : readMin <= 15 ? 'Moyen' : 'Long';
   var lenMod   = readMin <= 5 ? 'court' : readMin <= 15 ? 'moyen' : 'long';
-  var excerpt  = (n.summary || '').slice(0, 90) + ((n.summary || '').length > 90 ? '\u2026' : '');
+  var coverSrc = n.cover_path ? thumbUrl(n.cover_path) : '';
+  var tagsDisplay = tags.filter(function(t){ return t !== 'ultra' && t !== 'irréaliste'; });
 %>
 <article class="nv-card" style="--nv-hue: <%= hue %>"
   data-id="<%= n.id %>"
@@ -26,29 +27,50 @@
   data-author="<%= (n.author || '').replace(/"/g, '&quot;') %>"
   data-summary="<%= (n.summary || '').replace(/"/g, '&quot;') %>"
   data-meta="<%= lenLabel %>"
+  data-len-mod="<%= lenMod %>"
   data-hue="<%= hue %>"
   data-cat="<%= cat ? cat.label : '' %>"
   data-created="<%= n.updated_at || 0 %>"
   data-wc="<%= n.word_count || 0 %>"
+  data-cover="<%= coverSrc %>"
+  data-tags-display="<%= tagsDisplay.join(',') %>"
   data-parody="<%= (n.parody || '').replace(/"/g, '') %>">
 
-  <%# Bande supérieure : catégorie + longueur -%>
-  <div class="nv-card-band">
-    <% if (cat) { %><span class="nv-card-cat"><%= cat.label %></span><% } %>
-    <span class="nv-card-len nv-card-len--<%= lenMod %>"><%= lenLabel %></span>
+  <%# Image de couverture ou placeholder -%>
+  <div class="nv-card-cover">
+    <% if (coverSrc) { %>
+      <img src="<%= coverSrc %>" alt="" class="nv-card-cover-img lq-img-lazy" />
+    <% } else { %>
+      <div class="nv-card-cover-placeholder">
+        <svg viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" class="nv-card-cover-svg">
+          <rect width="60" height="90" fill="hsl(<%= hue %>,28%,12%)"/>
+          <text x="30" y="38" text-anchor="middle" font-size="22" fill="hsl(<%= hue %>,55%,42%)" font-family="Georgia,serif">&#10070;</text>
+          <text x="30" y="62" text-anchor="middle" font-size="7" fill="hsl(<%= hue %>,35%,52%)" font-family="Georgia,serif" letter-spacing="1"><%= (cat ? cat.label : 'Histoire').toUpperCase() %></text>
+        </svg>
+      </div>
+    <% } %>
+
+    <%# Badges superposés sur la couverture -%>
+    <% if (bannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= bannerMod %> nv-card-banner"><%= bannerText %></span><% } %>
+    <% if (n.featured) { %><span class="nv-card-featured-badge">★</span><% } %>
+    <% if (n.stage === 'brouillon') { %><span class="nv-card-stage-badge nv-card-stage-brouillon">Brouillon</span><% } %>
+    <% if (n.hidden) { %><span class="nv-card-stage-badge nv-card-stage-hidden">Masqué</span><% } %>
   </div>
 
-  <%# Badges superposés -%>
-  <% if (bannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= bannerMod %> nv-card-banner"><%= bannerText %></span><% } %>
-  <% if (n.stage === 'brouillon') { %><span class="nv-card-stage-badge nv-card-stage-brouillon">Brouillon</span><% } %>
-  <% if (n.hidden) { %><span class="nv-card-stage-badge nv-card-stage-hidden">Masqué</span><% } %>
-  <% if (n.featured) { %><span class="nv-card-featured-badge">★</span><% } %>
+  <%# Corps de la carte -%>
+  <div class="nv-card-body">
+    <h3 class="nv-card-title"><%= t(n.title, 'nouvelle', n.id, 'title') %></h3>
 
-  <%# Titre -%>
-  <h3 class="nv-card-title"><%= t(n.title, 'nouvelle', n.id, 'title') %></h3>
-
-  <%# Extrait du résumé -%>
-  <% if (excerpt) { %><p class="nv-card-excerpt"><%= excerpt %></p><% } %>
+    <div class="nv-card-foot">
+      <span class="nv-card-len nv-card-len--<%= lenMod %>"><%= lenLabel %></span>
+      <% if (tagsDisplay.length) { %>
+        <div class="nv-card-tags">
+          <% tagsDisplay.slice(0, 4).forEach(function(tag) { %><span class="nv-card-tag">#<%= tag %></span><% }); %>
+          <% if (tagsDisplay.length > 4) { %><span class="nv-card-tag nv-card-tag--more">&hellip;</span><% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
 
   <%# Admin -%>
   <% if (currentUser && currentUser.isAdmin) { %>
