@@ -9,18 +9,18 @@
 %>
 <%- include('partials/head', { title: nouvelle.title }) %>
 <main class="container wide" style="--ch-hue: <%= hue %>">
-  <%- include('partials/top-nav', { config: config, navTitle: nouvelle.title, navBack: serie ? '/nouvelles/series/' + serie.id : '/nouvelles' }) %>
+  <%- include('partials/top-nav', { config: config, navTitle: nouvelle.title, navBack: serie ? '/histoires/series/' + serie.id : '/histoires' }) %>
 
   <%# ── Colonne gauche fixe : retour + actions admin (desktop) ─────────── %>
   <div class="nv-reader-left">
-    <a href="<%= serie ? '/nouvelles/series/' + serie.id : '/nouvelles' %>" class="nv-reader-back" aria-label="Retour">
+    <a href="<%= serie ? '/histoires/series/' + serie.id : '/histoires' %>" class="nv-reader-back" aria-label="Retour">
       <span class="nv-reader-back-arrow">&#8592;</span>
       <span class="nv-reader-back-label">Retour</span>
     </a>
     <% if (currentUser && currentUser.isAdmin) { %>
       <div class="nv-reader-left-admin">
-        <a href="/nouvelles/<%= nouvelle.id %>/edit" class="nv-reader-left-btn" title="Modifier">&#9998;</a>
-        <form method="POST" action="/nouvelles/<%= nouvelle.id %>/delete" style="margin:0"
+        <a href="/histoires/<%= nouvelle.id %>/edit" class="nv-reader-left-btn" title="Modifier">&#9998;</a>
+        <form method="POST" action="/histoires/<%= nouvelle.id %>/delete" style="margin:0"
           onsubmit="return confirm('Supprimer cette nouvelle définitivement ?')">
           <button type="submit" class="nv-reader-left-btn nv-reader-left-del" title="Supprimer">&#128465;</button>
         </form>
@@ -42,7 +42,7 @@
       <% if (serie && (prev || next)) { %>
         <nav class="nv-chapter-nav">
           <% if (prev) { %>
-            <a href="/nouvelles/<%= prev.id %>" class="nv-chapter-nav-btn nv-chapter-nav-prev">
+            <a href="/histoires/<%= prev.id %>" class="nv-chapter-nav-btn nv-chapter-nav-prev">
               <span class="nv-chapter-nav-arrow">&#8592;</span>
               <span class="nv-chapter-nav-label">
                 <span class="nv-chapter-nav-hint">Chapitre précédent</span>
@@ -51,7 +51,7 @@
             </a>
           <% } else { %><span></span><% } %>
           <% if (next) { %>
-            <a href="/nouvelles/<%= next.id %>" class="nv-chapter-nav-btn nv-chapter-nav-next">
+            <a href="/histoires/<%= next.id %>" class="nv-chapter-nav-btn nv-chapter-nav-next">
               <span class="nv-chapter-nav-label">
                 <span class="nv-chapter-nav-hint">Chapitre suivant</span>
                 <span class="nv-chapter-nav-title"><%= next.title %></span>
@@ -138,7 +138,7 @@
   var flamBtn   = widget.querySelector('.nv-right-flame');
 
   function save() {
-    fetch('/nouvelles/' + nvId + '/react', {
+    fetch('/histoires/' + nvId + '/react', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rating: nvRating, flame: nvFlame }),

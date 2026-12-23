@@ -4604,12 +4604,11 @@ function pathToLabel(path) {
   }
   if (clean === '/protagonistes') return 'Personnages';
 
-  const nouvelleMatch = clean.match(/^\/nouvelles\/(\d+)/);
+  const nouvelleMatch = clean.match(/^\/histoires\/(\d+)/);
   if (nouvelleMatch) {
     const row = db.prepare("SELECT title FROM nouvelles WHERE id = ?").get(Number(nouvelleMatch[1]));
-    return row ? 'Nouvelle : ' + row.title : 'Nouvelles';
+    return row ? 'Histoire : ' + row.title : 'Histoires';
   }
-  if (clean === '/nouvelles') return 'Nouvelles';
 
   const parodyMatch = clean.match(/^\/parodies\/([^/]+)/);
   if (parodyMatch) {

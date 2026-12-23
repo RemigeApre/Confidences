@@ -478,7 +478,7 @@ const _AUTH_PUBLIC = [
 // avant ; hors France (voir req.isFrenchVisitor, src/geo.js), laissé passer
 // ici — les routes d'écriture/admin restent protégées par leurs propres
 // requireAdmin/requireUserJson à l'intérieur de chaque routeur, geo ou pas.
-const _NSFW_VIEW_PREFIXES = [/^\/galerie(\/.*)?$/, /^\/bd(\/.*)?$/, /^\/nouvelles(\/.*)?$/];
+const _NSFW_VIEW_PREFIXES = [/^\/galerie(\/.*)?$/, /^\/bd(\/.*)?$/, /^\/histoires(\/.*)?$/];
 app.use((req, res, next) => {
   if (req.user) return next();
   if (_AUTH_PUBLIC.some(re => re.test(req.path))) return next();
@@ -562,7 +562,7 @@ app.use((req, res, next) => {
 // bloqué  → page de blocage sur toutes les routes (sauf /ponhgup et login)
 // restreint → bloque galerie, BD, nouvelles, et uploads (contenu adulte/privé)
 // inactif est informatif uniquement (calculé, jamais stocké).
-const RESTRICTED_PREFIXES = ['/galerie', '/bd', '/nouvelles', '/lootbox'];
+const RESTRICTED_PREFIXES = ['/galerie', '/bd', '/histoires', '/lootbox'];
 app.use((req, res, next) => {
   if (!req.user) return next();
   const status = req.user.accountStatus || 'actif';
@@ -1391,7 +1391,7 @@ app.use("/favoris", buildFavoritesRouter(config));
 app.use("/coffre", buildCoffreRouter(config));
 app.use("/compte", buildAccountRouter(config));
 app.use("/couple", buildCoupleRouter(config));
-app.use("/nouvelles", buildNouvellesRouter(config));
+app.use("/histoires", buildNouvellesRouter(config));
 app.use("/personnages", buildProtagonistesRouter(config));
 app.use("/races", buildRacesRouter(config));
 app.use("/parodies", buildParodiesRouter(config));

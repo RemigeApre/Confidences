@@ -94,14 +94,14 @@ function buildNouvellesRouter(config) {
   });
   router.post("/series/new", requireAdmin, express.urlencoded({ extended: false }), (req, res) => {
     const title = String(req.body.title || "").slice(0, 300).trim();
-    if (!title) return res.redirect("/nouvelles/series/new");
+    if (!title) return res.redirect("/histoires/series/new");
     const id = db.createNouvelleSerie({ title, description: String(req.body.description || "").slice(0, 1000) });
-    res.redirect(`/nouvelles/series/${id}`);
+    res.redirect(`/histoires/series/${id}`);
   });
 
   router.get("/series/:id", (req, res) => {
     const serie = db.getNouvelleSerie(req.params.id);
-    if (!serie) return res.redirect("/nouvelles");
+    if (!serie) return res.redirect("/histoires");
     const allChapters = db.listNouvellesBySerie(serie.id).map(parseNouvelle);
     const chapters    = allChapters.filter(c => isVisible(c, req.user));
     const totalWords  = chapters.reduce((s, c) => s + (c.word_count || 0), 0);
@@ -110,21 +110,21 @@ function buildNouvellesRouter(config) {
 
   router.get("/series/:id/edit", requireAdmin, (req, res) => {
     const serie = db.getNouvelleSerie(req.params.id);
-    if (!serie) return res.redirect("/nouvelles");
+    if (!serie) return res.redirect("/histoires");
     res.render("nouvelle-serie-form", { config, serie });
   });
   router.post("/series/:id/update", requireAdmin, express.urlencoded({ extended: false }), (req, res) => {
     const serie = db.getNouvelleSerie(req.params.id);
-    if (!serie) return res.redirect("/nouvelles");
+    if (!serie) return res.redirect("/histoires");
     db.updateNouvelleSerie(serie.id, {
       title:       String(req.body.title || "").slice(0, 300).trim() || serie.title,
       description: String(req.body.description || "").slice(0, 1000),
     });
-    res.redirect(`/nouvelles/series/${serie.id}`);
+    res.redirect(`/histoires/series/${serie.id}`);
   });
   router.post("/series/:id/delete", requireAdmin, (req, res) => {
     db.deleteNouvelleSerie(req.params.id);
-    res.redirect("/nouvelles");
+    res.redirect("/histoires");
   });
 
   // ── Créer nouvelle ─────────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ function buildNouvellesRouter(config) {
   });
   router.post("/new", requireAdmin, express.urlencoded({ extended: false }), (req, res) => {
     const title = String(req.body.title || "").slice(0, 300).trim();
-    if (!title) return res.redirect("/nouvelles/new");
+    if (!title) return res.redirect("/histoires/new");
     const serieId         = req.body.serie_id ? Number(req.body.serie_id) : null;
     const protagonisteIds = [].concat(req.body.protagoniste_ids || []).map(Number).filter(Boolean);
     const id = db.createNouvelle({
@@ -156,16 +156,16 @@ function buildNouvellesRouter(config) {
       hidden:           req.body.hidden === "1" ? 1 : 0,
       protagoniste_ids: protagonisteIds,
     });
-    if (serieId) return res.redirect(`/nouvelles/series/${serieId}`);
-    res.redirect(`/nouvelles/${id}`);
+    if (serieId) return res.redirect(`/histoires/series/${serieId}`);
+    res.redirect(`/histoires/${id}`);
   });
 
   // ── Lire ───────────────────────────────────────────────────────────────────
   router.get("/:id", (req, res) => {
     const nouvelle = db.getNouvelleById(req.params.id);
-    if (!nouvelle) return res.redirect("/nouvelles");
+    if (!nouvelle) return res.redirect("/histoires");
     parseNouvelle(nouvelle);
-    if (!isVisible(nouvelle, req.user)) return res.redirect("/nouvelles");
+    if (!isVisible(nouvelle, req.user)) return res.redirect("/histoires");
     let serie = null, chapters = [], chapterIndex = -1, prev = null, next = null;
     if (nouvelle.serie_id) {
       serie    = db.getNouvelleSerie(nouvelle.serie_id);
@@ -206,7 +206,7 @@ function buildNouvellesRouter(config) {
   router.get("/:id/edit", requireAdmin, (req, res) => {
     const id = Number(req.params.id);
     const nouvelle = db.getNouvelleById(id);
-    if (!nouvelle) return res.redirect("/nouvelles");
+    if (!nouvelle) return res.redirect("/histoires");
     parseNouvelle(nouvelle);
     const series        = db.listNouvelleSeries();
     const allTags       = db.listAllSiteTags();
@@ -217,13 +217,13 @@ function buildNouvellesRouter(config) {
   });
   router.post("/:id/update", requireAdmin, express.urlencoded({ extended: false }), (req, res) => {
     const nouvelle = db.getNouvelleById(req.params.id);
-    if (!nouvelle) return res.redirect("/nouvelles");
+    if (!nouvelle) return res.redirect("/histoires");
 
     if (req.body._editLang === "en") {
       db.setTranslation("nouvelle", nouvelle.id, "title", "en", String(req.body.title || "").slice(0, 300).trim());
       db.setTranslation("nouvelle", nouvelle.id, "summary", "en", String(req.body.summary || "").slice(0, 500));
       db.setTranslation("nouvelle", nouvelle.id, "content", "en", String(req.body.content || ""));
-      return res.redirect(`/nouvelles/${nouvelle.id}/edit?editLang=en`);
+      return res.redirect(`/histoires/${nouvelle.id}/edit?editLang=en`);
     }
 
     const serieId         = req.body.serie_id ? Number(req.body.serie_id) : null;
@@ -245,7 +245,7 @@ function buildNouvellesRouter(config) {
       hidden:           req.body.hidden === "1" ? 1 : 0,
       protagoniste_ids: protagonisteIds,
     });
-    res.redirect(`/nouvelles/${nouvelle.id}`);
+    res.redirect(`/histoires/${nouvelle.id}`);
   });
 
   // ── Supprimer ──────────────────────────────────────────────────────────────
@@ -253,8 +253,8 @@ function buildNouvellesRouter(config) {
     const nouvelle = db.getNouvelleById(req.params.id);
     const serieId  = nouvelle ? nouvelle.serie_id : null;
     db.deleteNouvelle(req.params.id);
-    if (serieId) return res.redirect(`/nouvelles/series/${serieId}`);
-    res.redirect("/nouvelles");
+    if (serieId) return res.redirect(`/histoires/series/${serieId}`);
+    res.redirect("/histoires");
   });
 
   return router;

@@ -11,6 +11,9 @@
   if (isUltra && isIrrealiste) { bannerText = 'Ultra & Irréaliste'; bannerMod = 'both'; }
   else if (isUltra)            { bannerText = 'Ultra';              bannerMod = 'ultra'; }
   else if (isIrrealiste)       { bannerText = 'Irréaliste';         bannerMod = 'irrealiste'; }
+  var lenLabel = readMin <= 5 ? 'Court' : readMin <= 15 ? 'Moyen' : 'Long';
+  var lenMod   = readMin <= 5 ? 'court' : readMin <= 15 ? 'moyen' : 'long';
+  var excerpt  = (n.summary || '').slice(0, 90) + ((n.summary || '').length > 90 ? '\u2026' : '');
 %>
 <article class="nv-card" style="--nv-hue: <%= hue %>"
   data-id="<%= n.id %>"
@@ -22,24 +25,33 @@
   data-search-text="<%= (n.title + ' ' + (n.author || '')).replace(/"/g, '&quot;') %>"
   data-author="<%= (n.author || '').replace(/"/g, '&quot;') %>"
   data-summary="<%= (n.summary || '').replace(/"/g, '&quot;') %>"
-  data-meta="~<%= readMin %> min"
+  data-meta="<%= lenLabel %>"
   data-hue="<%= hue %>"
   data-cat="<%= cat ? cat.label : '' %>"
   data-created="<%= n.updated_at || 0 %>"
   data-wc="<%= n.word_count || 0 %>"
   data-parody="<%= (n.parody || '').replace(/"/g, '') %>">
 
-  <% if (bannerText) { %>
-    <span class="wiki-card-banner wiki-card-banner--<%= bannerMod %> nv-card-banner"><%= bannerText %></span>
-  <% } %>
+  <%# Bande supérieure : catégorie + longueur -%>
+  <div class="nv-card-band">
+    <% if (cat) { %><span class="nv-card-cat"><%= cat.label %></span><% } %>
+    <span class="nv-card-len nv-card-len--<%= lenMod %>"><%= lenLabel %></span>
+  </div>
+
+  <%# Badges superposés -%>
+  <% if (bannerText) { %><span class="wiki-card-banner wiki-card-banner--<%= bannerMod %> nv-card-banner"><%= bannerText %></span><% } %>
   <% if (n.stage === 'brouillon') { %><span class="nv-card-stage-badge nv-card-stage-brouillon">Brouillon</span><% } %>
-  <% if (n.hidden)   { %><span class="nv-card-stage-badge nv-card-stage-hidden">Masqué</span><% } %>
+  <% if (n.hidden) { %><span class="nv-card-stage-badge nv-card-stage-hidden">Masqué</span><% } %>
   <% if (n.featured) { %><span class="nv-card-featured-badge">★</span><% } %>
 
+  <%# Titre -%>
   <h3 class="nv-card-title"><%= t(n.title, 'nouvelle', n.id, 'title') %></h3>
-  <span class="nv-card-dur">~<%= readMin %> min</span>
 
+  <%# Extrait du résumé -%>
+  <% if (excerpt) { %><p class="nv-card-excerpt"><%= excerpt %></p><% } %>
+
+  <%# Admin -%>
   <% if (currentUser && currentUser.isAdmin) { %>
-    <a href="/nouvelles/<%= n.id %>/edit" class="nv-card-edit-btn" title="Modifier" onclick="event.stopPropagation()">&#9998;</a>
+    <a href="/histoires/<%= n.id %>/edit" class="nv-card-edit-btn" title="Modifier" onclick="event.stopPropagation()">&#9998;</a>
   <% } %>
 </article>
