@@ -15,14 +15,14 @@ const { filterOff } = require("../specialContent");
 const { thumbUrl } = require("../thumbs");
 
 const WIKI_CATEGORIES = [
-  { key: "objets",      label: "Objets",      hue:  28 },
-  { key: "tenues",      label: "Tenues",      hue: 175 },
-  { key: "position",    label: "Positions",   hue: 270 },
-  { key: "lieux",       label: "Lieux",       hue: 140 },
-  { key: "jeu_de_role", label: "Scénarios",   hue:  38 },
-  { key: "pratique",    label: "Pratiques",   hue:   5 },
-  { key: "partenaires", label: "Partenaires", hue: 210 },
-  { key: "fantasmes",   label: "Fantasmes",   hue: 330 },
+  { key: "objets",      label: "Objets",      hue:  26 },
+  { key: "tenues",      label: "Tenues",      hue: 168 },
+  { key: "position",    label: "Positions",   hue: 318 },
+  { key: "lieux",       label: "Lieux",       hue: 108 },
+  { key: "jeu_de_role", label: "Scénarios",   hue:  52 },
+  { key: "pratique",    label: "Pratiques",   hue: 358 },
+  { key: "partenaires", label: "Partenaires", hue: 212 },
+  { key: "fantasmes",   label: "Fantasmes",   hue: 280 },
   { key: "autre",       label: "Autre",       hue: 220 },
 ];
 
