@@ -1,28 +1,17 @@
 const path    = require("path");
 const fs      = require("fs");
 const express = require("express");
-const multer  = require("multer");
 const { requireUser, requireUserOrForeign, requireUserJson, requireAdmin } = require("../auth");
 const db = require("../db");
 const { getUserReaction, setUserReaction, normalizeParody } = db;
-const { generateThumb, deleteThumb } = require("../thumbs");
+const { generateThumb } = require("../thumbs");
 const { normalizeTag, tagKey, parseTags } = require("../config/tags");
+const { UPLOADS_BASE, deleteUploadedFile, createImageUpload } = require("../utils/uploads");
 
-const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "histoires");
+const uploadsDir = path.join(UPLOADS_BASE, "histoires");
 fs.mkdirSync(uploadsDir, { recursive: true });
 
-const ALLOWED_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" };
-const coverUpload = multer({
-  storage: multer.diskStorage({
-    destination: uploadsDir,
-    filename(req, file, cb) {
-      const ext = ALLOWED_EXT[file.mimetype] || "";
-      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
-    },
-  }),
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter(req, file, cb) { cb(null, Object.prototype.hasOwnProperty.call(ALLOWED_EXT, file.mimetype)); },
-});
+const coverUpload = createImageUpload(uploadsDir, 10);
 
 const CATEGORIES = [
   { key: "romance",    label: "Romance",     hue: 340 },
@@ -242,11 +231,11 @@ function buildNouvellesRouter(config) {
     let cover_path;
     if (req.file) {
       // Nouvelle couverture : supprimer l'ancienne si elle existe
-      if (nouvelle.cover_path) { try { deleteThumb(nouvelle.cover_path); fs.unlinkSync(path.join(uploadsDir, path.basename(nouvelle.cover_path))); } catch (_) {} }
+      deleteUploadedFile(nouvelle.cover_path, uploadsDir);
       cover_path = `/uploads/histoires/${req.file.filename}`;
       try { generateThumb(cover_path); } catch (_) {}
     } else if (req.body.cover_remove === "1" && nouvelle.cover_path) {
-      try { deleteThumb(nouvelle.cover_path); fs.unlinkSync(path.join(uploadsDir, path.basename(nouvelle.cover_path))); } catch (_) {}
+      deleteUploadedFile(nouvelle.cover_path, uploadsDir);
       cover_path = '';
     }
 

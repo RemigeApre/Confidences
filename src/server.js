@@ -228,7 +228,6 @@ app.get("/codex-sw.js", (req, res) => {
 // (les directives Sitemap: nécessitent une URL absolue).
 app.get("/robots.txt", (req, res) => {
   const siteUrl = (req.secure ? "https" : "http") + "://" + req.get("host");
-  const fs = require("fs");
   const base = fs.readFileSync(path.join(__dirname, "..", "public", "robots.txt"), "utf8");
   const withSitemap = base.trimEnd() + `\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
   res.set("Content-Type", "text/plain");

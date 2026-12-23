@@ -221,7 +221,7 @@ const zipUpload = multer({
 const coverUpload = multer({
   storage: multer.diskStorage({
     destination: (req, _file, cb) => {
-      const coversDir = path.join(path.join(__dirname, "..", "..", "games"), "covers");
+      const coversDir = path.join(__dirname, "..", "..", "games", "covers");
       fs.mkdirSync(coversDir, { recursive: true });
       cb(null, coversDir);
     },

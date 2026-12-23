@@ -44,4 +44,24 @@ function parseTags(raw) {
     });
 }
 
-module.exports = { normalizeTag, tagKey, parseTags };
+/**
+ * Fusionne une case à cocher tag avec les tags libres, sans doublon.
+ * checked=true → ajoute tagName si absent ; checked=false → retire si présent.
+ * @param {string[]} tags
+ * @param {string} tagName  nom normalisé (ex: "ultra", "en couleur")
+ * @param {boolean} checked
+ * @returns {string[]}
+ */
+function applyTagCheckbox(tags, tagName, checked) {
+  const has = tags.some((t) => t.toLowerCase() === tagName);
+  if (checked && !has) return [...tags, tagName];
+  if (!checked && has) return tags.filter((t) => t.toLowerCase() !== tagName);
+  return tags;
+}
+
+/** Raccourci pour le tag "ultra" (utilisé dans bd et galerie). */
+function applyUltraCheckbox(tags, checked) {
+  return applyTagCheckbox(tags, "ultra", checked);
+}
+
+module.exports = { normalizeTag, tagKey, parseTags, applyTagCheckbox, applyUltraCheckbox };

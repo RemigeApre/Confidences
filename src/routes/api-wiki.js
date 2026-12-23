@@ -22,18 +22,7 @@
 const express = require("express");
 const crypto  = require("crypto");
 const db      = require("../db");
-
-const CATEGORIES = [
-  { key: "position",    label: "Positions"   },
-  { key: "lieux",       label: "Lieux"       },
-  { key: "partenaires", label: "Partenaires" },
-  { key: "jeu_de_role", label: "Scénarios"   },
-  { key: "tenues",      label: "Tenues"      },
-  { key: "objets",      label: "Objets"      },
-  { key: "pratique",    label: "Pratiques"   },
-  { key: "fantasmes",   label: "Fantasmes"   },
-  { key: "biologie",    label: "Biologie"    },
-];
+const { WIKI_CATEGORIES: CATEGORIES } = require("../config/categories");
 
 function cleanText(md) {
   return String(md || "")

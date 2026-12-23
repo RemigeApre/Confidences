@@ -53,33 +53,20 @@ const {
   groupTagListByCategory,
 } = require("../db");
 const { requireUser, requireUserJson, requireAdmin } = require("../auth");
-const { generateThumb, deleteThumb } = require("../thumbs");
+const { generateThumb } = require("../thumbs");
 const { filterOff, specialTagOf, isOffForUser } = require("../specialContent");
 const { sanitizeUploadsMiddleware } = require("../strip-exif");
 const { GALLERY_CATEGORIES, GALLERY_CAT_MAP } = require("../config/categories");
-const { normalizeTag, tagKey, parseTags } = require("../config/tags");
+const { normalizeTag, tagKey, parseTags, applyUltraCheckbox } = require("../config/tags");
+const { UPLOADS_BASE, deleteUploadedFile, createImageUpload } = require("../utils/uploads");
 
 const CATEGORIES = GALLERY_CATEGORIES;
 const CAT_MAP    = GALLERY_CAT_MAP;
 
-const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "gallery");
+const uploadsDir = path.join(UPLOADS_BASE, "gallery");
 fs.mkdirSync(uploadsDir, { recursive: true });
 
-const ALLOWED_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" };
-
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: uploadsDir,
-    filename(req, file, cb) {
-      const ext = ALLOWED_EXT[file.mimetype] || "";
-      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
-    },
-  }),
-  limits: { fileSize: 20 * 1024 * 1024 },
-  fileFilter(req, file, cb) {
-    cb(null, Object.prototype.hasOwnProperty.call(ALLOWED_EXT, file.mimetype));
-  },
-});
+const upload = createImageUpload(uploadsDir, 20);
 
 // Trouve l'entrée gallery_images dont image_paths contient une src donnée
 function findImageBySrc(src, galleryImages) {
@@ -94,19 +81,10 @@ function normalizeCategory(value) {
   return CATEGORIES.some((c) => c.key === value) ? value : "";
 }
 
-// Fusionne la case a cocher "Marquer Ultra" du formulaire avec les tags
-// tapes a la main, sans jamais faire de doublon.
-function applyUltraCheckbox(tags, checked) {
-  const has = tags.some((t) => t.toLowerCase() === "ultra");
-  if (checked && !has) return [...tags, "ultra"];
-  if (!checked && has) return tags.filter((t) => t.toLowerCase() !== "ultra");
-  return tags;
-}
 
 function unlinkFiles(paths) {
   (paths || []).forEach((p) => {
-    try { fs.unlinkSync(path.join(uploadsDir, path.basename(p))); } catch (_) {}
-    deleteThumb(p);
+    deleteUploadedFile(p, uploadsDir);
   });
 }
 

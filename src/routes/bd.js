@@ -1,43 +1,18 @@
 const path = require("path");
 const fs = require("fs");
 const express = require("express");
-const multer = require("multer");
 const { listBdBooks, getBdBook, insertBdBook, updateBdBook, deleteBdBook, reactBdBook, getBdPageReactionsMap, reactBdPage, mergeUserReactions, mergePartnerReaction, excludeHidden, getUserReaction, isFavorite, logBdView, listAllParodies, normalizeParody, checkAndGrantActionLootbox, countUserRatingsTotal, getTranslationsForEntity, setTranslation, listProtagonistes, listBdAuthors, getTagsGroupedByCategory, groupTagListByCategory } = require("../db");
 const { requireUser, requireUserOrForeign, requireUserJson, requireAdmin } = require("../auth");
-const { generateThumb, deleteThumb } = require("../thumbs");
+const { generateThumb } = require("../thumbs");
 const { filterOff, isOffForUser } = require("../specialContent");
-const { normalizeTag, tagKey, parseTags } = require("../config/tags");
+const { normalizeTag, tagKey, parseTags, applyTagCheckbox, applyUltraCheckbox } = require("../config/tags");
+const { UPLOADS_BASE, deleteUploadedFile, createImageUpload } = require("../utils/uploads");
 
-const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "bd");
+const uploadsDir = path.join(UPLOADS_BASE, "bd");
 fs.mkdirSync(uploadsDir, { recursive: true });
 
-const ALLOWED_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" };
+const upload = createImageUpload(uploadsDir, 50);
 
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: uploadsDir,
-    filename(req, file, cb) {
-      const ext = ALLOWED_EXT[file.mimetype] || "";
-      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
-    },
-  }),
-  limits: { fileSize: 50 * 1024 * 1024 },
-  fileFilter(req, file, cb) {
-    cb(null, Object.prototype.hasOwnProperty.call(ALLOWED_EXT, file.mimetype));
-  },
-});
-
-// Fusionne une case à cocher tag avec les tags libres, sans doublon.
-function applyTagCheckbox(tags, tagName, checked) {
-  const has = tags.some((t) => t.toLowerCase() === tagName);
-  if (checked && !has) return [...tags, tagName];
-  if (!checked && has) return tags.filter((t) => t.toLowerCase() !== tagName);
-  return tags;
-}
-
-function applyUltraCheckbox(tags, checked) {
-  return applyTagCheckbox(tags, "ultra", checked);
-}
 
 const VALID_CATEGORIES = ["inconnu", "groupe", "monstre", "pokémon", "animaux", "bdsm"];
 
@@ -150,14 +125,9 @@ function buildBdRouter(config) {
     const id = Number(req.params.id);
     const book = getBdBook(id);
     if (book) {
-      for (const src of book.imagePaths) {
-        try { fs.unlinkSync(path.join(uploadsDir, path.basename(src))); } catch (_) {}
-        deleteThumb(src);
-      }
-      if (book.coverPath) { try { fs.unlinkSync(path.join(uploadsDir, path.basename(book.coverPath))); } catch (_) {} deleteThumb(book.coverPath); }
-      for (const ch of book.chapters || []) {
-        if (ch.cover) { try { fs.unlinkSync(path.join(uploadsDir, path.basename(ch.cover))); } catch (_) {} deleteThumb(ch.cover); }
-      }
+      for (const src of book.imagePaths) deleteUploadedFile(src, uploadsDir);
+      deleteUploadedFile(book.coverPath, uploadsDir);
+      for (const ch of book.chapters || []) deleteUploadedFile(ch.cover, uploadsDir);
       deleteBdBook(id);
     }
     res.redirect("/bd");
@@ -184,10 +154,7 @@ function buildBdRouter(config) {
     const subParody = normalizeParody(String(req.body.sub_parody || "").slice(0, 200));
 
     const toRemove = new Set([].concat(req.body.remove_image || []));
-    for (const src of toRemove) {
-      try { fs.unlinkSync(path.join(uploadsDir, path.basename(src))); } catch (_) {}
-      deleteThumb(src);
-    }
+    for (const src of toRemove) deleteUploadedFile(src, uploadsDir);
 
     const existing = book.imagePaths.filter((p) => !toRemove.has(p));
     const allFiles = req.files || [];
@@ -204,12 +171,11 @@ function buildBdRouter(config) {
 
     let coverPath = book.coverPath || "";
     if (req.body.remove_cover === "1" && coverPath) {
-      try { fs.unlinkSync(path.join(uploadsDir, path.basename(coverPath))); } catch (_) {}
-      deleteThumb(coverPath);
+      deleteUploadedFile(coverPath, uploadsDir);
       coverPath = "";
     }
     if (coverFile) {
-      if (coverPath) { try { fs.unlinkSync(path.join(uploadsDir, path.basename(coverPath))); } catch (_) {} deleteThumb(coverPath); }
+      deleteUploadedFile(coverPath, uploadsDir);
       coverPath = `/uploads/bd/${coverFile.filename}`;
       generateThumb(coverPath);
     }
@@ -221,13 +187,12 @@ function buildBdRouter(config) {
       const oldCover = (oldChapters[ci] || {}).cover || "";
       const cf = chapterCoverFiles[ci];
       if (cf) {
-        if (oldCover) { try { fs.unlinkSync(path.join(uploadsDir, path.basename(oldCover))); } catch (_) {} deleteThumb(oldCover); }
+        deleteUploadedFile(oldCover, uploadsDir);
         ch.cover = `/uploads/bd/${cf.filename}`;
         generateThumb(ch.cover);
       } else if (ch.cover === "" && oldCover) {
         // cover was explicitly cleared in chapters_json
-        try { fs.unlinkSync(path.join(uploadsDir, path.basename(oldCover))); } catch (_) {}
-        deleteThumb(oldCover);
+        deleteUploadedFile(oldCover, uploadsDir);
       } else if (!ch.cover && oldCover) {
         ch.cover = oldCover; // preserve if not changed
       }

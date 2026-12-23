@@ -7,37 +7,27 @@ const db = require("../db");
 const { normalizeParody, listRaces, listClansForRace, setProtagonisteRace, listChildProtagonistes, setProtagonisteParent, mergeUserReactions, listFavoriteIdsByType, getFieldTranslationsByEntity } = db;
 const { insertGalleryImage } = db;
 const { generateThumb } = require("../thumbs");
+const { UPLOADS_BASE, ALLOWED_IMAGE_TYPES, deleteUploadedFile, createImageUpload } = require("../utils/uploads");
 
-const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "personnages");
-fs.mkdirSync(uploadsDir, { recursive: true });
-
-const galleryUploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "gallery");
+const uploadsDir        = path.join(UPLOADS_BASE, "personnages");
+const galleryUploadsDir = path.join(UPLOADS_BASE, "gallery");
+fs.mkdirSync(uploadsDir,        { recursive: true });
 fs.mkdirSync(galleryUploadsDir, { recursive: true });
 
-const ALLOWED_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" };
+// Nommage spécifique prot_ pour distinguer les images de personnages dans le dossier
 const upload = multer({
   storage: multer.diskStorage({
     destination: uploadsDir,
     filename(req, file, cb) {
-      const ext = ALLOWED_EXT[file.mimetype] || "";
+      const ext = ALLOWED_IMAGE_TYPES[file.mimetype] || "";
       cb(null, `prot_${Date.now()}_${Math.random().toString(36).slice(2)}${ext}`);
     },
   }),
-  fileFilter(req, file, cb) { cb(null, !!ALLOWED_EXT[file.mimetype]); },
+  fileFilter(req, file, cb) { cb(null, !!ALLOWED_IMAGE_TYPES[file.mimetype]); },
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 
-const galleryUpload = multer({
-  storage: multer.diskStorage({
-    destination: galleryUploadsDir,
-    filename(req, file, cb) {
-      const ext = ALLOWED_EXT[file.mimetype] || "";
-      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
-    },
-  }),
-  fileFilter(req, file, cb) { cb(null, !!ALLOWED_EXT[file.mimetype]); },
-  limits: { fileSize: 20 * 1024 * 1024 },
-});
+const galleryUpload = createImageUpload(galleryUploadsDir, 20);
 
 const VALID_GENDERS = new Set(["femme", "homme", "autre", ""]);
 const VALID_NATURES = new Set(["humain", "monstre", "animal", "pokemon", "autre", ""]);
@@ -165,7 +155,7 @@ function buildProtagonistesRouter(config) {
       ? `/uploads/personnages/${req.file.filename}`
       : (req.body.remove_image === "1" ? "" : undefined);
     if (req.file && protagoniste.image_path) {
-      try { fs.unlinkSync(path.join(uploadsDir, path.basename(protagoniste.image_path))); } catch (_) {}
+      deleteUploadedFile(protagoniste.image_path, uploadsDir);
     }
     let evolutions = [];
     try { evolutions = JSON.parse(req.body.evolutions || "[]"); } catch (_) {}
@@ -225,7 +215,7 @@ function buildProtagonistesRouter(config) {
   router.post("/:id/delete", requireAdmin, (req, res) => {
     const protagoniste = db.getProtagoniste(req.params.id);
     if (protagoniste && protagoniste.image_path) {
-      try { fs.unlinkSync(path.join(uploadsDir, path.basename(protagoniste.image_path))); } catch (_) {}
+      deleteUploadedFile(protagoniste.image_path, uploadsDir);
     }
     db.deleteProtagoniste(req.params.id);
     res.redirect("/personnages");
@@ -342,7 +332,7 @@ function buildProtagonistesRouter(config) {
       ? `/uploads/personnages/${req.file.filename}`
       : (req.body.remove_image === "1" ? "" : undefined);
     if (req.file && child.image_path) {
-      try { fs.unlinkSync(path.join(uploadsDir, path.basename(child.image_path))); } catch (_) {}
+      deleteUploadedFile(child.image_path, uploadsDir);
     }
     const raceId = req.body.race_id ? Number(req.body.race_id) : null;
     const clanId = req.body.clan_id ? Number(req.body.clan_id) : null;

@@ -1215,7 +1215,7 @@ function listFilterProfiles(userId, section) {
 
 function createFilterProfile(userId, section, name, state) {
   const info = db.prepare(
-    "INSERT INTO filter_profiles (user_id, section, name, state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO filter_profiles (user_id, section, name, state, created_at) VALUES (?, ?, ?, ?, ?)"
   ).run(userId, section, name, JSON.stringify(state || {}), new Date().toISOString());
   return info.lastInsertRowid;
 }
@@ -9203,12 +9203,10 @@ function deleteAiProfile(id) {
 }
 
 // ── Newsletter ─────────────────────────────────────────────────────────────
-const crypto_nl = require('crypto');
-
 function getOrCreateNewsletterToken(userId) {
   const row = db.prepare('SELECT newsletter_token FROM users WHERE id = ?').get(userId);
   if (row && row.newsletter_token) return row.newsletter_token;
-  const token = crypto_nl.randomBytes(24).toString('hex');
+  const token = crypto.randomBytes(24).toString('hex');
   db.prepare('UPDATE users SET newsletter_token = ? WHERE id = ?').run(token, userId);
   return token;
 }

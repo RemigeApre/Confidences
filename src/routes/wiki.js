@@ -1,7 +1,6 @@
 const path = require("path");
 const fs = require("fs");
 const express = require("express");
-const multer = require("multer");
 const {
   insertWikiPage,
   listWikiPages,
@@ -75,6 +74,7 @@ const { filterOff, isOffForUser, specialTagOf } = require("../specialContent");
 const { sanitizeUploadsMiddleware } = require("../strip-exif");
 const { WIKI_CATEGORIES } = require("../config/categories");
 const { normalizeTag, tagKey, parseTags } = require("../config/tags");
+const { UPLOADS_BASE, createImageUpload } = require("../utils/uploads");
 
 // ── Rate limiter par utilisateur pour les routes d'action ────────────────
 // Limite les routes /react et /note à 60 appels/min par userId
@@ -195,24 +195,10 @@ const OBJETS_SUBCATS = [
 const CATEGORY_KEYS = CATEGORIES.map((c) => c.key);
 const OWNED_CATEGORIES = ["objets", "tenues"];
 
-const uploadsDir = path.join(__dirname, "..", "..", "data", "uploads", "wiki");
+const uploadsDir = path.join(UPLOADS_BASE, "wiki");
 fs.mkdirSync(uploadsDir, { recursive: true });
 
-const ALLOWED_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp" };
-
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: uploadsDir,
-    filename(req, file, cb) {
-      const ext = ALLOWED_EXT[file.mimetype] || "";
-      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
-    },
-  }),
-  limits: { fileSize: 20 * 1024 * 1024 },
-  fileFilter(req, file, cb) {
-    cb(null, Object.prototype.hasOwnProperty.call(ALLOWED_EXT, file.mimetype));
-  },
-});
+const upload = createImageUpload(uploadsDir, 20);
 
 
 
