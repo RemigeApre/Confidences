@@ -1220,17 +1220,17 @@
                 <div class="wiki-buy-card-body">
                   <svg class="wiki-buy-unlisted-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                   <span class="wiki-buy-card-label">Version non list&eacute;e</span>
-                  <span class="wiki-buy-unlisted-hint">Vous l&rsquo;avez d&eacute;j&agrave; ou souhaitez le trouver autrement&nbsp;?</span>
+                  <span class="wiki-buy-unlisted-hint">D&eacute;j&agrave; en votre possession ou &agrave; trouver autrement&nbsp;?</span>
                 </div>
                 <% if (currentUser) { %>
                 <div class="wiki-buy-card-actions">
                   <button type="button" class="wiki-buy-status-btn" data-status="possede">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                    Je poss&egrave;de
+                    Poss&egrave;de
                   </button>
                   <button type="button" class="wiki-buy-status-btn" data-status="souhaite">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                    Je souhaite
+                    Souhaite
                   </button>
                 </div>
                 <% } %>
@@ -1243,8 +1243,8 @@
               var _isAmazon = false;
               try { _isAmazon = new URL(lnk.url).hostname.indexOf('amazon') !== -1; } catch(_e) {}
             %>
-            <div class="wiki-buy-card-wrap" data-url="<%= lnk.url %>">
-              <a href="<%= lnk.url %>" target="_blank" rel="noopener noreferrer" class="wiki-buy-card-link" aria-label="<%= lnk.label || 'Voir' %>"></a>
+            <div class="wiki-buy-card-wrap<%= _isAmazon ? ' wiki-buy-card-wrap--amazon' : '' %>" data-url="<%= lnk.url %>"<%= !_isAmazon ? ' role="button" tabindex="0" style="cursor:pointer"' : '' %>>
+
               <div class="wiki-buy-card">
                 <% if (lnk.image) { %>
                 <div class="wiki-buy-card-img-wrap">
@@ -1254,21 +1254,32 @@
                 <div class="wiki-buy-card-body">
                   <span class="wiki-buy-card-label"><%= lnk.label || lnk.url %></span>
                   <% if (lnk.price) { %><span class="wiki-buy-card-price"><%= lnk.price %></span><% } %>
-                  <% if (_isAmazon) { %><span class="wiki-buy-amazon-note">Lien Amazon &mdash; visible dans votre historique</span><% } %>
-                  <span class="wiki-buy-card-btn">Voir</span>
                 </div>
-                <% if (currentUser) { %>
-                <div class="wiki-buy-card-actions">
+                <div class="wiki-buy-card-actions<%= !currentUser ? ' wiki-buy-card-actions--nouser' : '' %>">
+                  <% if (currentUser) { %>
                   <button type="button" class="wiki-buy-status-btn" data-status="possede">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                    Je poss&egrave;de
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                    Poss&egrave;de
                   </button>
+                  <% } %>
+                  <% if (_isAmazon) { %>
+                  <button type="button" class="wiki-buy-voir-btn wiki-buy-voir-btn--amazon" data-url="<%= lnk.url %>">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Voir
+                  </button>
+                  <% } else { %>
+                  <a href="<%= lnk.url %>" target="_blank" rel="noopener noreferrer" class="wiki-buy-voir-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Voir
+                  </a>
+                  <% } %>
+                  <% if (currentUser) { %>
                   <button type="button" class="wiki-buy-status-btn" data-status="souhaite">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                    Je souhaite
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    Souhaite
                   </button>
+                  <% } %>
                 </div>
-                <% } %>
               </div>
             </div>
             <% }) %>
@@ -1835,6 +1846,53 @@ window.IRREALISTE_MODE = 'visible';
   });
 })();
 
+// ── Popup Amazon ──
+(function() {
+  var STORAGE_KEY = 'wiki_amazon_warn_ok';
+  var popup = null;
+
+  function createPopup() {
+    var overlay = document.createElement('div');
+    overlay.className = 'wiki-amazon-popup-overlay';
+    overlay.innerHTML = '<div class="wiki-amazon-popup">'
+      + '<p class="wiki-amazon-popup-text">Ce lien Amazon sera visible dans votre historique et peut influencer vos recommandations.</p>'
+      + '<label class="wiki-amazon-popup-check"><input type="checkbox" id="wap-no-warn"> Ne plus afficher</label>'
+      + '<div class="wiki-amazon-popup-btns">'
+      + '<button type="button" class="wiki-amazon-popup-cancel">Retour</button>'
+      + '<a class="wiki-amazon-popup-go" href="#" target="_blank" rel="noopener noreferrer">Voir</a>'
+      + '</div></div>';
+    overlay.querySelector('.wiki-amazon-popup-cancel').addEventListener('click', closePopup);
+    overlay.addEventListener('click', function(e) { if (e.target === overlay) closePopup(); });
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  function closePopup() {
+    if (popup) { popup.remove(); popup = null; }
+  }
+
+  function openPopup(url) {
+    if (!popup) popup = createPopup();
+    var goBtn = popup.querySelector('.wiki-amazon-popup-go');
+    var chk = popup.querySelector('#wap-no-warn');
+    goBtn.href = url;
+    goBtn.onclick = function() {
+      if (chk.checked) localStorage.setItem(STORAGE_KEY, '1');
+      closePopup();
+    };
+    popup.style.display = 'flex';
+  }
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.wiki-buy-voir-btn--amazon');
+    if (!btn) return;
+    e.preventDefault();
+    var url = btn.dataset.url || btn.href;
+    if (localStorage.getItem(STORAGE_KEY) === '1') { window.open(url, '_blank', 'noopener'); return; }
+    openPopup(url);
+  });
+})();
+
 // ── Statut achat par carte (possède / souhaite) ──
 (function() {
   var section = document.querySelector('.wiki-buy-links');
@@ -1857,6 +1915,12 @@ window.IRREALISTE_MODE = 'visible';
     .then(function(d) { statuses = d.statuses || {}; applyStatuses(); });
 
   section.addEventListener('click', function(e) {
+    // Clic sur la zone corps de carte (hors actions) → ouvre le lien en onglet
+    if (!e.target.closest('.wiki-buy-card-actions') && !e.target.closest('.wiki-buy-voir-btn--amazon')) {
+      var wrap = e.target.closest('.wiki-buy-card-wrap:not(.wiki-buy-card-wrap--unlisted):not(.wiki-buy-card-wrap--amazon)');
+      if (wrap && wrap.dataset.url) { window.open(wrap.dataset.url, '_blank', 'noopener,noreferrer'); return; }
+    }
+
     var btn = e.target.closest('.wiki-buy-status-btn');
     if (!btn) return;
     e.stopPropagation();
