@@ -445,6 +445,17 @@
 
       </div><%# /wf-ymyl-block %>
 
+      <%# ── Liens d'achat (objets uniquement) ── %>
+      <div id="wf-buy-links-field" <%= page.category === 'objets' ? '' : 'hidden' %>>
+        <div class="wf-section-title">O&ugrave; trouver</div>
+        <div id="wf-buy-links-editor">
+          <div id="wf-buy-links-list"></div>
+          <button type="button" id="wf-buy-links-add" class="wf-sources-add-btn">+ Ajouter un lien</button>
+        </div>
+        <input type="hidden" name="meta_buy_links" id="wf-buy-links-hidden"
+               value="<%= JSON.stringify(pm.buy_links || []) %>" />
+      </div>
+
       <%# ── Actions mobile ── %>
       <div class="wiki-form-actions wf-mobile-actions">
         <button type="submit">Enregistrer</button>
@@ -928,6 +939,26 @@
                 <div class="wiki-ql-add">
                   <input type="text" class="wiki-ql-search" placeholder="Associer une question&hellip;" autocomplete="off" />
                   <ul class="wiki-ql-results"></ul>
+                </div>
+              </div>
+            </div>
+          </details>
+          <% } %>
+          <% if (page.id && (page.category === 'fantasmes' || page.category === 'objets')) { %>
+          <details class="prot-sb-details">
+            <summary class="prot-sb-details-summary">
+              <%= page.category === 'fantasmes' ? 'Jouets associ\u00e9s' : 'Fantasmes associ\u00e9s' %>
+            </summary>
+            <div class="prot-sb-details-body">
+              <div class="wiki-toy-links"
+                   data-page-id="<%= page.id %>"
+                   data-partner-cat="<%= page.category === 'fantasmes' ? 'objets' : 'fantasmes' %>">
+                <div class="wiki-toy-links-list"></div>
+                <div class="wiki-pl-add">
+                  <input type="text" class="wiki-toy-search"
+                         placeholder="<%= page.category === 'fantasmes' ? 'Lier un jouet\u2026' : 'Lier un fantasme\u2026' %>"
+                         autocomplete="off" />
+                  <ul class="wiki-toy-results"></ul>
                 </div>
               </div>
             </div>
@@ -1686,5 +1717,192 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
 .wf-drafts-link{font-size:.72rem;color:var(--muted);text-decoration:none;white-space:nowrap;flex-shrink:0;padding:.2rem .4rem;border-radius:5px}
 .wf-drafts-link:hover{color:var(--fg);background:rgba(255,255,255,.07)}
 .wf-sb-save-group .wf-sb-save-btn{flex:0 0 auto}
+/* ── Toy links widget (form) ── */
+.wiki-toy-links-list{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.5rem}
+.wiki-toy-link-item{display:flex;align-items:center;gap:.4rem;font-size:.8rem;padding:.25rem .4rem;background:rgba(255,255,255,.04);border-radius:6px}
+.wiki-toy-link-item a{flex:1;color:var(--fg);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wiki-toy-link-item a:hover{text-decoration:underline}
+.wiki-toy-link-rm{background:none;border:none;color:#ef4444;cursor:pointer;font-size:1rem;padding:0 .2rem;line-height:1;flex-shrink:0}
+.wiki-toy-search{width:100%;background:#0f172a;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:.35rem .5rem;font-size:.8rem;color:var(--fg)}
+.wiki-toy-search:focus{outline:none;border-color:rgba(255,255,255,.4)}
+.wiki-toy-results{list-style:none;margin:.25rem 0 0;padding:0;background:#1e293b;border:1px solid rgba(255,255,255,.12);border-radius:6px;overflow:hidden;display:none}
+.wiki-toy-results:not(:empty){display:block}
+.wiki-toy-result-item{padding:.35rem .55rem;font-size:.8rem;cursor:pointer;color:var(--fg)}
+.wiki-toy-result-item:hover{background:rgba(255,255,255,.08)}
+/* ── Buy links editor (form) ── */
+.wf-buy-row{display:flex;flex-direction:column;gap:.3rem;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.wf-buy-row:last-child{border-bottom:none}
+.wf-buy-row-top{display:flex;gap:.35rem;align-items:center}
+.wf-buy-row input{flex:1;background:#0f172a;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:.35rem .5rem;font-size:.78rem;color:var(--fg)}
+.wf-buy-row input:focus{outline:none;border-color:rgba(255,255,255,.38)}
+.wf-buy-row-meta{display:flex;gap:.35rem}
+.wf-buy-row-meta input{flex:1}
+.wf-buy-row-price{max-width:90px!important}
+.wf-buy-rm{background:none;border:none;color:#ef4444;font-size:1rem;cursor:pointer;padding:.1rem .3rem;border-radius:4px;flex-shrink:0;line-height:1}
+.wf-buy-rm:hover{background:rgba(239,68,68,.15)}
 </style>
+
+<%# ── JS : widget toy-links (formulaire) ── %>
+<% if (page.id && (page.category === 'fantasmes' || page.category === 'objets')) { %>
+<script nonce="<%= nonce %>">
+(function() {
+  var widget     = document.querySelector('.wiki-toy-links');
+  if (!widget) return;
+  var pageId     = widget.dataset.pageId;
+  var partnerCat = widget.dataset.partnerCat;
+  var list       = widget.querySelector('.wiki-toy-links-list');
+  var searchInp  = widget.querySelector('.wiki-toy-search');
+  var results    = widget.querySelector('.wiki-toy-results');
+  var linked     = {};  // id → title
+
+  function renderList() {
+    list.innerHTML = '';
+    Object.keys(linked).forEach(function(id) {
+      var row = document.createElement('div');
+      row.className = 'wiki-toy-link-item';
+      var a = document.createElement('a');
+      a.href = '/wiki/' + id;
+      a.target = '_blank';
+      a.textContent = linked[id];
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'wiki-toy-link-rm';
+      rm.textContent = '×';
+      rm.title = 'Retirer';
+      rm.addEventListener('click', function() {
+        fetch('/wiki/' + pageId + '/page-links', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ linked_page_id: Number(id) })
+        }).then(function() { delete linked[id]; renderList(); });
+      });
+      row.appendChild(a);
+      row.appendChild(rm);
+      list.appendChild(row);
+    });
+  }
+
+  // Charge les liens existants
+  fetch('/wiki/' + pageId + '/page-links')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var all = (data.links || []).concat(data.backlinks || []);
+      all.forEach(function(p) { if (p.category === partnerCat) linked[p.id] = p.title; });
+      renderList();
+    });
+
+  // Recherche
+  var _t;
+  searchInp.addEventListener('input', function() {
+    clearTimeout(_t);
+    var q = searchInp.value.trim();
+    if (!q) { results.innerHTML = ''; return; }
+    _t = setTimeout(function() {
+      fetch('/wiki/search?q=' + encodeURIComponent(q) + '&category=' + partnerCat)
+        .then(function(r) { return r.json(); })
+        .then(function(pages) {
+          results.innerHTML = '';
+          pages.filter(function(p) { return !linked[p.id]; }).forEach(function(p) {
+            var li = document.createElement('li');
+            li.className = 'wiki-toy-result-item';
+            li.textContent = p.title;
+            li.addEventListener('mousedown', function(e) {
+              e.preventDefault();
+              fetch('/wiki/' + pageId + '/page-links', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ linked_page_id: p.id })
+              }).then(function() {
+                linked[p.id] = p.title;
+                renderList();
+                searchInp.value = '';
+                results.innerHTML = '';
+              });
+            });
+            results.appendChild(li);
+          });
+        });
+    }, 200);
+  });
+
+  document.addEventListener('click', function(e) {
+    if (!widget.contains(e.target)) results.innerHTML = '';
+  });
+})();
+</script>
+<% } %>
+
+<%# ── JS : éditeur buy-links (formulaire) ── %>
+<% if (page.category === 'objets') { %>
+<script nonce="<%= nonce %>">
+(function() {
+  var listEl  = document.getElementById('wf-buy-links-list');
+  var addBtn  = document.getElementById('wf-buy-links-add');
+  var hidden  = document.getElementById('wf-buy-links-hidden');
+  if (!listEl || !addBtn || !hidden) return;
+
+  var items = [];
+  try { items = JSON.parse(hidden.value || '[]'); } catch(_) {}
+
+  function sync() {
+    hidden.value = JSON.stringify(items);
+  }
+
+  function addRow(item) {
+    var row = document.createElement('div');
+    row.className = 'wf-buy-row';
+
+    function inp(placeholder, key, cls) {
+      var el = document.createElement('input');
+      el.type = 'text';
+      el.placeholder = placeholder;
+      el.value = item[key] || '';
+      if (cls) el.className = cls;
+      el.addEventListener('input', function() { item[key] = el.value.trim(); sync(); });
+      return el;
+    }
+
+    var top = document.createElement('div');
+    top.className = 'wf-buy-row-top';
+    top.appendChild(inp('URL du site (https://…)', 'url'));
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'wf-buy-rm';
+    rm.textContent = '×';
+    rm.title = 'Supprimer';
+    rm.addEventListener('click', function() {
+      var idx = items.indexOf(item);
+      if (idx !== -1) items.splice(idx, 1);
+      sync();
+      row.remove();
+    });
+    top.appendChild(rm);
+
+    var meta = document.createElement('div');
+    meta.className = 'wf-buy-row-meta';
+    meta.appendChild(inp('Nom du site (ex : LoveHoney)', 'label'));
+    meta.appendChild(inp('Prix (ex : 29,90 €)', 'price', 'wf-buy-row-price'));
+
+    var imgRow = document.createElement('div');
+    imgRow.className = 'wf-buy-row-meta';
+    imgRow.appendChild(inp('URL image produit (optionnel)', 'image'));
+
+    row.appendChild(top);
+    row.appendChild(meta);
+    row.appendChild(imgRow);
+    listEl.appendChild(row);
+  }
+
+  items.forEach(addRow);
+
+  addBtn.addEventListener('click', function() {
+    var item = { url: '', label: '', image: '', price: '' };
+    items.push(item);
+    sync();
+    addRow(item);
+  });
+})();
+</script>
+<% } %>
+
 <%- include('partials/foot') %>

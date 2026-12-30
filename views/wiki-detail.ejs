@@ -1206,6 +1206,44 @@
           </div>
         <% } %>
 
+        <%# Jouets / Fantasmes associés ─ %>
+        <% if (page.category === 'fantasmes' || page.category === 'objets') { %>
+        <div class="wiki-toy-links-view"
+             data-page-id="<%= page.id %>"
+             data-partner-cat="<%= page.category === 'fantasmes' ? 'objets' : 'fantasmes' %>"
+             hidden>
+          <h3 class="wiki-toy-links-heading"
+              data-fr="<%= page.category === 'fantasmes' ? 'Jouets associ\u00e9s' : 'Fantasmes associ\u00e9s' %>"
+              data-en="<%= page.category === 'fantasmes' ? 'Related toys' : 'Related fantasies' %>">
+            <%= page.category === 'fantasmes' ? 'Jouets associ\u00e9s' : 'Fantasmes associ\u00e9s' %>
+          </h3>
+          <div class="wiki-toy-cards"></div>
+        </div>
+        <% } %>
+
+        <%# Liens d'achat (objets uniquement) ─ %>
+        <% if (page.category === 'objets' && pm.buy_links && pm.buy_links.length) { %>
+        <div class="wiki-buy-links">
+          <h3 class="wiki-buy-links-heading" data-fr="O\u00f9 trouver" data-en="Where to buy">O&ugrave; trouver</h3>
+          <div class="wiki-buy-grid">
+            <% pm.buy_links.forEach(function(lnk) { %>
+            <a href="<%= lnk.url %>" target="_blank" rel="noopener noreferrer" class="wiki-buy-card">
+              <% if (lnk.image) { %>
+              <div class="wiki-buy-card-img-wrap">
+                <img src="<%= lnk.image %>" alt="" class="wiki-buy-card-img" loading="lazy" />
+              </div>
+              <% } %>
+              <div class="wiki-buy-card-body">
+                <span class="wiki-buy-card-label"><%= lnk.label || lnk.url %></span>
+                <% if (lnk.price) { %><span class="wiki-buy-card-price"><%= lnk.price %></span><% } %>
+                <span class="wiki-buy-card-btn">Voir &rarr;</span>
+              </div>
+            </a>
+            <% }) %>
+          </div>
+        </div>
+        <% } %>
+
         <%# Pages liées ─ %>
         <div class="wiki-page-links-view" data-page-id="<%= page.id %>" hidden>
           <h3 class="wiki-pl-heading" data-fr="Pages liées" data-en="Related pages">Pages li&eacute;es</h3>
@@ -2302,6 +2340,41 @@ window.WIKI_CONTENT = <%- safeJSON({
   }
 })();
 </script>
+
+<% if (page.category === 'fantasmes' || page.category === 'objets') { %>
+<script nonce="<%= nonce %>">
+(function() {
+  var view = document.querySelector('.wiki-toy-links-view');
+  if (!view) return;
+  var pageId     = view.dataset.pageId;
+  var partnerCat = view.dataset.partnerCat;
+  var container  = view.querySelector('.wiki-toy-cards');
+  var hue        = partnerCat === 'objets' ? 28 : 330;
+
+  function renderCard(p) {
+    var a = document.createElement('a');
+    a.href = '/wiki/' + p.id;
+    a.className = 'wiki-toy-card';
+    a.style.setProperty('--toy-hue', hue);
+    a.innerHTML = '<span class="wiki-toy-card-label">' + p.title + '</span>'
+              + '<span class="wiki-toy-card-cat">' + p.category + '</span>';
+    return a;
+  }
+
+  fetch('/wiki/' + pageId + '/page-links')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var all = (data.links || []).concat(data.backlinks || []);
+      var uniq = {};
+      all.forEach(function(p) { if (p.category === partnerCat) uniq[p.id] = p; });
+      var items = Object.values(uniq);
+      if (!items.length) return;
+      items.forEach(function(p) { container.appendChild(renderCard(p)); });
+      view.hidden = false;
+    });
+})();
+</script>
+<% } %>
 
 <%- include('partials/ai-nav', { aiNavPages: locals.aiNavPages || [] }) %>
 <%- include('partials/foot') %>

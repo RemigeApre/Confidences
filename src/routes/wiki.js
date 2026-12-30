@@ -525,7 +525,17 @@ function parseMeta(category, body) {
   } else if (category === "objets") {
     const validSubs = OBJETS_SUBCATS.map((s) => s.key);
     const sub = body.meta_sous_cat;
-    specific = { sous_cat: validSubs.includes(sub) ? sub : "" };
+    let buyLinks = [];
+    try { buyLinks = JSON.parse(body.meta_buy_links || "[]"); } catch (_) {}
+    specific = {
+      sous_cat:  validSubs.includes(sub) ? sub : "",
+      buy_links: Array.isArray(buyLinks) ? buyLinks.map((l) => ({
+        url:   String(l.url   || "").slice(0, 1000).trim(),
+        label: String(l.label || "").slice(0, 200).trim(),
+        image: String(l.image || "").slice(0, 1000).trim(),
+        price: String(l.price || "").slice(0, 50).trim(),
+      })).filter((l) => l.url) : [],
+    };
   } else if (category === "tenues") {
     const validSubs = TENUES_SUBCATS.map((s) => s.key);
     const sub = body.meta_sous_cat;
@@ -1028,12 +1038,12 @@ function buildWikiRouter(config) {
 
   // ── Recherche de pages (pour associer) ─────────────
   router.get("/search", (req, res) => {
-    const q = String(req.query.q || "").toLowerCase().trim();
+    const q   = String(req.query.q        || "").toLowerCase().trim();
+    const cat = String(req.query.category || "").trim();
     const pages = listWikiPages();
-    const results = q
-      ? pages.filter((p) => p.title.toLowerCase().includes(q)).slice(0, 12)
-      : pages.slice(0, 12);
-    res.json(results.map((p) => ({ id: p.id, title: p.title, category: p.category })));
+    let pool = cat ? pages.filter((p) => p.category === cat) : pages;
+    if (q) pool = pool.filter((p) => p.title.toLowerCase().includes(q));
+    res.json(pool.slice(0, 12).map((p) => ({ id: p.id, title: p.title, category: p.category })));
   });
 
   // ── "Explorer l'inconnu" : pioche une page jamais notée ni en favori ────
