@@ -1282,6 +1282,9 @@ function buildWikiRouter(config) {
     // Résoudre l'auteur principal pour l'affichage dans le formulaire (nom)
     const codexAuthorMain = page.meta && page.meta.author_main ? getCodexAuthorBySlug(page.meta.author_main) : null;
     const parentPage = page.parentId ? getWikiPage(page.parentId) : null;
+    // Pas de cache pour le formulaire d'édition : empêche la restauration bfcache
+    // qui ramènerait l'état pré-saisie si l'utilisateur revient en arrière.
+    res.set("Cache-Control", "no-store");
     res.render("wiki-form", { config, page, pages, allTags, returnTo, editLang, translations, codexAuthors, codexAuthorMain, parentPage: parentPage || null, publishAtParis: utcIsoToParisLocal(page.publishAt), ...CTX });
   });
 

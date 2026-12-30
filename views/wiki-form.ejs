@@ -1478,14 +1478,23 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
 (function() {
   var form = document.getElementById('wiki-edit-form');
   if (!form) return;
+
+  // Sécurité bfcache : si le navigateur restaure cette page depuis le cache de
+  // navigation (back/forward), on recharge proprement depuis le serveur pour
+  // avoir le contenu à jour. Le header Cache-Control: no-store côté serveur
+  // devrait déjà empêcher cela, mais pageshow est le filet de sécurité.
+  window.addEventListener('pageshow', function(ev) {
+    if (ev.persisted) window.location.reload();
+  });
+
   form.addEventListener('submit', function(e) {
     e.preventDefault();
     var saveBtn = form.querySelector('.wf-sb-save-btn') || form.querySelector('[type=submit]');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Enregistrement\u2026'; }
-    // Sync explicite contenteditable → hidden input avant la lecture FormData.
-    // Sans ça, si l'utilisateur n'a pas déclenché d'event "input" (ex : coller
-    // du texte via un bouton, ou cliquer directement Enregistrer), la valeur
-    // dans le champ hidden peut rester vide et le contenu est perdu.
+    // Sync contenteditable → hidden input juste avant la lecture FormData.
+    // FormData ne lit que la valeur DOM de l'input, pas le contenu du div
+    // éditeur. Cette sync garantit la cohérence quelle que soit l'ordre
+    // d'exécution des handlers (wiki.js enregistré avant ou après ce script).
     form.querySelectorAll('.wiki-editor[data-rich]').forEach(function(editor) {
       var rt = editor.querySelector('.wiki-richtext');
       var hidden = editor.querySelector('.wiki-richtext-hidden');
