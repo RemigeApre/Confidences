@@ -1194,16 +1194,15 @@
           </div>
         <% } %>
 
-        <%# Objets / Pages associés ─ %>
+        <%# Fantasmes / Objets associés ─ %>
         <div class="wiki-toy-links-view"
              data-page-id="<%= page.id %>"
-             data-page-cat="<%= page.category %>"
-             data-partner-cat="<%= page.category === 'objets' ? '' : 'objets' %>"
+             data-partner-cat="<%= page.category === 'objets' ? 'fantasmes' : 'objets' %>"
              hidden>
           <h3 class="wiki-toy-links-heading"
-              data-fr="<%= page.category === 'objets' ? 'Pages associ\u00e9es' : 'Objets associ\u00e9s' %>"
-              data-en="<%= page.category === 'objets' ? 'Related pages' : 'Related objects' %>">
-            <%= page.category === 'objets' ? 'Pages associ\u00e9es' : 'Objets associ\u00e9s' %>
+              data-fr="<%= page.category === 'objets' ? 'Fantasmes associ\u00e9s' : 'Objets associ\u00e9s' %>"
+              data-en="<%= page.category === 'objets' ? 'Related fantasies' : 'Related objects' %>">
+            <%= page.category === 'objets' ? 'Fantasmes associ\u00e9s' : 'Objets associ\u00e9s' %>
           </h3>
           <div class="wiki-toy-cards"></div>
         </div>
@@ -2416,16 +2415,14 @@ window.WIKI_CONTENT = <%- safeJSON({
   var view = document.querySelector('.wiki-toy-links-view');
   if (!view) return;
   var pageId     = view.dataset.pageId;
-  var pageCat    = view.dataset.pageCat;
-  var partnerCat = view.dataset.partnerCat; // '' = toutes les autres catégories
+  var partnerCat = view.dataset.partnerCat;
   var container  = view.querySelector('.wiki-toy-cards');
 
   function renderCard(p) {
     var a = document.createElement('a');
     a.href = '/wiki/' + p.id;
     a.className = 'wiki-toy-card';
-    a.innerHTML = '<span class="wiki-toy-card-label">' + p.title + '</span>'
-              + '<span class="wiki-toy-card-cat">' + p.category + '</span>';
+    a.textContent = p.title;
     return a;
   }
 
@@ -2434,9 +2431,7 @@ window.WIKI_CONTENT = <%- safeJSON({
     .then(function(data) {
       var all = (data.links || []).concat(data.backlinks || []);
       var uniq = {};
-      all.forEach(function(p) {
-        if (partnerCat ? p.category === partnerCat : p.category !== pageCat) uniq[p.id] = p;
-      });
+      all.forEach(function(p) { if (p.category === partnerCat) uniq[p.id] = p; });
       var items = Object.values(uniq);
       if (!items.length) return;
       items.forEach(function(p) { container.appendChild(renderCard(p)); });

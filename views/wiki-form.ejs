@@ -858,12 +858,11 @@
             <div class="prot-sb-details-body">
               <div class="wiki-toy-links"
                    data-page-id="<%= page.id %>"
-                   data-page-cat="<%= page.category %>"
-                   data-partner-cat="<%= page.category === 'objets' ? '' : 'objets' %>">
+                   data-partner-cat="<%= page.category === 'objets' ? 'fantasmes' : 'objets' %>">
                 <div class="wiki-toy-links-list"></div>
                 <div class="wiki-pl-add">
                   <input type="text" class="wiki-toy-search"
-                         placeholder="<%= page.category === 'objets' ? 'Lier une page\u2026' : 'Lier un objet\u2026' %>"
+                         placeholder="<%= page.category === 'objets' ? 'Lier un fantasme\u2026' : 'Lier un objet\u2026' %>"
                          autocomplete="off" />
                   <ul class="wiki-toy-results"></ul>
                 </div>
@@ -1758,8 +1757,7 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
   var widget     = document.querySelector('.wiki-toy-links');
   if (!widget) return;
   var pageId     = widget.dataset.pageId;
-  var pageCat    = widget.dataset.pageCat;
-  var partnerCat = widget.dataset.partnerCat; // '' = toutes les autres catégories
+  var partnerCat = widget.dataset.partnerCat;
   var list       = widget.querySelector('.wiki-toy-links-list');
   var searchInp  = widget.querySelector('.wiki-toy-search');
   var results    = widget.querySelector('.wiki-toy-results');
@@ -1798,7 +1796,7 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     .then(function(data) {
       var all = (data.links || []).concat(data.backlinks || []);
       all.forEach(function(p) {
-        if (partnerCat ? p.category === partnerCat : p.category !== pageCat) linked[p.id] = p.title;
+        if (p.category === partnerCat) linked[p.id] = p.title;
       });
       renderList();
     });
@@ -1810,9 +1808,7 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     var q = searchInp.value.trim();
     if (!q) { results.innerHTML = ''; return; }
     _t = setTimeout(function() {
-      var _url = '/wiki/search?q=' + encodeURIComponent(q);
-      if (partnerCat) _url += '&category=' + partnerCat;
-      fetch(_url)
+      fetch('/wiki/search?q=' + encodeURIComponent(q) + '&category=' + partnerCat)
         .then(function(r) { return r.json(); })
         .then(function(pages) {
           results.innerHTML = '';
