@@ -1526,10 +1526,11 @@
         <div class="wiki-sugg-row">
           <% suggestions.forEach(function (s) { %>
             <% var scat = categories.find(function (c) { return c.key === s.category; }); %>
+            <% var _sImg = (s.imagePaths && s.imagePaths.length && (currentUser || !isFrenchVisitor)) ? s.imagePaths[0] : null; %>
             <a href="/wiki/<%= s.slug || s.id %>" class="wiki-sugg-card" style="--sugg-hue:<%= scat ? scat.hue : 220 %>">
-              <% if (s.imagePaths && s.imagePaths.length && (currentUser || !isFrenchVisitor)) { %>
-                <div class="wiki-sugg-img-wrap"><img src="<%= thumbUrl(s.imagePaths[0]) %>" alt="" class="wiki-sugg-img" loading="lazy" /></div>
-              <% } %>
+              <div class="wiki-sugg-img-wrap<%= _sImg ? '' : ' wiki-sugg-img-wrap--default' %>">
+                <% if (_sImg) { %><img src="<%= thumbUrl(_sImg) %>" alt="" class="wiki-sugg-img" loading="lazy" /><% } %>
+              </div>
               <span class="wiki-sugg-title"><%= s.title %></span>
               <span class="wiki-sugg-cat-bar"></span>
               <% if (s.rating > 0) { %><span class="wiki-sugg-rated" aria-label="Noté"></span><% } %>
@@ -2506,7 +2507,7 @@ window.WIKI_CONTENT = <%- safeJSON({
     imgWrap.className = 'wiki-sugg-img-wrap' + (img ? '' : ' wiki-sugg-img-wrap--default');
     if (img) {
       var el = document.createElement('img');
-      el.src = '/thumb' + img;
+      el.src = img;
       el.alt = '';
       el.className = 'wiki-sugg-img';
       el.loading = 'lazy';
