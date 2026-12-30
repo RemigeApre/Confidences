@@ -253,6 +253,61 @@
           <span class="md-sep"></span>
           <button type="button" class="md-btn" data-cmd="wikilink" title="Lier une page codex">&#9679;&nbsp;Codex</button>
           <button type="button" class="md-btn" data-cmd="extlink" title="Lien externe">&#128279;</button>
+          <span class="md-sep"></span>
+          <button type="button" class="md-btn md-help-btn" id="md-help-btn" title="Aide syntaxe">?</button>
+        </div>
+        <div class="md-help-popover" id="md-help-popover" hidden>
+          <div class="md-help-header">
+            <strong>Syntaxe de l&rsquo;&eacute;diteur</strong>
+            <button type="button" class="md-help-copy" id="md-help-copy" title="Copier le r&eacute;sum&eacute;">Copier</button>
+            <button type="button" class="md-help-close" id="md-help-close" title="Fermer">&#215;</button>
+          </div>
+          <div class="md-help-body">
+            <div class="md-help-section">
+              <div class="md-help-label">Titres</div>
+              <div class="md-help-rows">
+                <div class="md-help-row"><span class="md-help-btn-ref">H2</span><span class="md-help-desc">Titre de section (grand)</span></div>
+                <div class="md-help-row"><span class="md-help-btn-ref">H3</span><span class="md-help-desc">Sous-titre (moyen)</span></div>
+              </div>
+            </div>
+            <div class="md-help-section">
+              <div class="md-help-label">Mise en forme</div>
+              <div class="md-help-rows">
+                <div class="md-help-row"><span class="md-help-btn-ref"><strong>B</strong></span><span class="md-help-desc">Gras &mdash; s&eacute;lectionner + cliquer (ou Ctrl+B)</span></div>
+                <div class="md-help-row"><span class="md-help-btn-ref"><em>I</em></span><span class="md-help-desc">Italique &mdash; s&eacute;lectionner + cliquer (ou Ctrl+I)</span></div>
+                <div class="md-help-row"><span class="md-help-btn-ref">&#8226;&nbsp;Liste</span><span class="md-help-desc">Liste &agrave; puces</span></div>
+                <div class="md-help-row"><span class="md-help-btn-ref">&mdash;</span><span class="md-help-desc">S&eacute;parateur horizontal</span></div>
+              </div>
+            </div>
+            <div class="md-help-section">
+              <div class="md-help-label">Couleurs</div>
+              <div class="md-help-rows">
+                <div class="md-help-row"><span class="md-help-desc">S&eacute;lectionner le texte, puis cliquer sur un carr&eacute; de couleur.</span></div>
+                <div class="md-help-row">
+                  <span class="md-help-swatch" style="background:#e05c5c"></span><span class="md-help-desc" style="color:#e05c5c">Rouge</span>
+                  <span class="md-help-swatch" style="background:#5cb8e0;margin-left:.6rem"></span><span class="md-help-desc" style="color:#5cb8e0">Bleu</span>
+                  <span class="md-help-swatch" style="background:#6dd68a;margin-left:.6rem"></span><span class="md-help-desc" style="color:#6dd68a">Vert</span>
+                </div>
+                <div class="md-help-row">
+                  <span class="md-help-swatch" style="background:#e0b85c"></span><span class="md-help-desc" style="color:#e0b85c">Or</span>
+                  <span class="md-help-swatch" style="background:#c45ce0;margin-left:.6rem"></span><span class="md-help-desc" style="color:#c45ce0">Violet</span>
+                  <span class="md-help-desc" style="margin-left:.6rem">&mdash; <strong>&#215;</strong> pour effacer la couleur</span>
+                </div>
+              </div>
+            </div>
+            <div class="md-help-section">
+              <div class="md-help-label">Liens internes (Codex)</div>
+              <div class="md-help-rows">
+                <div class="md-help-row"><span class="md-help-desc">Cliquer sur <strong>&#9679;&nbsp;Codex</strong>, taper le nom de la page et s&eacute;lectionner dans la liste. Le lien pointe vers la page du codex correspondante.</span></div>
+              </div>
+            </div>
+            <div class="md-help-section">
+              <div class="md-help-label">Liens externes</div>
+              <div class="md-help-rows">
+                <div class="md-help-row"><span class="md-help-desc">Cliquer sur <strong>&#128279;</strong>, entrer l&rsquo;URL (ex&nbsp;: <code>https://exemple.com</code>) puis le texte &agrave; afficher. S&rsquo;ouvre dans un nouvel onglet.</span></div>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="wiki-richtext" contenteditable="true" spellcheck="true"></div>
         <input type="hidden" name="content" class="wiki-richtext-hidden" value="" />
@@ -1535,6 +1590,66 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     function updatePossede(cat) { possedeTgl.style.display = _ownedAllowed.indexOf(cat) !== -1 ? '' : 'none'; }
     updatePossede(catSel.value);
     catSel.addEventListener('change', function() { updatePossede(this.value); });
+  }
+})();
+</script>
+<script nonce="<%= nonce %>">
+(function () {
+  var btn     = document.getElementById('md-help-btn');
+  var popover = document.getElementById('md-help-popover');
+  var copyBtn = document.getElementById('md-help-copy');
+  var closeBtn = document.getElementById('md-help-close');
+  if (!btn || !popover) return;
+
+  // Le popover doit être positionné relativement à la toolbar
+  var toolbar = btn.closest('.md-toolbar');
+  if (toolbar) toolbar.style.position = 'relative';
+
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    popover.hidden = !popover.hidden;
+  });
+  if (closeBtn) closeBtn.addEventListener('click', function () { popover.hidden = true; });
+  document.addEventListener('click', function (e) {
+    if (!popover.hidden && !popover.contains(e.target) && e.target !== btn) {
+      popover.hidden = true;
+    }
+  });
+
+  if (copyBtn) {
+    var _copyText = [
+      'ÉDITEUR CODEX — SYNTAXE',
+      '',
+      'TITRES',
+      '  H2 → Titre de section (grand)',
+      '  H3 → Sous-titre (moyen)',
+      '',
+      'MISE EN FORME',
+      '  B (Ctrl+B) → Gras',
+      '  I (Ctrl+I) → Italique',
+      '  • Liste   → Liste à puces',
+      '  —         → Séparateur horizontal',
+      '',
+      'COULEURS',
+      '  Sélectionner le texte puis cliquer sur un carré.',
+      '  Rouge · Bleu · Vert · Or · Violet',
+      '  × pour effacer la couleur.',
+      '',
+      'LIEN INTERNE (Codex)',
+      '  Cliquer sur "● Codex", taper le nom de la page,',
+      '  sélectionner dans la liste.',
+      '',
+      'LIEN EXTERNE',
+      '  Cliquer sur 🔗, entrer l\'URL puis le texte.',
+      '  S\'ouvre dans un nouvel onglet.',
+    ].join('\n');
+
+    copyBtn.addEventListener('click', function () {
+      navigator.clipboard.writeText(_copyText).then(function () {
+        copyBtn.textContent = 'Copié !';
+        setTimeout(function () { copyBtn.textContent = 'Copier'; }, 2000);
+      });
+    });
   }
 })();
 </script>
