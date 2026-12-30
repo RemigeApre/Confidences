@@ -1482,6 +1482,15 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     e.preventDefault();
     var saveBtn = form.querySelector('.wf-sb-save-btn') || form.querySelector('[type=submit]');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Enregistrement\u2026'; }
+    // Sync explicite contenteditable → hidden input avant la lecture FormData.
+    // Sans ça, si l'utilisateur n'a pas déclenché d'event "input" (ex : coller
+    // du texte via un bouton, ou cliquer directement Enregistrer), la valeur
+    // dans le champ hidden peut rester vide et le contenu est perdu.
+    form.querySelectorAll('.wiki-editor[data-rich]').forEach(function(editor) {
+      var rt = editor.querySelector('.wiki-richtext');
+      var hidden = editor.querySelector('.wiki-richtext-hidden');
+      if (rt && hidden) hidden.value = rt.innerHTML;
+    });
     var fd = new FormData(form);
     // Nouvelles images : ajout manuel car les cards créées dynamiquement ne sont pas dans le form HTML natif.
     form.querySelectorAll('.wf-img-card[data-token]').forEach(function(card) {
