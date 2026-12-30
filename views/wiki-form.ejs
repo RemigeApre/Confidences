@@ -2004,7 +2004,7 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     meta.appendChild(priceInp);
     row.appendChild(meta);
 
-    // Ligne image : prévisualisation + bouton récupérer
+    // Ligne image : prévisualisation + boutons récupérer / uploader
     var imgRow = document.createElement('div');
     imgRow.className = 'wf-buy-row-img';
 
@@ -2013,10 +2013,19 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     imgPreview.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:5px;border:1px solid rgba(255,255,255,.12);display:' + (item.image ? 'block' : 'none');
     if (item.image) imgPreview.src = item.image;
 
+    function setImage(url) {
+      item.image = url;
+      sync();
+      imgPreview.src = url;
+      imgPreview.style.display = 'block';
+      rmImgBtn.style.display = '';
+      fetchBtn.textContent = 'R\u00e9cup\u00e9rer';
+    }
+
     var fetchBtn = document.createElement('button');
     fetchBtn.type = 'button';
     fetchBtn.className = 'wf-buy-fetch-img';
-    fetchBtn.textContent = item.image ? 'Changer l\u2019image' : 'R\u00e9cup\u00e9rer l\u2019image';
+    fetchBtn.textContent = 'R\u00e9cup\u00e9rer';
     fetchBtn.addEventListener('click', function() {
       if (!item.url) { alert('Entrez d\u2019abord l\u2019URL du produit.'); return; }
       fetchBtn.disabled = true;
@@ -2026,21 +2035,54 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
         .then(function(d) {
           fetchBtn.disabled = false;
           if (d.ok && d.image) {
-            item.image = d.image;
-            sync();
-            imgPreview.src = d.image;
-            imgPreview.style.display = 'block';
-            fetchBtn.textContent = 'Changer l\u2019image';
+            setImage(d.image);
           } else {
-            fetchBtn.textContent = 'Aucune image trouv\u00e9e';
-            setTimeout(function() { fetchBtn.textContent = 'R\u00e9cup\u00e9rer l\u2019image'; }, 2000);
+            fetchBtn.textContent = 'Introuvable';
+            setTimeout(function() { fetchBtn.textContent = 'R\u00e9cup\u00e9rer'; }, 2000);
           }
         })
         .catch(function() {
           fetchBtn.disabled = false;
           fetchBtn.textContent = 'Erreur';
-          setTimeout(function() { fetchBtn.textContent = 'R\u00e9cup\u00e9rer l\u2019image'; }, 2000);
+          setTimeout(function() { fetchBtn.textContent = 'R\u00e9cup\u00e9rer'; }, 2000);
         });
+    });
+
+    var fileInp = document.createElement('input');
+    fileInp.type = 'file';
+    fileInp.accept = 'image/*';
+    fileInp.style.display = 'none';
+
+    var uploadBtn = document.createElement('button');
+    uploadBtn.type = 'button';
+    uploadBtn.className = 'wf-buy-fetch-img';
+    uploadBtn.textContent = 'Uploader';
+    uploadBtn.addEventListener('click', function() { fileInp.click(); });
+
+    fileInp.addEventListener('change', function() {
+      var file = fileInp.files[0];
+      if (!file) return;
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = '\u2026';
+      var fd = new FormData();
+      fd.append('image', file);
+      fetch('/wiki/buy-image-upload', { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = 'Uploader';
+          if (d.ok && d.image) { setImage(d.image); }
+          else {
+            uploadBtn.textContent = 'Erreur';
+            setTimeout(function() { uploadBtn.textContent = 'Uploader'; }, 2000);
+          }
+        })
+        .catch(function() {
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = 'Erreur';
+          setTimeout(function() { uploadBtn.textContent = 'Uploader'; }, 2000);
+        });
+      fileInp.value = '';
     });
 
     var rmImgBtn = document.createElement('button');
@@ -2055,11 +2097,12 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
       imgPreview.src = '';
       imgPreview.style.display = 'none';
       rmImgBtn.style.display = 'none';
-      fetchBtn.textContent = 'R\u00e9cup\u00e9rer l\u2019image';
     });
 
     imgRow.appendChild(imgPreview);
     imgRow.appendChild(fetchBtn);
+    imgRow.appendChild(uploadBtn);
+    imgRow.appendChild(fileInp);
     imgRow.appendChild(rmImgBtn);
     row.appendChild(imgRow);
 
