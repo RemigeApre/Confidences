@@ -1992,6 +1992,15 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     priceInp.value = item.price || '';
     priceInp.className = 'wf-buy-row-price';
     priceInp.addEventListener('input', function() { item.price = priceInp.value.trim(); sync(); });
+    priceInp.addEventListener('blur', function() {
+      var v = priceInp.value.trim();
+      if (!v) return;
+      v = v.replace(/\./g, ',');
+      if (!/\u20ac/.test(v)) v = v.replace(/\s*$/, '') + '\u00a0\u20ac';
+      priceInp.value = v;
+      item.price = v;
+      sync();
+    });
     meta.appendChild(priceInp);
     row.appendChild(meta);
 

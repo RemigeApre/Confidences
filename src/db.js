@@ -367,6 +367,18 @@ db.exec(`
 `);
 
 db.exec(`
+  CREATE TABLE IF NOT EXISTS wiki_buy_status (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    wiki_page_id INTEGER NOT NULL,
+    link_url TEXT NOT NULL DEFAULT '__unlisted__',
+    status TEXT NOT NULL,
+    created_at TEXT DEFAULT (datetime('now')),
+    UNIQUE(user_id, wiki_page_id, link_url)
+  )
+`);
+
+db.exec(`
   CREATE TABLE IF NOT EXISTS wiki_question_links (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     wiki_page_id INTEGER NOT NULL,
@@ -2723,7 +2735,7 @@ function removeWikiPageLink(pageId, linkedPageId) {
   db.prepare("DELETE FROM wiki_page_links WHERE page_id = ? AND linked_page_id = ?").run(pageId, linkedPageId);
 }
 
-// ── Wishlist d'achat ─────────────────────────────────────────────────────────
+// ── Wishlist d'achat (legacy) ─────────────────────────────────────────────────
 function getWishlistForPage(userId, wikiPageId) {
   return db.prepare("SELECT link_url FROM wiki_wishlist WHERE user_id=? AND wiki_page_id=?")
     .all(userId, wikiPageId).map(r => r.link_url);
@@ -2734,6 +2746,23 @@ function addWishlistItem(userId, wikiPageId, linkUrl) {
 }
 function removeWishlistItem(userId, wikiPageId, linkUrl) {
   db.prepare("DELETE FROM wiki_wishlist WHERE user_id=? AND wiki_page_id=? AND link_url=?")
+    .run(userId, wikiPageId, linkUrl);
+}
+
+// ── Statut achat par carte (possède / souhaite) ───────────────────────────────
+function getBuyStatuses(userId, wikiPageId) {
+  const rows = db.prepare("SELECT link_url, status FROM wiki_buy_status WHERE user_id=? AND wiki_page_id=?")
+    .all(userId, wikiPageId);
+  const out = {};
+  rows.forEach(r => { out[r.link_url] = r.status; });
+  return out;
+}
+function setBuyStatus(userId, wikiPageId, linkUrl, status) {
+  db.prepare("INSERT OR REPLACE INTO wiki_buy_status (user_id, wiki_page_id, link_url, status) VALUES (?,?,?,?)")
+    .run(userId, wikiPageId, linkUrl, status);
+}
+function clearBuyStatus(userId, wikiPageId, linkUrl) {
+  db.prepare("DELETE FROM wiki_buy_status WHERE user_id=? AND wiki_page_id=? AND link_url=?")
     .run(userId, wikiPageId, linkUrl);
 }
 
@@ -8457,6 +8486,9 @@ module.exports = {
   getWishlistForPage,
   addWishlistItem,
   removeWishlistItem,
+  getBuyStatuses,
+  setBuyStatus,
+  clearBuyStatus,
   getWikiQuestionLinks,
   addWikiQuestionLink,
   removeWikiQuestionLink,

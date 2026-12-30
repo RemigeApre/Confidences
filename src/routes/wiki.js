@@ -17,6 +17,9 @@ const {
   getWishlistForPage,
   addWishlistItem,
   removeWishlistItem,
+  getBuyStatuses,
+  setBuyStatus,
+  clearBuyStatus,
   getWikiQuestionLinks,
   addWikiQuestionLink,
   removeWikiQuestionLink,
@@ -1403,6 +1406,30 @@ function buildWikiRouter(config) {
     const url = String(req.body.link_url || "").trim();
     if (!Number.isInteger(id) || !url) return res.status(400).json({ ok: false });
     removeWishlistItem(req.user.id, id, url);
+    res.json({ ok: true });
+  });
+
+  // ── Statut achat par carte (possède / souhaite) ─────────
+  router.get("/:id/buy-status", requireUser, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.json({ statuses: {} });
+    res.json({ statuses: getBuyStatuses(req.user.id, id) });
+  });
+
+  router.post("/:id/buy-status", requireUser, (req, res) => {
+    const id = Number(req.params.id);
+    const url = String(req.body.link_url || "__unlisted__").trim();
+    const status = String(req.body.status || "").trim();
+    if (!Number.isInteger(id) || !['possede','souhaite'].includes(status)) return res.status(400).json({ ok: false });
+    setBuyStatus(req.user.id, id, url, status);
+    res.json({ ok: true });
+  });
+
+  router.delete("/:id/buy-status", requireUser, (req, res) => {
+    const id = Number(req.params.id);
+    const url = String(req.body.link_url || "__unlisted__").trim();
+    if (!Number.isInteger(id)) return res.status(400).json({ ok: false });
+    clearBuyStatus(req.user.id, id, url);
     res.json({ ok: true });
   });
 
