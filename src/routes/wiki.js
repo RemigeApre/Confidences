@@ -1126,6 +1126,57 @@ function buildWikiRouter(config) {
     res.render("roue", { config, categories: cats, byCategory });
   });
 
+  // ── Récupération image OG (admin, pour le formulaire) ──
+  router.get("/og-image", requireAdmin, (req, res) => {
+    const rawUrl = String(req.query.url || "").trim();
+    if (!rawUrl) return res.status(400).json({ ok: false, error: "url manquante" });
+
+    function fetchOg(url, hops) {
+      if (hops > 6) return res.json({ ok: false, error: "trop de redirections" });
+      let parsed;
+      try { parsed = new URL(url); } catch (_) { return res.json({ ok: false, error: "url invalide" }); }
+      const mod = parsed.protocol === "https:" ? require("https") : require("http");
+      const opts = {
+        hostname: parsed.hostname, path: parsed.pathname + parsed.search, method: "GET",
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml",
+          "Accept-Language": "fr-FR,fr;q=0.9"
+        },
+        timeout: 8000
+      };
+      const request = mod.request(opts, (resp) => {
+        if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location) {
+          resp.resume();
+          let next;
+          try { next = new URL(resp.headers.location, url).href; } catch (_) { return res.json({ ok: false, error: "redirect invalide" }); }
+          return fetchOg(next, hops + 1);
+        }
+        let body = "";
+        resp.setEncoding("utf8");
+        resp.on("data", (chunk) => { if (body.length < 120000) body += chunk; });
+        resp.on("end", () => {
+          if (res.headersSent) return;
+          const m = body.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
+            || body.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+          if (m && m[1]) return res.json({ ok: true, image: m[1] });
+          return res.json({ ok: false, error: "aucune image trouvée" });
+        });
+      });
+      request.on("error", () => { if (!res.headersSent) res.json({ ok: false, error: "erreur réseau" }); });
+      request.on("timeout", () => { request.destroy(); if (!res.headersSent) res.json({ ok: false, error: "timeout" }); });
+      request.end();
+    }
+
+    fetchOg(rawUrl, 0);
+  });
+
+  // ── Upload image pour "Où trouver" (admin, formulaire) ──
+  router.post("/buy-image-upload", requireAdmin, upload.single("image"), sanitizeUploadsMiddleware, (req, res) => {
+    if (!req.file) return res.status(400).json({ ok: false, error: "aucun fichier" });
+    res.json({ ok: true, image: `/uploads/wiki/${req.file.filename}` });
+  });
+
   router.get("/:slug.md", (req, res) => {
     const { page, redirectSlug } = findPageByParam(req.params.slug);
     if (redirectSlug) return res.redirect(301, `/wiki/${redirectSlug}.md`);
@@ -1431,57 +1482,6 @@ function buildWikiRouter(config) {
     if (!Number.isInteger(id)) return res.status(400).json({ ok: false });
     clearBuyStatus(req.user.id, id, url);
     res.json({ ok: true });
-  });
-
-  // ── Récupération image OG (admin, pour le formulaire) ──
-  router.get("/og-image", requireAdmin, (req, res) => {
-    const rawUrl = String(req.query.url || "").trim();
-    if (!rawUrl) return res.status(400).json({ ok: false, error: "url manquante" });
-
-    function fetchOg(url, hops) {
-      if (hops > 6) return res.json({ ok: false, error: "trop de redirections" });
-      let parsed;
-      try { parsed = new URL(url); } catch (_) { return res.json({ ok: false, error: "url invalide" }); }
-      const mod = parsed.protocol === "https:" ? require("https") : require("http");
-      const opts = {
-        hostname: parsed.hostname, path: parsed.pathname + parsed.search, method: "GET",
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          "Accept": "text/html,application/xhtml+xml",
-          "Accept-Language": "fr-FR,fr;q=0.9"
-        },
-        timeout: 8000
-      };
-      const request = mod.request(opts, (resp) => {
-        if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location) {
-          resp.resume();
-          let next;
-          try { next = new URL(resp.headers.location, url).href; } catch (_) { return res.json({ ok: false, error: "redirect invalide" }); }
-          return fetchOg(next, hops + 1);
-        }
-        let body = "";
-        resp.setEncoding("utf8");
-        resp.on("data", (chunk) => { if (body.length < 120000) body += chunk; });
-        resp.on("end", () => {
-          if (res.headersSent) return;
-          const m = body.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
-            || body.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-          if (m && m[1]) return res.json({ ok: true, image: m[1] });
-          return res.json({ ok: false, error: "aucune image trouvée" });
-        });
-      });
-      request.on("error", () => { if (!res.headersSent) res.json({ ok: false, error: "erreur réseau" }); });
-      request.on("timeout", () => { request.destroy(); if (!res.headersSent) res.json({ ok: false, error: "timeout" }); });
-      request.end();
-    }
-
-    fetchOg(rawUrl, 0);
-  });
-
-  // ── Upload image pour "Où trouver" (admin, formulaire) ──
-  router.post("/buy-image-upload", requireAdmin, upload.single("image"), sanitizeUploadsMiddleware, (req, res) => {
-    if (!req.file) return res.status(400).json({ ok: false, error: "aucun fichier" });
-    res.json({ ok: true, image: `/uploads/wiki/${req.file.filename}` });
   });
 
   // ── Associations questions ──────────────────────────
