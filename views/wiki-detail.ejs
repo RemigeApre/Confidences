@@ -1206,20 +1206,19 @@
           </div>
         <% } %>
 
-        <%# Jouets / Fantasmes associés ─ %>
-        <% if (page.category === 'fantasmes' || page.category === 'objets') { %>
+        <%# Objets / Pages associés ─ %>
         <div class="wiki-toy-links-view"
              data-page-id="<%= page.id %>"
-             data-partner-cat="<%= page.category === 'fantasmes' ? 'objets' : 'fantasmes' %>"
+             data-page-cat="<%= page.category %>"
+             data-partner-cat="<%= page.category === 'objets' ? '' : 'objets' %>"
              hidden>
           <h3 class="wiki-toy-links-heading"
-              data-fr="<%= page.category === 'fantasmes' ? 'Jouets associ\u00e9s' : 'Fantasmes associ\u00e9s' %>"
-              data-en="<%= page.category === 'fantasmes' ? 'Related toys' : 'Related fantasies' %>">
-            <%= page.category === 'fantasmes' ? 'Jouets associ\u00e9s' : 'Fantasmes associ\u00e9s' %>
+              data-fr="<%= page.category === 'objets' ? 'Pages associ\u00e9es' : 'Objets associ\u00e9s' %>"
+              data-en="<%= page.category === 'objets' ? 'Related pages' : 'Related objects' %>">
+            <%= page.category === 'objets' ? 'Pages associ\u00e9es' : 'Objets associ\u00e9s' %>
           </h3>
           <div class="wiki-toy-cards"></div>
         </div>
-        <% } %>
 
         <%# Liens d'achat (objets uniquement) ─ %>
         <% if (page.category === 'objets' && pm.buy_links && pm.buy_links.length) { %>
@@ -2341,21 +2340,19 @@ window.WIKI_CONTENT = <%- safeJSON({
 })();
 </script>
 
-<% if (page.category === 'fantasmes' || page.category === 'objets') { %>
 <script nonce="<%= nonce %>">
 (function() {
   var view = document.querySelector('.wiki-toy-links-view');
   if (!view) return;
   var pageId     = view.dataset.pageId;
-  var partnerCat = view.dataset.partnerCat;
+  var pageCat    = view.dataset.pageCat;
+  var partnerCat = view.dataset.partnerCat; // '' = toutes les autres catégories
   var container  = view.querySelector('.wiki-toy-cards');
-  var hue        = partnerCat === 'objets' ? 28 : 330;
 
   function renderCard(p) {
     var a = document.createElement('a');
     a.href = '/wiki/' + p.id;
     a.className = 'wiki-toy-card';
-    a.style.setProperty('--toy-hue', hue);
     a.innerHTML = '<span class="wiki-toy-card-label">' + p.title + '</span>'
               + '<span class="wiki-toy-card-cat">' + p.category + '</span>';
     return a;
@@ -2366,7 +2363,9 @@ window.WIKI_CONTENT = <%- safeJSON({
     .then(function(data) {
       var all = (data.links || []).concat(data.backlinks || []);
       var uniq = {};
-      all.forEach(function(p) { if (p.category === partnerCat) uniq[p.id] = p; });
+      all.forEach(function(p) {
+        if (partnerCat ? p.category === partnerCat : p.category !== pageCat) uniq[p.id] = p;
+      });
       var items = Object.values(uniq);
       if (!items.length) return;
       items.forEach(function(p) { container.appendChild(renderCard(p)); });
@@ -2374,7 +2373,6 @@ window.WIKI_CONTENT = <%- safeJSON({
     });
 })();
 </script>
-<% } %>
 
 <%- include('partials/ai-nav', { aiNavPages: locals.aiNavPages || [] }) %>
 <%- include('partials/foot') %>

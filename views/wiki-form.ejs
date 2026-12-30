@@ -944,19 +944,20 @@
             </div>
           </details>
           <% } %>
-          <% if (page.id && (page.category === 'fantasmes' || page.category === 'objets')) { %>
+          <% if (page.id) { %>
           <details class="prot-sb-details">
             <summary class="prot-sb-details-summary">
-              <%= page.category === 'fantasmes' ? 'Jouets associ\u00e9s' : 'Fantasmes associ\u00e9s' %>
+              <%= page.category === 'objets' ? 'Pages associ\u00e9es' : 'Objets associ\u00e9s' %>
             </summary>
             <div class="prot-sb-details-body">
               <div class="wiki-toy-links"
                    data-page-id="<%= page.id %>"
-                   data-partner-cat="<%= page.category === 'fantasmes' ? 'objets' : 'fantasmes' %>">
+                   data-page-cat="<%= page.category %>"
+                   data-partner-cat="<%= page.category === 'objets' ? '' : 'objets' %>">
                 <div class="wiki-toy-links-list"></div>
                 <div class="wiki-pl-add">
                   <input type="text" class="wiki-toy-search"
-                         placeholder="<%= page.category === 'fantasmes' ? 'Lier un jouet\u2026' : 'Lier un fantasme\u2026' %>"
+                         placeholder="<%= page.category === 'objets' ? 'Lier une page\u2026' : 'Lier un objet\u2026' %>"
                          autocomplete="off" />
                   <ul class="wiki-toy-results"></ul>
                 </div>
@@ -1743,13 +1744,14 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
 </style>
 
 <%# ── JS : widget toy-links (formulaire) ── %>
-<% if (page.id && (page.category === 'fantasmes' || page.category === 'objets')) { %>
+<% if (page.id) { %>
 <script nonce="<%= nonce %>">
 (function() {
   var widget     = document.querySelector('.wiki-toy-links');
   if (!widget) return;
   var pageId     = widget.dataset.pageId;
-  var partnerCat = widget.dataset.partnerCat;
+  var pageCat    = widget.dataset.pageCat;
+  var partnerCat = widget.dataset.partnerCat; // '' = toutes les autres catégories
   var list       = widget.querySelector('.wiki-toy-links-list');
   var searchInp  = widget.querySelector('.wiki-toy-search');
   var results    = widget.querySelector('.wiki-toy-results');
@@ -1787,7 +1789,9 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     .then(function(r) { return r.json(); })
     .then(function(data) {
       var all = (data.links || []).concat(data.backlinks || []);
-      all.forEach(function(p) { if (p.category === partnerCat) linked[p.id] = p.title; });
+      all.forEach(function(p) {
+        if (partnerCat ? p.category === partnerCat : p.category !== pageCat) linked[p.id] = p.title;
+      });
       renderList();
     });
 
@@ -1798,7 +1802,9 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
     var q = searchInp.value.trim();
     if (!q) { results.innerHTML = ''; return; }
     _t = setTimeout(function() {
-      fetch('/wiki/search?q=' + encodeURIComponent(q) + '&category=' + partnerCat)
+      var _url = '/wiki/search?q=' + encodeURIComponent(q);
+      if (partnerCat) _url += '&category=' + partnerCat;
+      fetch(_url)
         .then(function(r) { return r.json(); })
         .then(function(pages) {
           results.innerHTML = '';
