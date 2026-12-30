@@ -1194,10 +1194,15 @@
           </div>
         <% } %>
 
+        <%
+          var _catHue = (categories.find(function(c){ return c.key === page.category; }) || {}).hue || 220;
+          var _partnerCat = page.category === 'objets' ? 'fantasmes' : 'objets';
+          var _partnerHue = (categories.find(function(c){ return c.key === _partnerCat; }) || {}).hue || 220;
+        %>
         <%# Où trouver (objets) ─ %>
         <% if (page.category === 'objets') { %>
         <% var _buyLinks = pm.buy_links || []; %>
-        <div class="wiki-buy-links" data-page-id="<%= page.id %>">
+        <div class="wiki-buy-links" data-page-id="<%= page.id %>" style="--cat-hue:<%= _catHue %>">
           <h3 class="wiki-buy-links-heading" data-fr="Où trouver" data-en="Where to buy">Où trouver</h3>
           <div class="wiki-buy-grid">
 
@@ -1287,6 +1292,7 @@
         <div class="wiki-toy-links-view"
              data-page-id="<%= page.id %>"
              data-partner-cat="<%= page.category === 'objets' ? 'fantasmes' : 'objets' %>"
+             style="--cat-hue:<%= _partnerHue %>"
              hidden>
           <h3 class="wiki-toy-links-heading"
               data-fr="<%= page.category === 'objets' ? 'Fantasmes associ\u00e9s' : 'Objets associ\u00e9s' %>"
@@ -1521,7 +1527,7 @@
 
     <%# ─ Suggestions ─ %>
     <% if (suggestions && suggestions.length) { %>
-      <div class="wiki-suggestions">
+      <div class="wiki-suggestions" style="--cat-hue:<%= _catHue %>">
         <h3 class="wiki-sugg-heading" data-fr="Pages similaires" data-en="Similar pages">Pages similaires</h3>
         <div class="wiki-sugg-row">
           <% suggestions.forEach(function (s) { %>
