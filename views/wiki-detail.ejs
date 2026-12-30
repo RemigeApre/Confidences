@@ -1222,22 +1222,40 @@
 
         <%# Liens d'achat (objets uniquement) ─ %>
         <% if (page.category === 'objets' && pm.buy_links && pm.buy_links.length) { %>
-        <div class="wiki-buy-links">
+        <%
+          var _hasAmazon = pm.buy_links.some(function(l) {
+            try { return new URL(l.url).hostname.indexOf('amazon') !== -1; } catch(_) { return false; }
+          });
+        %>
+        <div class="wiki-buy-links" data-page-id="<%= page.id %>">
           <h3 class="wiki-buy-links-heading" data-fr="O\u00f9 trouver" data-en="Where to buy">O&ugrave; trouver</h3>
+          <% if (_hasAmazon) { %>
+          <p class="wiki-buy-amazon-warn">Attention&nbsp;: si vous partagez votre compte Amazon avec d&rsquo;autres personnes, ouvrir un lien Amazon l&rsquo;ajoute &agrave; votre historique et peut influencer les suggestions du site.</p>
+          <% } %>
           <div class="wiki-buy-grid">
             <% pm.buy_links.forEach(function(lnk) { %>
-            <a href="<%= lnk.url %>" target="_blank" rel="noopener noreferrer" class="wiki-buy-card">
-              <% if (lnk.image) { %>
-              <div class="wiki-buy-card-img-wrap">
-                <img src="<%= lnk.image %>" alt="" class="wiki-buy-card-img" loading="lazy" />
-              </div>
+            <%
+              var _lnkDomain = '';
+              try { _lnkDomain = new URL(lnk.url).hostname.replace(/^www\./, ''); } catch(_) {}
+            %>
+            <div class="wiki-buy-card-wrap">
+              <a href="<%= lnk.url %>" target="_blank" rel="noopener noreferrer" class="wiki-buy-card" data-url="<%= lnk.url %>">
+                <% if (lnk.image) { %>
+                <div class="wiki-buy-card-img-wrap">
+                  <img src="<%= lnk.image %>" alt="" class="wiki-buy-card-img" loading="lazy" />
+                </div>
+                <% } %>
+                <div class="wiki-buy-card-body">
+                  <% if (_lnkDomain) { %><span class="wiki-buy-card-site"><%= _lnkDomain %></span><% } %>
+                  <span class="wiki-buy-card-label"><%= lnk.label || _lnkDomain || lnk.url %></span>
+                  <% if (lnk.price) { %><span class="wiki-buy-card-price"><%= lnk.price %></span><% } %>
+                  <span class="wiki-buy-card-btn">Voir</span>
+                </div>
+              </a>
+              <% if (currentUser) { %>
+              <button type="button" class="wiki-buy-wl-btn" data-url="<%= lnk.url %>" title="Ajouter &agrave; ma liste de souhaits" aria-label="Ajouter &agrave; ma liste de souhaits">&#9825;</button>
               <% } %>
-              <div class="wiki-buy-card-body">
-                <span class="wiki-buy-card-label"><%= lnk.label || lnk.url %></span>
-                <% if (lnk.price) { %><span class="wiki-buy-card-price"><%= lnk.price %></span><% } %>
-                <span class="wiki-buy-card-btn">Voir &rarr;</span>
-              </div>
-            </a>
+            </div>
             <% }) %>
           </div>
         </div>
@@ -2339,6 +2357,50 @@ window.WIKI_CONTENT = <%- safeJSON({
   }
 })();
 </script>
+
+<%# ── JS : wishlist boutons ── %>
+<% if (currentUser && page.category === 'objets' && pm.buy_links && pm.buy_links.length) { %>
+<script nonce="<%= nonce %>">
+(function() {
+  var section = document.querySelector('.wiki-buy-links');
+  if (!section) return;
+  var pageId = section.dataset.pageId;
+  var btns = section.querySelectorAll('.wiki-buy-wl-btn');
+  if (!btns.length) return;
+
+  var wishlisted = new Set();
+
+  function sync() {
+    btns.forEach(function(btn) {
+      btn.classList.toggle('active', wishlisted.has(btn.dataset.url));
+      btn.textContent = wishlisted.has(btn.dataset.url) ? '\u2665' : '\u2661';
+      btn.title = wishlisted.has(btn.dataset.url) ? 'Retirer de la liste de souhaits' : 'Ajouter \u00e0 ma liste de souhaits';
+    });
+  }
+
+  fetch('/wiki/' + pageId + '/wishlist')
+    .then(function(r) { return r.json(); })
+    .then(function(d) { (d.urls || []).forEach(function(u) { wishlisted.add(u); }); sync(); });
+
+  btns.forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      var url = btn.dataset.url;
+      var adding = !wishlisted.has(url);
+      fetch('/wiki/' + pageId + '/wishlist', {
+        method: adding ? 'POST' : 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ link_url: url })
+      }).then(function(r) { return r.json(); }).then(function(d) {
+        if (!d.ok) return;
+        if (adding) wishlisted.add(url); else wishlisted.delete(url);
+        sync();
+      });
+    });
+  });
+})();
+</script>
+<% } %>
 
 <script nonce="<%= nonce %>">
 (function() {

@@ -447,7 +447,7 @@
 
       <%# ── Liens d'achat (objets uniquement) ── %>
       <div id="wf-buy-links-field" <%= page.category === 'objets' ? '' : 'hidden' %>>
-        <div class="wf-section-title">O&ugrave; trouver</div>
+        <div class="wf-section-title">Où trouver</div>
         <div id="wf-buy-links-editor">
           <div id="wf-buy-links-list"></div>
           <button type="button" id="wf-buy-links-add" class="wf-sources-add-btn">+ Ajouter un lien</button>
@@ -1741,6 +1741,12 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
 .wf-buy-row-price{max-width:90px!important}
 .wf-buy-rm{background:none;border:none;color:#ef4444;font-size:1rem;cursor:pointer;padding:.1rem .3rem;border-radius:4px;flex-shrink:0;line-height:1}
 .wf-buy-rm:hover{background:rgba(239,68,68,.15)}
+.wf-buy-row-img{display:flex;align-items:center;gap:.4rem}
+.wf-buy-img-preview{flex-shrink:0}
+.wf-buy-fetch-img{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:6px;color:var(--fg);font-size:.75rem;padding:.3rem .55rem;cursor:pointer}
+.wf-buy-fetch-img:hover{background:rgba(255,255,255,.1)}
+.wf-buy-fetch-img:disabled{opacity:.5;cursor:default}
+.wf-buy-amazon-warn{font-size:.7rem;color:rgba(255,153,0,.85);background:rgba(255,153,0,.08);border:1px solid rgba(255,153,0,.2);border-radius:6px;padding:.35rem .5rem;margin:0 0 .3rem;line-height:1.4}
 </style>
 
 <%# ── JS : widget toy-links (formulaire) ── %>
@@ -1847,34 +1853,79 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
   var hidden  = document.getElementById('wf-buy-links-hidden');
   if (!listEl || !addBtn || !hidden) return;
 
+  var KNOWN_SITES = [
+    { match: 'amazon',          label: 'Amazon' },
+    { match: 'lovehoney',       label: 'LoveHoney' },
+    { match: 'sextoys',         label: 'Sextoys.fr' },
+    { match: 'passage-du-desir',label: 'Passage du Désir' },
+    { match: 'passagedudesir',  label: 'Passage du Désir' },
+    { match: 'orion',           label: 'Orion' },
+    { match: 'dorcel',          label: 'Dorcel Store' },
+    { match: 'lelo',            label: 'LELO' },
+    { match: 'lalibrairie',     label: 'La Librairie' },
+    { match: 'fnac',            label: 'Fnac' },
+    { match: 'cdiscount',       label: 'Cdiscount' },
+  ];
+
+  function detectSite(url) {
+    try {
+      var h = new URL(url).hostname.toLowerCase();
+      for (var i = 0; i < KNOWN_SITES.length; i++) {
+        if (h.indexOf(KNOWN_SITES[i].match) !== -1) return KNOWN_SITES[i].label;
+      }
+    } catch(_) {}
+    return '';
+  }
+
+  function isAmazon(url) {
+    try { return new URL(url).hostname.toLowerCase().indexOf('amazon') !== -1; } catch(_) { return false; }
+  }
+
   var items = [];
   try { items = JSON.parse(hidden.value || '[]'); } catch(_) {}
 
-  function sync() {
-    hidden.value = JSON.stringify(items);
-  }
+  function sync() { hidden.value = JSON.stringify(items); }
 
   function addRow(item) {
     var row = document.createElement('div');
     row.className = 'wf-buy-row';
 
-    function inp(placeholder, key, cls) {
-      var el = document.createElement('input');
-      el.type = 'text';
-      el.placeholder = placeholder;
-      el.value = item[key] || '';
-      if (cls) el.className = cls;
-      el.addEventListener('input', function() { item[key] = el.value.trim(); sync(); });
-      return el;
-    }
+    // Avertissement Amazon (masqué par défaut)
+    var warn = document.createElement('p');
+    warn.className = 'wf-buy-amazon-warn';
+    warn.style.display = 'none';
+    warn.textContent = 'Attention\u00a0: si vous partagez votre compte Amazon, ouvrir ce lien l\u2019ajoutera \u00e0 l\u2019historique Amazon et aux suggestions du site.';
+    row.appendChild(warn);
 
+    // Ligne URL + bouton supprimer
     var top = document.createElement('div');
     top.className = 'wf-buy-row-top';
-    top.appendChild(inp('URL du site (https://…)', 'url'));
+
+    var urlInp = document.createElement('input');
+    urlInp.type = 'text';
+    urlInp.placeholder = 'URL du produit (https://\u2026)';
+    urlInp.value = item.url || '';
+    urlInp.addEventListener('input', function() {
+      item.url = urlInp.value.trim();
+      sync();
+      // Auto-détecter le site et pré-remplir le label si vide
+      var detected = detectSite(item.url);
+      if (detected && !labelInp.value) {
+        labelInp.value = detected;
+        item.label = detected;
+        sync();
+      }
+      warn.style.display = isAmazon(item.url) ? '' : 'none';
+    });
+    // Afficher warning si déjà amazon au chargement
+    if (isAmazon(item.url)) warn.style.display = '';
+
+    top.appendChild(urlInp);
+
     var rm = document.createElement('button');
     rm.type = 'button';
     rm.className = 'wf-buy-rm';
-    rm.textContent = '×';
+    rm.textContent = '\u00d7';
     rm.title = 'Supprimer';
     rm.addEventListener('click', function() {
       var idx = items.indexOf(item);
@@ -1883,19 +1934,128 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
       row.remove();
     });
     top.appendChild(rm);
+    row.appendChild(top);
 
+    // Ligne label + prix
     var meta = document.createElement('div');
     meta.className = 'wf-buy-row-meta';
-    meta.appendChild(inp('Nom du site (ex : LoveHoney)', 'label'));
-    meta.appendChild(inp('Prix (ex : 29,90 €)', 'price', 'wf-buy-row-price'));
 
-    var imgRow = document.createElement('div');
-    imgRow.className = 'wf-buy-row-meta';
-    imgRow.appendChild(inp('URL image produit (optionnel)', 'image'));
+    var labelWrap = document.createElement('div');
+    labelWrap.style.position = 'relative';
+    labelWrap.style.flex = '1';
 
-    row.appendChild(top);
+    var labelInp = document.createElement('input');
+    labelInp.type = 'text';
+    labelInp.placeholder = 'Nom du site (ex\u00a0: LoveHoney)';
+    labelInp.value = item.label || '';
+    labelInp.addEventListener('input', function() {
+      item.label = labelInp.value.trim();
+      sync();
+      showSuggestions(labelInp.value);
+    });
+    labelInp.addEventListener('blur', function() {
+      setTimeout(function() { suggestBox.innerHTML = ''; suggestBox.style.display = 'none'; }, 150);
+    });
+
+    var suggestBox = document.createElement('ul');
+    suggestBox.className = 'wf-buy-suggest';
+    suggestBox.style.cssText = 'position:absolute;z-index:20;top:100%;left:0;right:0;margin:2px 0 0;padding:0;list-style:none;background:#1e293b;border:1px solid rgba(255,255,255,.12);border-radius:6px;overflow:hidden;display:none';
+
+    function showSuggestions(q) {
+      suggestBox.innerHTML = '';
+      if (!q) { suggestBox.style.display = 'none'; return; }
+      var ql = q.toLowerCase();
+      var matches = KNOWN_SITES.filter(function(s) { return s.label.toLowerCase().indexOf(ql) !== -1; });
+      if (!matches.length) { suggestBox.style.display = 'none'; return; }
+      matches.forEach(function(s) {
+        var li = document.createElement('li');
+        li.textContent = s.label;
+        li.style.cssText = 'padding:.3rem .5rem;font-size:.78rem;cursor:pointer;color:var(--fg)';
+        li.addEventListener('mousedown', function(e) {
+          e.preventDefault();
+          labelInp.value = s.label;
+          item.label = s.label;
+          sync();
+          suggestBox.innerHTML = '';
+          suggestBox.style.display = 'none';
+        });
+        suggestBox.appendChild(li);
+      });
+      suggestBox.style.display = 'block';
+    }
+
+    labelWrap.appendChild(labelInp);
+    labelWrap.appendChild(suggestBox);
+    meta.appendChild(labelWrap);
+
+    var priceInp = document.createElement('input');
+    priceInp.type = 'text';
+    priceInp.placeholder = 'Prix (ex\u00a0: 29,90\u00a0\u20ac)';
+    priceInp.value = item.price || '';
+    priceInp.className = 'wf-buy-row-price';
+    priceInp.addEventListener('input', function() { item.price = priceInp.value.trim(); sync(); });
+    meta.appendChild(priceInp);
     row.appendChild(meta);
+
+    // Ligne image : prévisualisation + bouton récupérer
+    var imgRow = document.createElement('div');
+    imgRow.className = 'wf-buy-row-img';
+
+    var imgPreview = document.createElement('img');
+    imgPreview.className = 'wf-buy-img-preview';
+    imgPreview.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:5px;border:1px solid rgba(255,255,255,.12);display:' + (item.image ? 'block' : 'none');
+    if (item.image) imgPreview.src = item.image;
+
+    var fetchBtn = document.createElement('button');
+    fetchBtn.type = 'button';
+    fetchBtn.className = 'wf-buy-fetch-img';
+    fetchBtn.textContent = item.image ? 'Changer l\u2019image' : 'R\u00e9cup\u00e9rer l\u2019image';
+    fetchBtn.addEventListener('click', function() {
+      if (!item.url) { alert('Entrez d\u2019abord l\u2019URL du produit.'); return; }
+      fetchBtn.disabled = true;
+      fetchBtn.textContent = '\u2026';
+      fetch('/wiki/og-image?url=' + encodeURIComponent(item.url))
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          fetchBtn.disabled = false;
+          if (d.ok && d.image) {
+            item.image = d.image;
+            sync();
+            imgPreview.src = d.image;
+            imgPreview.style.display = 'block';
+            fetchBtn.textContent = 'Changer l\u2019image';
+          } else {
+            fetchBtn.textContent = 'Aucune image trouv\u00e9e';
+            setTimeout(function() { fetchBtn.textContent = 'R\u00e9cup\u00e9rer l\u2019image'; }, 2000);
+          }
+        })
+        .catch(function() {
+          fetchBtn.disabled = false;
+          fetchBtn.textContent = 'Erreur';
+          setTimeout(function() { fetchBtn.textContent = 'R\u00e9cup\u00e9rer l\u2019image'; }, 2000);
+        });
+    });
+
+    var rmImgBtn = document.createElement('button');
+    rmImgBtn.type = 'button';
+    rmImgBtn.className = 'wf-buy-rm';
+    rmImgBtn.title = 'Supprimer l\u2019image';
+    rmImgBtn.textContent = '\u00d7';
+    rmImgBtn.style.display = item.image ? '' : 'none';
+    rmImgBtn.addEventListener('click', function() {
+      item.image = '';
+      sync();
+      imgPreview.src = '';
+      imgPreview.style.display = 'none';
+      rmImgBtn.style.display = 'none';
+      fetchBtn.textContent = 'R\u00e9cup\u00e9rer l\u2019image';
+    });
+
+    imgRow.appendChild(imgPreview);
+    imgRow.appendChild(fetchBtn);
+    imgRow.appendChild(rmImgBtn);
     row.appendChild(imgRow);
+
     listEl.appendChild(row);
   }
 

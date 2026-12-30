@@ -356,6 +356,17 @@ db.exec(`
 `);
 
 db.exec(`
+  CREATE TABLE IF NOT EXISTS wiki_wishlist (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    wiki_page_id INTEGER NOT NULL,
+    link_url TEXT NOT NULL,
+    created_at TEXT DEFAULT (datetime('now')),
+    UNIQUE(user_id, link_url)
+  )
+`);
+
+db.exec(`
   CREATE TABLE IF NOT EXISTS wiki_question_links (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     wiki_page_id INTEGER NOT NULL,
@@ -2710,6 +2721,20 @@ function addWikiPageLink(pageId, linkedPageId) {
 
 function removeWikiPageLink(pageId, linkedPageId) {
   db.prepare("DELETE FROM wiki_page_links WHERE page_id = ? AND linked_page_id = ?").run(pageId, linkedPageId);
+}
+
+// ── Wishlist d'achat ─────────────────────────────────────────────────────────
+function getWishlistForPage(userId, wikiPageId) {
+  return db.prepare("SELECT link_url FROM wiki_wishlist WHERE user_id=? AND wiki_page_id=?")
+    .all(userId, wikiPageId).map(r => r.link_url);
+}
+function addWishlistItem(userId, wikiPageId, linkUrl) {
+  db.prepare("INSERT OR IGNORE INTO wiki_wishlist (user_id, wiki_page_id, link_url) VALUES (?,?,?)")
+    .run(userId, wikiPageId, linkUrl);
+}
+function removeWishlistItem(userId, wikiPageId, linkUrl) {
+  db.prepare("DELETE FROM wiki_wishlist WHERE user_id=? AND wiki_page_id=? AND link_url=?")
+    .run(userId, wikiPageId, linkUrl);
 }
 
 function getWikiQuestionLinks(wikiPageId) {
@@ -8429,6 +8454,9 @@ module.exports = {
   getWikiBacklinks,
   addWikiPageLink,
   removeWikiPageLink,
+  getWishlistForPage,
+  addWishlistItem,
+  removeWishlistItem,
   getWikiQuestionLinks,
   addWikiQuestionLink,
   removeWikiQuestionLink,

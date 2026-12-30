@@ -14,6 +14,9 @@ const {
   getWikiBacklinks,
   addWikiPageLink,
   removeWikiPageLink,
+  getWishlistForPage,
+  addWishlistItem,
+  removeWishlistItem,
   getWikiQuestionLinks,
   addWikiQuestionLink,
   removeWikiQuestionLink,
@@ -1378,6 +1381,57 @@ function buildWikiRouter(config) {
     if (!Number.isInteger(id) || !Number.isInteger(linked)) return res.status(400).json({ ok: false });
     removeWikiPageLink(id, linked);
     res.json({ ok: true });
+  });
+
+  // ── Wishlist d'achat ────────────────────────────────
+  router.get("/:id/wishlist", requireUser, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.json({ urls: [] });
+    res.json({ urls: getWishlistForPage(req.user.id, id) });
+  });
+
+  router.post("/:id/wishlist", requireUser, (req, res) => {
+    const id = Number(req.params.id);
+    const url = String(req.body.link_url || "").trim();
+    if (!Number.isInteger(id) || !url) return res.status(400).json({ ok: false });
+    addWishlistItem(req.user.id, id, url);
+    res.json({ ok: true });
+  });
+
+  router.delete("/:id/wishlist", requireUser, (req, res) => {
+    const id = Number(req.params.id);
+    const url = String(req.body.link_url || "").trim();
+    if (!Number.isInteger(id) || !url) return res.status(400).json({ ok: false });
+    removeWishlistItem(req.user.id, id, url);
+    res.json({ ok: true });
+  });
+
+  // ── Récupération image OG (admin, pour le formulaire) ──
+  router.get("/og-image", requireAdmin, (req, res) => {
+    const rawUrl = String(req.query.url || "").trim();
+    if (!rawUrl) return res.status(400).json({ ok: false, error: "url manquante" });
+    let parsed;
+    try { parsed = new URL(rawUrl); } catch (_) { return res.status(400).json({ ok: false, error: "url invalide" }); }
+    const mod = parsed.protocol === "https:" ? require("https") : require("http");
+    const opts = { hostname: parsed.hostname, path: parsed.pathname + parsed.search, method: "GET",
+      headers: { "User-Agent": "Mozilla/5.0", "Accept": "text/html" }, timeout: 6000 };
+    const request = mod.request(opts, (resp) => {
+      if (resp.statusCode >= 300 && resp.statusCode < 400 && resp.headers.location) {
+        return res.json({ ok: false, error: "redirect" });
+      }
+      let body = "";
+      resp.setEncoding("utf8");
+      resp.on("data", (chunk) => { if (body.length < 80000) body += chunk; });
+      resp.on("end", () => {
+        const m = body.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)
+          || body.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+        if (m && m[1]) return res.json({ ok: true, image: m[1] });
+        return res.json({ ok: false, error: "aucune image trouvée" });
+      });
+    });
+    request.on("error", () => res.json({ ok: false, error: "erreur réseau" }));
+    request.on("timeout", () => { request.destroy(); res.json({ ok: false, error: "timeout" }); });
+    request.end();
   });
 
   // ── Associations questions ──────────────────────────
