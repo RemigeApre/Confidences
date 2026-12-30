@@ -1194,19 +1194,6 @@
           </div>
         <% } %>
 
-        <%# Fantasmes / Objets associés ─ %>
-        <div class="wiki-toy-links-view"
-             data-page-id="<%= page.id %>"
-             data-partner-cat="<%= page.category === 'objets' ? 'fantasmes' : 'objets' %>"
-             hidden>
-          <h3 class="wiki-toy-links-heading"
-              data-fr="<%= page.category === 'objets' ? 'Fantasmes associ\u00e9s' : 'Objets associ\u00e9s' %>"
-              data-en="<%= page.category === 'objets' ? 'Related fantasies' : 'Related objects' %>">
-            <%= page.category === 'objets' ? 'Fantasmes associ\u00e9s' : 'Objets associ\u00e9s' %>
-          </h3>
-          <div class="wiki-toy-cards"></div>
-        </div>
-
         <%# Où trouver (objets) ─ %>
         <% if (page.category === 'objets') { %>
         <% var _buyLinks = pm.buy_links || []; %>
@@ -1290,6 +1277,19 @@
           </div>
         </div>
         <% } %>
+
+        <%# Fantasmes / Objets associés ─ %>
+        <div class="wiki-toy-links-view"
+             data-page-id="<%= page.id %>"
+             data-partner-cat="<%= page.category === 'objets' ? 'fantasmes' : 'objets' %>"
+             hidden>
+          <h3 class="wiki-toy-links-heading"
+              data-fr="<%= page.category === 'objets' ? 'Fantasmes associ\u00e9s' : 'Objets associ\u00e9s' %>"
+              data-en="<%= page.category === 'objets' ? 'Related fantasies' : 'Related objects' %>">
+            <%= page.category === 'objets' ? 'Fantasmes associ\u00e9s' : 'Objets associ\u00e9s' %>
+          </h3>
+          <div class="wiki-toy-cards"></div>
+        </div>
 
         <%# Pages liées ─ %>
         <div class="wiki-page-links-view" data-page-id="<%= page.id %>" hidden>
@@ -2482,12 +2482,39 @@ window.WIKI_CONTENT = <%- safeJSON({
   var pageId     = view.dataset.pageId;
   var partnerCat = view.dataset.partnerCat;
   var container  = view.querySelector('.wiki-toy-cards');
+  var CATS       = <%- safeJSON(categories || []) %>;
+
+  function catHue(cat) {
+    var c = CATS.find(function(x) { return x.key === cat; });
+    return c ? c.hue : 220;
+  }
 
   function renderCard(p) {
+    var hue  = catHue(p.category);
+    var href = '/wiki/' + (p.slug || p.id);
+    var img  = p.imagePaths && p.imagePaths[0];
     var a = document.createElement('a');
-    a.href = '/wiki/' + p.id;
-    a.className = 'wiki-toy-card';
-    a.textContent = p.title;
+    a.href = href;
+    a.className = 'wiki-sugg-card';
+    a.style.setProperty('--sugg-hue', hue);
+    var imgWrap = document.createElement('div');
+    imgWrap.className = 'wiki-sugg-img-wrap' + (img ? '' : ' wiki-sugg-img-wrap--default');
+    if (img) {
+      var el = document.createElement('img');
+      el.src = '/thumb' + img;
+      el.alt = '';
+      el.className = 'wiki-sugg-img';
+      el.loading = 'lazy';
+      imgWrap.appendChild(el);
+    }
+    a.appendChild(imgWrap);
+    var title = document.createElement('span');
+    title.className = 'wiki-sugg-title';
+    title.textContent = p.title;
+    a.appendChild(title);
+    var bar = document.createElement('span');
+    bar.className = 'wiki-sugg-cat-bar';
+    a.appendChild(bar);
     return a;
   }
 
@@ -2499,6 +2526,14 @@ window.WIKI_CONTENT = <%- safeJSON({
       all.forEach(function(p) { if (p.category === partnerCat) uniq[p.id] = p; });
       var items = Object.values(uniq);
       if (!items.length) return;
+
+      // Dédupliquer avec "Pages similaires"
+      var linkedIds = new Set(items.map(function(p) { return p.id; }));
+      document.querySelectorAll('.wiki-sugg-card').forEach(function(card) {
+        var m = card.href && card.href.match(/\/wiki\/(\d+)$/);
+        if (m && linkedIds.has(Number(m[1]))) card.style.display = 'none';
+      });
+
       items.forEach(function(p) { container.appendChild(renderCard(p)); });
       view.hidden = false;
     });

@@ -2708,7 +2708,7 @@ function deleteWikiPage(id) {
 
 function getWikiPageLinks(pageId) {
   return db.prepare(
-    `SELECT w.id, w.title, w.category FROM wiki_page_links pl
+    `SELECT w.id, w.title, w.category, w.slug, w.image_paths FROM wiki_page_links pl
      JOIN wiki_pages w ON w.id = pl.linked_page_id
      WHERE pl.page_id = ? ORDER BY w.title`
   ).all(pageId).map(rowToPageLink);
@@ -2716,14 +2716,16 @@ function getWikiPageLinks(pageId) {
 
 function getWikiBacklinks(pageId) {
   return db.prepare(
-    `SELECT w.id, w.title, w.category FROM wiki_page_links pl
+    `SELECT w.id, w.title, w.category, w.slug, w.image_paths FROM wiki_page_links pl
      JOIN wiki_pages w ON w.id = pl.page_id
      WHERE pl.linked_page_id = ? ORDER BY w.title`
   ).all(pageId).map(rowToPageLink);
 }
 
 function rowToPageLink(row) {
-  return { id: row.id, title: row.title, category: row.category };
+  let imagePaths = [];
+  try { imagePaths = JSON.parse(row.image_paths || '[]'); } catch (_) {}
+  return { id: row.id, title: row.title, category: row.category, slug: row.slug || null, imagePaths };
 }
 
 function addWikiPageLink(pageId, linkedPageId) {
