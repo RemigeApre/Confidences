@@ -1504,52 +1504,47 @@
       </div>
     <% } %>
 
-    <%# ─ Contenu lié : "Dans la même série" (optionnel) + "Pages similaires",
-         réunis dans une seule section, chacun sur sa propre rangée ─ %>
+    <%# ─ Exploration : "Série" (optionnel) + "Similaires", sous un seul
+         titre — la 1ère carte de chaque rangée fait office d'étiquette
+         (pas de <h3> séparé par rangée), rangées resserrées. ─ %>
     <%
       var _hasFamily = !!(locals.parentPage && locals.siblingPages !== undefined);
       var _familyCards = _hasFamily ? [parentPage].concat(siblingPages) : [];
-      var _hasSuggestions = !!(suggestions && suggestions.length);
+      var _familyIds = {};
+      _familyCards.forEach(function(fc) { _familyIds[fc.id] = true; });
+      var _filteredSuggestions = (suggestions || []).filter(function(s) { return !_familyIds[s.id]; });
+      var _hasSuggestions = !!(_filteredSuggestions.length);
     %>
     <% if ((_hasFamily && _familyCards.length > 0) || _hasSuggestions) { %>
       <div class="wiki-related-section" style="--cat-hue:<%= _catHue %>">
+        <h3 class="wiki-related-main-heading" data-fr="Exploration" data-en="Explore">Exploration</h3>
 
         <% if (_hasFamily && _familyCards.length > 0) { %>
           <div class="wiki-related-row">
-            <h3 class="wiki-subcards-heading wiki-related-heading" data-fr="Dans la même série" data-en="In the same series">Dans la m&ecirc;me s&eacute;rie</h3>
             <div class="wiki-subcards-grid">
               <% _familyCards.forEach(function(sp, _fi) { %>
                 <% var spcat = categories.find(function(c){ return c.key === sp.category; }); %>
                 <% var spCover = (currentUser || !isFrenchVisitor) ? (sp.imagePaths && sp.imagePaths[0]) : (sp.sfwImagePaths && sp.sfwImagePaths[0]); %>
-                <a href="/wiki/<%= sp.slug || sp.id %>" class="wiki-subcard-item<%= _fi === 0 ? ' wiki-subcard-item--parent' : '' %>" style="--sp-hue:<%= spcat ? spcat.hue : 220 %>">
+                <a href="/wiki/<%= sp.slug || sp.id %>" class="wiki-subcard-item<%= _fi === 0 ? ' wiki-subcard-item--series' : '' %>" style="--sp-hue:<%= spcat ? spcat.hue : 220 %>">
                   <% if (spCover) { %>
                     <div class="wiki-subcard-img-wrap"><img src="<%= thumbUrl(spCover) %>" alt="" class="wiki-subcard-img" loading="lazy" /></div>
                   <% } else { %>
                     <div class="wiki-subcard-img-wrap wiki-subcard-img-wrap--empty"></div>
                   <% } %>
-                  <% if (_fi === 0) { %>
-                    <div class="wiki-subcard-parent-info">
-                      <span class="wiki-subcard-parent-label" data-fr="Fiche principale" data-en="Main page">Fiche principale</span>
-                      <span class="wiki-subcard-title"><%= sp.title %></span>
-                    </div>
-                  <% } else { %>
-                    <span class="wiki-subcard-title"><%= sp.title %></span>
-                  <% } %>
+                  <span class="wiki-subcard-title">
+                    <% if (_fi === 0) { %><span class="wiki-subcard-series-label" data-fr="S&eacute;rie" data-en="Series">S&eacute;rie</span> : <% } %><%= sp.title %>
+                  </span>
                 </a>
               <% }) %>
             </div>
           </div>
         <% } %>
 
-        <% if (_hasFamily && _familyCards.length > 0 && _hasSuggestions) { %>
-          <div class="wiki-related-divider"></div>
-        <% } %>
-
         <% if (_hasSuggestions) { %>
           <div class="wiki-related-row">
-            <h3 class="wiki-sugg-heading" data-fr="Pages similaires" data-en="Similar pages">Pages similaires</h3>
             <div class="wiki-sugg-row">
-              <% suggestions.forEach(function (s) { %>
+              <span class="wiki-sugg-card wiki-sugg-card--label" data-fr="Similaires" data-en="Similar">Similaires</span>
+              <% _filteredSuggestions.forEach(function (s) { %>
                 <% var scat = categories.find(function (c) { return c.key === s.category; }); %>
                 <% var _sImg = (s.imagePaths && s.imagePaths.length && (currentUser || !isFrenchVisitor)) ? s.imagePaths[0] : null; %>
                 <a href="/wiki/<%= s.slug || s.id %>" class="wiki-sugg-card" style="--sugg-hue:<%= scat ? scat.hue : 220 %>">
