@@ -58,7 +58,6 @@
 
     <input type="hidden" name="_returnTo" value="<%= returnTo || '' %>" />
     <% if (locals.editLang === 'en') { %><input type="hidden" name="_editLang" value="en" /><% } %>
-    <% if (page.parentId) { %><input type="hidden" name="parent_id" value="<%= page.parentId %>" /><% } %>
 
     <%# ═══════════════════════════════════════════════════════ %>
     <%# SIDEBAR GAUCHE : Parodie / Synonymes / Catégories / Tags %>
@@ -88,12 +87,6 @@
         <% if (page.id) { %><%- include('partials/lang-toggle', { editLang: locals.editLang || 'fr', editUrl: '/wiki/' + page.id + '/edit' }) %><% } %>
         <a href="/wiki/brouillons" class="wf-drafts-link" title="Voir tous les brouillons et programmés">Brouillons</a>
       </div>
-      <% if (locals.parentPage) { %>
-        <div class="wf-parent-banner">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="12" height="12" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-          Sous-carte de&nbsp;<a href="/wiki/<%= parentPage.slug || parentPage.id %>"><%= parentPage.title %></a>
-        </div>
-      <% } %>
 
       <div class="wf-sidebar-inner">
 
@@ -187,6 +180,26 @@
                   subValue:  page.subParody || '',
                   mainPh:    'Parodie (ex\u00a0: Pok\u00e9mon)\u2026'
                 }) %>
+          </div>
+        </div>
+
+        <%# ── Fiches parentes (jusqu'à 3) ── %>
+        <% var _parentPages = locals.parentPages || []; %>
+        <div class="wf-sb-accordion">
+          <button type="button" class="wf-sb-toggle wf-sb-accordion-btn<%= _parentPages.length ? ' active' : '' %>" data-target="wf-sec-parents">
+            <span>Fiches parentes</span><span class="wf-sb-accordion-arrow">&rsaquo;</span>
+          </button>
+          <div id="wf-sec-parents" class="wf-sb-accordion-body"<%= _parentPages.length ? '' : ' hidden' %>>
+            <div class="wf-tagged-box">
+              <div class="wf-parent-picker" id="wf-parent-picker" data-max="3" data-self-id="<%= page.id || '' %>">
+                <div class="wiki-tags-board">
+                  <input type="text" class="wiki-tags-typing" placeholder="Rechercher une fiche&hellip;" autocomplete="off" />
+                </div>
+                <div class="wiki-tags-chips"></div>
+                <input type="hidden" name="parent_ids" class="wf-parent-picker-hidden" value="<%= _parentPages.map(function(p){ return p.id; }).join(',') %>" />
+              </div>
+              <p class="wf-parent-picker-hint">3 maximum.</p>
+            </div>
           </div>
         </div>
 
@@ -1586,6 +1599,114 @@ initSourcesWidget('wf-psychologique-sources-list','wf-psychologique-sources-hidd
       if (target) target.hidden = !target.hidden;
     });
   });
+})();
+
+// Sélecteur de fiches parentes (recherche parmi toutes les fiches, max 3) —
+// même look que les champs de tags (.wiki-tags-board/.wiki-chip/autocomplete)
+// mais sans passer par le widget générique .wiki-tags-widget (id, pas texte libre).
+(function() {
+  var root = document.getElementById('wf-parent-picker');
+  if (!root) return;
+  var board = root.querySelector('.wiki-tags-board');
+  var typer = root.querySelector('.wiki-tags-typing');
+  var chipsArea = root.querySelector('.wiki-tags-chips');
+  var hidden = root.querySelector('.wf-parent-picker-hidden');
+  if (!board || !typer || !chipsArea || !hidden) return;
+
+  var max = Number(root.dataset.max) || 3;
+  var selfId = Number(root.dataset.selfId) || null;
+
+  var allPages = [];
+  try {
+    var dataEl = document.getElementById('wiki-existing-pages');
+    if (dataEl) allPages = JSON.parse(dataEl.textContent || dataEl.innerText || '[]');
+  } catch (_) {}
+  var byId = {};
+  allPages.forEach(function(p) { byId[p.id] = p.title; });
+
+  var chosen = (hidden.value || '').split(',').map(function(s) { return Number(s.trim()); })
+    .filter(function(n) { return n && byId[n] !== undefined; });
+
+  function sync() { hidden.value = chosen.join(','); }
+
+  function render() {
+    while (chipsArea.firstChild) chipsArea.removeChild(chipsArea.firstChild);
+    chosen.forEach(function(id) {
+      var chip = document.createElement('span');
+      chip.className = 'wiki-chip';
+      chip.appendChild(document.createTextNode(byId[id] || ('#' + id)));
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'wiki-chip-remove';
+      rm.setAttribute('aria-label', 'Retirer');
+      rm.textContent = '×';
+      rm.addEventListener('click', function(e) { e.stopPropagation(); removeParent(id); });
+      chip.appendChild(rm);
+      chipsArea.appendChild(chip);
+    });
+    var full = chosen.length >= max;
+    typer.disabled = full;
+    typer.placeholder = full ? 'Maximum atteint (' + max + ')' : 'Rechercher une fiche…';
+  }
+
+  function addParent(id) {
+    id = Number(id);
+    if (!id || id === selfId || byId[id] === undefined) return;
+    if (chosen.indexOf(id) !== -1 || chosen.length >= max) return;
+    chosen.push(id);
+    render(); sync();
+  }
+  function removeParent(id) {
+    chosen = chosen.filter(function(x) { return x !== id; });
+    render(); sync();
+  }
+
+  var acDrop = document.createElement('ul');
+  acDrop.className = 'wiki-tag-autocomplete';
+  acDrop.hidden = true;
+  board.style.position = 'relative';
+  board.parentNode.insertBefore(acDrop, board.nextSibling);
+  var acSel = -1;
+
+  function clearAc() { while (acDrop.firstChild) acDrop.removeChild(acDrop.firstChild); }
+  function closeAc() { acDrop.hidden = true; clearAc(); acSel = -1; }
+  function showAc(q) {
+    if (chosen.length >= max) { closeAc(); return; }
+    q = (q || '').trim().toLowerCase();
+    var pool = allPages.filter(function(p) { return p.id !== selfId && chosen.indexOf(p.id) === -1; });
+    var matches = (q ? pool.filter(function(p) { return String(p.title || '').toLowerCase().indexOf(q) !== -1; }) : pool).slice(0, 8);
+    if (!matches.length) { closeAc(); return; }
+    clearAc(); acSel = -1;
+    matches.forEach(function(p) {
+      var li = document.createElement('li');
+      li.className = 'wiki-tag-ac-item';
+      li.textContent = p.title;
+      li.dataset.pid = p.id;
+      li.addEventListener('mousedown', function(e) {
+        e.preventDefault(); addParent(p.id); typer.value = ''; closeAc(); typer.focus();
+      });
+      acDrop.appendChild(li);
+    });
+    acDrop.hidden = false;
+  }
+
+  typer.addEventListener('focus', function() { showAc(typer.value); });
+  typer.addEventListener('input', function() { showAc(typer.value); });
+  typer.addEventListener('blur', function() { setTimeout(closeAc, 160); });
+  board.addEventListener('click', function(e) { if (e.target === board || e.target === chipsArea) typer.focus(); });
+  typer.addEventListener('keydown', function(e) {
+    if (e.key === 'Backspace' && !typer.value && chosen.length) { removeParent(chosen[chosen.length - 1]); return; }
+    if (acDrop.hidden) return;
+    var items = acDrop.querySelectorAll('.wiki-tag-ac-item');
+    if (e.key === 'ArrowDown') { e.preventDefault(); acSel = Math.min(acSel + 1, items.length - 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); acSel = Math.max(acSel - 1, 0); }
+    else if ((e.key === 'Enter' || e.key === 'Tab') && acSel >= 0 && items[acSel]) {
+      e.preventDefault(); addParent(items[acSel].dataset.pid); typer.value = ''; closeAc(); return;
+    } else if (e.key === 'Escape') { closeAc(); return; }
+    items.forEach(function(li, i) { li.classList.toggle('selected', i === acSel); });
+  }, true);
+
+  render();
 })();
 
 // Sous-catégorie dynamique

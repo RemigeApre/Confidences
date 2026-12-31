@@ -935,6 +935,24 @@ try { db.exec("ALTER TABLE wiki_pages ADD COLUMN card_rarity TEXT NOT NULL DEFAU
 // prévu pour future interface admin. Format JSON : [{url, label}]
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN sources TEXT NOT NULL DEFAULT '[]'"); } catch(_) {}
 try { db.exec("ALTER TABLE wiki_pages ADD COLUMN parent_id INTEGER"); } catch(_) {}
+// Fiches parentes multiples (max 3, imposé côté applicatif) — remplace l'usage
+// de wiki_pages.parent_id comme source de vérité. La colonne parent_id reste
+// synchronisée sur le 1er parent par setWikiParents() pour la rétro-compat
+// (ex. arbre parent/enfants de wiki-index.ejs).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS wiki_page_parents (
+    child_id INTEGER NOT NULL,
+    parent_id INTEGER NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (child_id, parent_id)
+  )
+`);
+// Reprise idempotente : si une fiche a déjà un parent_id (ancien modèle) et
+// n'a encore aucune ligne dans wiki_page_parents, on la crée comme 1er parent.
+db.prepare(`
+  INSERT OR IGNORE INTO wiki_page_parents (child_id, parent_id, sort_order)
+  SELECT id, parent_id, 0 FROM wiki_pages WHERE parent_id IS NOT NULL
+`).run();
 db.exec(`
   CREATE TABLE IF NOT EXISTS user_cards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2654,8 +2672,38 @@ function listWikiDrafts() {
 }
 
 function getWikiSubPages(parentId) {
-  const rows = db.prepare("SELECT * FROM wiki_pages WHERE parent_id = ? ORDER BY title ASC").all(parentId);
+  const rows = db.prepare(
+    `SELECT wp.* FROM wiki_pages wp
+     JOIN wiki_page_parents wpp ON wpp.child_id = wp.id
+     WHERE wpp.parent_id = ?
+     ORDER BY wp.title ASC`
+  ).all(parentId);
   return rows.map(rowToWikiPage);
+}
+
+// Fiches parentes d'une fiche (0 à 3), dans l'ordre choisi en édition.
+function getWikiParents(childId) {
+  const ids = db.prepare("SELECT parent_id FROM wiki_page_parents WHERE child_id = ? ORDER BY sort_order ASC").all(childId).map(r => r.parent_id);
+  return ids.map(getWikiPage).filter(Boolean);
+}
+
+// Remplace la liste des parents d'une fiche (dédoublonnée, sans elle-même,
+// 3 max). Garde wiki_pages.parent_id synchronisé sur le 1er parent.
+function setWikiParents(childId, parentIds) {
+  const clean = [];
+  (parentIds || []).forEach((raw) => {
+    const pid = Number(raw);
+    if (pid && pid !== childId && clean.indexOf(pid) === -1) clean.push(pid);
+  });
+  const final = clean.slice(0, 3);
+  const tx = db.transaction(() => {
+    db.prepare("DELETE FROM wiki_page_parents WHERE child_id = ?").run(childId);
+    const ins = db.prepare("INSERT INTO wiki_page_parents (child_id, parent_id, sort_order) VALUES (?, ?, ?)");
+    final.forEach((pid, i) => ins.run(childId, pid, i));
+    db.prepare("UPDATE wiki_pages SET parent_id = ? WHERE id = ?").run(final[0] || null, childId);
+  });
+  tx();
+  return final;
 }
 
 // ── Cache SFW images ─────────────────────────────────────────────────────────
@@ -8477,6 +8525,8 @@ module.exports = {
   getWikiPageBySlug,
   updateWikiPage,
   getWikiSubPages,
+  getWikiParents,
+  setWikiParents,
   getSfwSet, invalidateSfwSet, setWikiPageSfwPaths,
   updateWikiPageSlug,
   slugify,

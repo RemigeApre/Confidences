@@ -58,6 +58,8 @@ const {
   getWikiPageBySlug,
   updateWikiPageSlug,
   getWikiSubPages,
+  getWikiParents,
+  setWikiParents,
   getUserById,
   invalidateSfwSet,
   setWikiPageSfwPaths,
@@ -989,11 +991,12 @@ function buildWikiRouter(config) {
     const parody = normalizeParody(String(req.body.parody || ""));
     const subParody = normalizeParody(String(req.body.sub_parody || ""));
 
-    const parentId = req.body.parent_id ? Number(req.body.parent_id) : null;
+    const parentIds = String(req.body.parent_ids || '').split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0).slice(0, 3);
     const stage = ['published', 'draft', 'scheduled'].includes(req.body.stage) ? req.body.stage : 'published';
     const _rawPat = String(req.body.publish_at || '').trim();
     const publishAt = stage === 'scheduled' ? parisLocalToUtcIso(_rawPat) : null;
-    const { id: newId, slug: newSlug } = insertWikiPage({ title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, slug: req.body.meta_slug || '', parentId, stage, publishAt });
+    const { id: newId, slug: newSlug } = insertWikiPage({ title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, slug: req.body.meta_slug || '', parentId: parentIds[0] || null, stage, publishAt });
+    setWikiParents(newId, parentIds);
     invalidateSfwSet();
     invalidateWikiCache();
     syncPageGalleryImages(newId, title, imagePaths, meta);
@@ -1098,9 +1101,10 @@ function buildWikiRouter(config) {
       updatedAt: new Date().toISOString(),
       parentId: parentPage ? parentPage.id : null,
     };
+    const parentPages = parentPage ? [parentPage] : [];
     const returnTo = safeReturnTo(req.get("referer"), "/wiki");
     const codexAuthors = listCodexAuthors();
-    res.render("wiki-form", { config, page: blankPage, pages, allTags: getAllTags(pages), returnTo, codexAuthors, parentPage: parentPage || null, publishAtParis: '', ...CTX });
+    res.render("wiki-form", { config, page: blankPage, pages, allTags: getAllTags(pages), returnTo, codexAuthors, parentPage: parentPage || null, parentPages, publishAtParis: '', ...CTX });
   });
 
   // ── Route markdown publique (crawlers IA, clients texte) ────────────────────
@@ -1275,11 +1279,21 @@ function buildWikiRouter(config) {
     const userWikiStatus = (userId && OWNED_CATS.includes(page.category)) ? getUserWikiStatus(userId, page.id) : null;
     const isAdmin = req.user && req.user.isAdmin;
     const subPages = req.user ? getWikiSubPages(page.id) : [];
-    const parentPage = page.parentId ? getWikiPage(page.parentId) : null;
-    // Siblings : autres sous-cartes du même parent (hors page courante)
-    const siblingPages = (req.user && page.parentId) ? getWikiSubPages(page.parentId).filter(s => s.id !== page.id) : [];
+    const parentPages = getWikiParents(page.id);
+    const parentPage = parentPages[0] || null;
+    // Siblings : autres sous-cartes partageant au moins un parent avec la page courante
+    const siblingPages = (req.user && parentPages.length) ? (() => {
+      const seen = new Set([page.id]);
+      const out = [];
+      parentPages.forEach((pp) => {
+        getWikiSubPages(pp.id).forEach((s) => {
+          if (!seen.has(s.id)) { seen.add(s.id); out.push(s); }
+        });
+      });
+      return out;
+    })() : [];
     const partnerUser = (req.user && req.user.partnerId) ? getUserById(req.user.partnerId) : null;
-    res.render("wiki-detail", { config, userWikiStatus, page, pages: allPages, suggestions, prevPage, nextPage, backHref: back.href, backLabel: back.label, isFavorite: pageIsFavorite, userNote, tagPageCounts, tagImageCounts, preloadImage: heroImg, ogImage: heroImg || null, exploreMode, variantePage: variantePage || null, translationsEn, pageAuthorMain, pageAuthorsSecondary, aiNavPages, pollAggregate, userPollVote, anonAlreadyVoted, userSex, subPages, parentPage: parentPage || null, siblingPages, partnerUser, ...CTX });
+    res.render("wiki-detail", { config, userWikiStatus, page, pages: allPages, suggestions, prevPage, nextPage, backHref: back.href, backLabel: back.label, isFavorite: pageIsFavorite, userNote, tagPageCounts, tagImageCounts, preloadImage: heroImg, ogImage: heroImg || null, exploreMode, variantePage: variantePage || null, translationsEn, pageAuthorMain, pageAuthorsSecondary, aiNavPages, pollAggregate, userPollVote, anonAlreadyVoted, userSex, subPages, parentPage: parentPage || null, parentPages, siblingPages, partnerUser, ...CTX });
   });
 
   // ── Sondage communautaire ─────────────────────────────────────────────────
@@ -1348,11 +1362,12 @@ function buildWikiRouter(config) {
     const codexAuthors = listCodexAuthors();
     // Résoudre l'auteur principal pour l'affichage dans le formulaire (nom)
     const codexAuthorMain = page.meta && page.meta.author_main ? getCodexAuthorBySlug(page.meta.author_main) : null;
-    const parentPage = page.parentId ? getWikiPage(page.parentId) : null;
+    const parentPages = getWikiParents(page.id);
+    const parentPage = parentPages[0] || null;
     // Pas de cache pour le formulaire d'édition : empêche la restauration bfcache
     // qui ramènerait l'état pré-saisie si l'utilisateur revient en arrière.
     res.set("Cache-Control", "no-store");
-    res.render("wiki-form", { config, page, pages, allTags, returnTo, editLang, translations, codexAuthors, codexAuthorMain, parentPage: parentPage || null, publishAtParis: utcIsoToParisLocal(page.publishAt), ...CTX });
+    res.render("wiki-form", { config, page, pages, allTags, returnTo, editLang, translations, codexAuthors, codexAuthorMain, parentPage: parentPage || null, parentPages, publishAtParis: utcIsoToParisLocal(page.publishAt), ...CTX });
   });
 
   router.post("/:id", requireAdmin, upload.any(), sanitizeUploadsMiddleware, (req, res) => {
@@ -1398,6 +1413,10 @@ function buildWikiRouter(config) {
     const _rawPat2 = String(req.body.publish_at || '').trim();
     const publishAt = stage === 'scheduled' ? parisLocalToUtcIso(_rawPat2) : (stage ? null : undefined);
     updateWikiPage(id, { title, category, content, tags: enrichedTags, imagePaths, sfwImagePaths, owned, meta, extraCategories, parody, subParody, cardSummary: cardSummary || null, stage, publishAt });
+    if (req.body.parent_ids !== undefined) {
+      const parentIds = String(req.body.parent_ids || '').split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0).slice(0, 3);
+      setWikiParents(id, parentIds);
+    }
     invalidateSfwSet();
     invalidateWikiCache();
     syncPageGalleryImages(id, title, imagePaths, meta, existing.title.trim().toLowerCase());
