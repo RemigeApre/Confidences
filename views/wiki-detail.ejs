@@ -1359,16 +1359,20 @@
         <%# d+e) Notation + réactions ─ %>
         <% if (currentUser) { %>
 
-        <%# Carrousel images secondaires (mobile uniquement, entre tags et réactions) ─ %>
-        <% if (hasImages && visibleImagePaths.length > 1) { %>
-          <% var secCount = visibleImagePaths.length - 1; %>
+        <%# Carrousel images secondaires (mobile uniquement, entre tags et réactions)
+           — même liste que la grille desktop (secDisplay) : sinon les deux
+           vues divergent (secondary_configured + images positionnelles ne
+           sont sinon pas pris en compte ici) et la navigation ← → du
+           lightbox ne correspond plus à ce que le carrousel affichait. ─ %>
+        <% if (hasImages && secDisplay.length) { %>
+          <% var secCount = secDisplay.length; %>
           <div class="wiki-mobile-sec-wrap">
             <div class="wiki-mobile-sec-heading">
               <span data-fr="Images" data-en="Images">Images</span>
               <span class="wiki-mobile-sec-counter" id="wiki-sec-counter"><%= secCount > 1 ? '1\u00a0/\u00a0' + secCount : '' %></span>
             </div>
             <div class="wiki-mobile-sec-carousel" id="wiki-sec-carousel">
-              <% visibleImagePaths.slice(1).forEach(function (src) { %>
+              <% secDisplay.forEach(function (src) { %>
                 <div class="wiki-mobile-sec-item">
                   <img src="<%= thumbUrl(src) %>" data-src="<%= src %>" alt="" class="wiki-mobile-sec-img" loading="lazy" style="cursor:zoom-in" />
                 </div>
@@ -1576,6 +1580,10 @@
 </main>
 <script nonce="<%= nonce %>">window.GALLERY_CAN_EDIT = <%= (currentUser && currentUser.isAdmin) ? 'true' : 'false' %>;</script>
 <script id="wiki-pos-images-data" type="application/json"><%- safeJSON(pm.positional_images || []) %></script>
+<%# Liste ordonnée image principale + secondaires de CETTE page, pour que
+    les flèches ← → du lightbox feuillettent le codex (pas une fiche
+    galerie éventuellement liée) — voir openGalleryLightbox ci-dessous. %>
+<script id="wiki-page-images-data" type="application/json"><%- safeJSON([visibleImagePaths[0]].concat(typeof secDisplay !== 'undefined' ? secDisplay : []).filter(Boolean)) %></script>
 <script nonce="<%= nonce %>">
 (function () {
   try {
@@ -1655,6 +1663,15 @@ window.IRREALISTE_MODE = 'visible';
 <script nonce="<%= nonce %>">
 (function () {
   var _sfwPaths = <%- safeJSON(page.sfwImagePaths || []) %>;
+  // Image principale + secondaires de CETTE page, dans l'ordre affiché —
+  // c'est cette liste (et non celle d'une fiche galerie éventuellement
+  // liée) qui doit servir aux flèches ← → du lightbox, pour feuilleter le
+  // codex comme Wikipédia.
+  var _pageImages = (function () {
+    var el = document.getElementById('wiki-page-images-data');
+    if (!el) return [];
+    try { return JSON.parse(el.textContent) || []; } catch (_) { return []; }
+  })();
 
   // Ouvre le lightbox galerie complet (favoris, note, infos…) pour n'importe quelle src.
   function openGalleryLightbox(src) {
@@ -1668,8 +1685,14 @@ window.IRREALISTE_MODE = 'visible';
       if (!ghost || !_sfwPaths.length) return;
       var card = document.createElement('div');
       card.className = 'gallery-card';
-      // On met l'image cliquée en premier, puis les autres SFW
-      card.dataset.images = [src].concat(_sfwPaths.filter(function(p) { return p !== src; })).join('|');
+      // Navigation ← → : les images de CETTE page (principale + secondaires),
+      // filtrées SFW comme le reste de ce chemin anonyme ; sinon on retombe
+      // sur l'ancien comportement (image cliquée + autres SFW).
+      var _pageSfw = _pageImages.filter(function(p) { return _sfwPaths.indexOf(p) !== -1; });
+      var _list = _pageSfw.length ? _pageSfw : [src].concat(_sfwPaths.filter(function(p) { return p !== src; }));
+      var _idx = _list.indexOf(src);
+      card.dataset.idx = String(Math.max(0, _idx));
+      card.dataset.images = _list.join('|');
       card.dataset.filtered = '1';
       ['galleryId','displayTitle','title','titleVisible','tags','author','parody','subParody','series'].forEach(function(k) { card.dataset[k] = ''; });
       card.dataset.rating = '0'; card.dataset.fav = '0';
@@ -1693,7 +1716,10 @@ window.IRREALISTE_MODE = 'visible';
         if (!ghost) return;
         var card = document.createElement('div');
         card.className = 'gallery-card';
-        var _allPaths = d.ok ? (d.imagePaths || [src]) : [src];
+        // Navigation ← → : toujours les images de CETTE page (principale +
+        // secondaires), pas celles d'une fiche galerie éventuellement liée
+        // au même fichier — sinon les flèches "feuillettent" la mauvaise liste.
+        var _allPaths = _pageImages.length ? _pageImages : (d.ok ? (d.imagePaths || [src]) : [src]);
         var _clickedIdx = _allPaths.indexOf(src);
         card.dataset.idx = String(Math.max(0, _clickedIdx));
         card.dataset.images = _allPaths.join('|');
