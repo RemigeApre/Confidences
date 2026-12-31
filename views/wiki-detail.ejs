@@ -1516,8 +1516,8 @@
       var _hasSuggestions = !!(_filteredSuggestions.length);
     %>
     <% if ((_hasFamily && _familyCards.length > 0) || _hasSuggestions) { %>
-      <div class="wiki-related-section" style="--cat-hue:<%= _catHue %>">
-        <h3 class="wiki-related-main-heading" data-fr="Exploration" data-en="Explore">Exploration</h3>
+      <div class="wiki-related-section" style="--ch-hue:<%= _catHue %>">
+        <h3 class="wiki-pos-section-heading" data-fr="Exploration" data-en="Explore" style="text-align:center">Exploration</h3>
 
         <% if (_hasFamily && _familyCards.length > 0) { %>
           <div class="wiki-related-row">
@@ -1526,14 +1526,11 @@
                 <% var spcat = categories.find(function(c){ return c.key === sp.category; }); %>
                 <% var spCover = (currentUser || !isFrenchVisitor) ? (sp.imagePaths && sp.imagePaths[0]) : (sp.sfwImagePaths && sp.sfwImagePaths[0]); %>
                 <a href="/wiki/<%= sp.slug || sp.id %>" class="wiki-subcard-item<%= _fi === 0 ? ' wiki-subcard-item--series' : '' %>" style="--sp-hue:<%= spcat ? spcat.hue : 220 %>">
-                  <% if (spCover) { %>
-                    <div class="wiki-subcard-img-wrap"><img src="<%= thumbUrl(spCover) %>" alt="" class="wiki-subcard-img" loading="lazy" /></div>
-                  <% } else { %>
-                    <div class="wiki-subcard-img-wrap wiki-subcard-img-wrap--empty"></div>
-                  <% } %>
-                  <span class="wiki-subcard-title">
-                    <% if (_fi === 0) { %><span class="wiki-subcard-series-label" data-fr="S&eacute;rie" data-en="Series">S&eacute;rie</span> : <% } %><%= sp.title %>
-                  </span>
+                  <div class="wiki-subcard-img-wrap<%= spCover ? '' : ' wiki-subcard-img-wrap--empty' %>">
+                    <% if (spCover) { %><img src="<%= thumbUrl(spCover) %>" alt="" class="wiki-subcard-img" loading="lazy" /><% } %>
+                    <% if (_fi === 0) { %><span class="wiki-subcard-series-badge" data-fr="S&eacute;rie" data-en="Series">S&eacute;rie</span><% } %>
+                  </div>
+                  <span class="wiki-subcard-title"><%= sp.title %></span>
                 </a>
               <% }) %>
             </div>
@@ -1552,7 +1549,6 @@
                     <% if (_sImg) { %><img src="<%= thumbUrl(_sImg) %>" alt="" class="wiki-sugg-img" loading="lazy" /><% } %>
                   </div>
                   <span class="wiki-sugg-title"><%= s.title %></span>
-                  <span class="wiki-sugg-cat-bar"></span>
                   <% if (s.rating > 0) { %><span class="wiki-sugg-rated" aria-label="Noté"></span><% } %>
                 </a>
               <% }) %>
@@ -2563,9 +2559,6 @@ window.WIKI_CONTENT = <%- safeJSON({
     title.className = 'wiki-sugg-title';
     title.textContent = p.title;
     a.appendChild(title);
-    var bar = document.createElement('span');
-    bar.className = 'wiki-sugg-cat-bar';
-    a.appendChild(bar);
     return a;
   }
 
