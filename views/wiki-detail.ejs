@@ -1522,14 +1522,16 @@
         <% if (_hasFamily && _familyCards.length > 0) { %>
           <div class="wiki-related-row">
             <div class="wiki-subcards-grid">
-              <% _familyCards.forEach(function(sp, _fi) { %>
+              <span class="wiki-subcard-item wiki-subcard-item--series-label" data-fr="S&eacute;rie" data-en="Series">S&eacute;rie</span>
+              <% _familyCards.forEach(function(sp) { %>
                 <% var spcat = categories.find(function(c){ return c.key === sp.category; }); %>
                 <% var spCover = (currentUser || !isFrenchVisitor) ? (sp.imagePaths && sp.imagePaths[0]) : (sp.sfwImagePaths && sp.sfwImagePaths[0]); %>
-                <a href="/wiki/<%= sp.slug || sp.id %>" class="wiki-subcard-item<%= _fi === 0 ? ' wiki-subcard-item--series' : '' %>" style="--sp-hue:<%= spcat ? spcat.hue : 220 %>">
-                  <div class="wiki-subcard-img-wrap<%= spCover ? '' : ' wiki-subcard-img-wrap--empty' %>">
-                    <% if (spCover) { %><img src="<%= thumbUrl(spCover) %>" alt="" class="wiki-subcard-img" loading="lazy" /><% } %>
-                    <% if (_fi === 0) { %><span class="wiki-subcard-series-badge" data-fr="S&eacute;rie" data-en="Series">S&eacute;rie</span><% } %>
-                  </div>
+                <a href="/wiki/<%= sp.slug || sp.id %>" class="wiki-subcard-item" style="--sp-hue:<%= spcat ? spcat.hue : 220 %>">
+                  <% if (spCover) { %>
+                    <div class="wiki-subcard-img-wrap"><img src="<%= thumbUrl(spCover) %>" alt="" class="wiki-subcard-img" loading="lazy" /></div>
+                  <% } else { %>
+                    <div class="wiki-subcard-img-wrap wiki-subcard-img-wrap--empty"></div>
+                  <% } %>
                   <span class="wiki-subcard-title"><%= sp.title %></span>
                 </a>
               <% }) %>
