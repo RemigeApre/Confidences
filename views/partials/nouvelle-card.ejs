@@ -11,7 +11,7 @@
   if (isUltra && isIrrealiste) { bannerText = 'Ultra & Irréaliste'; bannerMod = 'both'; }
   else if (isUltra)            { bannerText = 'Ultra';              bannerMod = 'ultra'; }
   else if (isIrrealiste)       { bannerText = 'Irréaliste';         bannerMod = 'irrealiste'; }
-  var lenLabel = readMin <= 5 ? 'Court' : readMin <= 15 ? 'Moyen' : 'Long';
+  var lenLabel = readMin <= 5 ? 'Lecture courte' : readMin <= 15 ? 'Lecture moyenne' : 'Lecture longue';
   var lenMod   = readMin <= 5 ? 'court' : readMin <= 15 ? 'moyen' : 'long';
   var coverSrc = n.cover_path ? thumbUrl(n.cover_path) : '';
   var tagsDisplay = tags.filter(function(t){ return t !== 'ultra' && t !== 'irréaliste'; });
@@ -57,23 +57,19 @@
     <% if (n.hidden) { %><span class="nv-card-stage-badge nv-card-stage-hidden">Masqué</span><% } %>
   </div>
 
+  <span class="nv-card-len nv-card-len--<%= lenMod %>"><%= lenLabel %></span>
+
   <%# Corps de la carte -%>
   <div class="nv-card-body">
     <h3 class="nv-card-title"><%= t(n.title, 'nouvelle', n.id, 'title') %></h3>
 
-    <div class="nv-card-foot">
-      <span class="nv-card-len nv-card-len--<%= lenMod %>"><%= lenLabel %></span>
-      <% if (tagsDisplay.length) { %>
+    <% if (tagsDisplay.length) { %>
+      <div class="nv-card-foot">
         <div class="nv-card-tags">
           <% tagsDisplay.slice(0, 4).forEach(function(tag) { %><span class="nv-card-tag">#<%= tag %></span><% }); %>
           <% if (tagsDisplay.length > 4) { %><span class="nv-card-tag nv-card-tag--more">&hellip;</span><% } %>
         </div>
-      <% } %>
-    </div>
+      </div>
+    <% } %>
   </div>
-
-  <%# Admin -%>
-  <% if (currentUser && currentUser.isAdmin) { %>
-    <a href="/histoires/<%= n.id %>/edit" class="nv-card-edit-btn" title="Modifier" onclick="event.stopPropagation()">&#9998;</a>
-  <% } %>
 </article>
